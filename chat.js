@@ -8,7 +8,7 @@ const BJCHAT=(()=>{
  const SUBJ_RE={psy:/\b(psych\w*|memory|attachment|conformity|obedience|milgram|asch|zimbardo|schizophren\w*|depression|ocd|phobia|bowlby|ainsworth|freud|behaviourism|biopsych\w*|neuron\w*|aggression|gender|relationships|forensic|addiction|cognition|cognitive|research method\w*|experiment\w*)\b/,
   hist:/\b(history|historian\w*|tudor\w*|henry|elizabeth|stuart\w*|russia\w*|tsar\w*|lenin|stalin|bolshevik\w*|revolution|empire|civil rights|cold war|germany|nazi\w*|hitler|weimar|war|monarch\w*|source analysis|interpretation\w*|reformation)\b/,
   eng:/\b(english|literature|poem\w*|poet\w*|poetry|novel\w*|play|playwright|shakespeare|othello|hamlet|lear|macbeth|tragedy|comedy|gatsby|frankenstein|dracula|gothic|narrator|metaphor|imagery|sonnet|marxist|feminist|critic\w*|unseen|ao\d|chaucer|austen|dickens|bronte|hardy|rossetti|duffy|plath|keats|blake)\b/,
-  it:/\b(it|computer\w*|network\w*|wi-?fi|ethernet|bluetooth|router|server\w*|cloud|iaas|paas|saas|malware|virus|hacking|phishing|firewall|encrypt\w*|gdpr|misuse act|protocol\w*|http\w*|bandwidth|latency|operating system\w*|software|hardware|flowchart\w*|topolog\w*|vpn|lan|wan|iot|blockchain|cyber\w*|backup\w*|btec|data protection)\b/};
+  it:/\b(btec it|computer\w*|network\w*|wi-?fi|ethernet|bluetooth|router|server\w*|cloud|iaas|paas|saas|malware|virus|hacking|phishing|firewall|encrypt\w*|gdpr|misuse act|protocol\w*|http\w*|bandwidth|latency|operating system\w*|software|hardware|flowchart\w*|topolog\w*|vpn|lan|wan|iot|blockchain|cyber\w*|backup\w*|btec|data protection)\b/};
  let K=null,IDX=null,VREADY=false;
  const U=()=>MARKER.util;
  const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -62,7 +62,7 @@ const BJCHAT=(()=>{
    res.push({c,s,hit})}
   res.sort((a,b)=>b.s-a.s);return res.slice(0,n);
  }
- function detectSubj(t){const l=t.toLowerCase();let best=null,n=0;for(const [k,re] of Object.entries(SUBJ_RE)){const m=l.match(new RegExp(re.source,'g'));if(m&&m.length>n){n=m.length;best=k}}return best}
+ function detectSubj(t){const l=t.toLowerCase();let best=null,n=0;if(/\bIT\b/.test(t)){best='it';n=1}for(const [k,re] of Object.entries(SUBJ_RE)){const m=l.match(new RegExp(re.source,'g'));if(m&&m.length>n){n=m.length;best=k}}return best}
 
  /* ---------- conversation state ---------- */
  const st={subj:null,board:{},await:null,q:null,mcq:null,last:null,shown:new Set(),hist:[],turbo:null,qcount:0,score:[0,0],mq:[0,0]};
@@ -91,7 +91,8 @@ const BJCHAT=(()=>{
  function askQuestion(text,opts={}){
   let subj=opts.subj||detectSubj(text)||st.subj,tp=null;
   const about=text.replace(/^.*?\b(quiz|test|ask|give|set)\b( me)?( an?| another| some)?( (\d+)[- ]?mark(er|s)?)?( (exam|practice|essay|long|short|hard|easy))?( question| questions| one)?( on| about| for| in)?/i,'').trim();
-  if(about.length>2&&!/^(me|again|please|another)$/i.test(about)){const tt=topicFromText(about,subj);if(tt){subj=tt.s;tp=tt.t}}
+  if(/^(it|this|that|them|this topic|that topic|the same|same)$/i.test(about)&&st.last&&!String(st.last.t).startsWith('_')){subj=st.last.s;tp=st.last.t}
+  else if(about.length>2&&!/^(me|again|please|another)$/i.test(about)){const tt=topicFromText(about,subj);if(tt){subj=tt.s;tp=tt.t}}
   if(!tp&&opts.same&&st.last){subj=st.last.s;tp=st.last.t}
   if(!subj)return R('Which subject shall I quiz you on?',['Quiz me on Psychology','Quiz me on History','Quiz me on English Literature','Quiz me on IT']);
   st.subj=subj;let pool=visBank(subj);const mm=text.match(/(\d+)[- ]?mark/i);
@@ -257,7 +258,7 @@ const BJCHAT=(()=>{
  /* ---------- Turbo: in-browser language model ---------- */
  async function turboCheck(){
   if(!navigator.gpu)return{ok:false,why:'This browser doesn’t support WebGPU, which Turbo needs. Try Chrome or Edge on a laptop or desktop. The built-in brain still works here.'};
-  try{const a=await navigator.gpu.requestAdapter();if(!a)return{ok:false,why:'Your device’s graphics chip isn’t available to the browser, so Turbo can’t run here. The built-in brain still works.'};
+  try{const a=await navigator.gpu.requestAdapter();if(!a)return{ok:false,why:'Your browser can’t use this device’s graphics chip, which Turbo needs. The built-in brain still works.'};
    const f16=a.features.has('shader-f16');const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4);
    const big=!mobile;return{ok:true,model:`Qwen2.5-${big?'1.5B':'0.5B'}-Instruct-${f16?'q4f16':'q4f32'}_1-MLC`,size:big?'about 1 GB':'about 400 MB',mobile}}
   catch(e){return{ok:false,why:'Turbo couldn’t start on this device. The built-in brain still works.'}}

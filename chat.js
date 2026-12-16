@@ -1,0 +1,291 @@
+/* Big John chat: a revision chatbot that runs in the browser.
+   Built-in brain: finds answers in the site's own notes, flashcards and mark schemes,
+   sets questions and marks answers with MARKER. Optional Turbo: a small language model
+   (WebLLM) that writes free-form replies, grounded in the same notes. */
+const BJCHAT=(()=>{
+ const SELF=typeof document!=='undefined'&&document.currentScript?document.currentScript.src:'';
+ const SUBJ={it:'BTEC IT',eng:'English Literature',hist:'History',psy:'Psychology'};
+ const SUBJ_RE={psy:/\b(psych\w*|memory|attachment|conformity|obedience|milgram|asch|zimbardo|schizophren\w*|depression|ocd|phobia|bowlby|ainsworth|freud|behaviourism|biopsych\w*|neuron\w*|aggression|gender|relationships|forensic|addiction|cognition|cognitive|research method\w*|experiment\w*)\b/,
+  hist:/\b(history|historian\w*|tudor\w*|henry|elizabeth|stuart\w*|russia\w*|tsar\w*|lenin|stalin|bolshevik\w*|revolution|empire|civil rights|cold war|germany|nazi\w*|hitler|weimar|war|monarch\w*|source analysis|interpretation\w*|reformation)\b/,
+  eng:/\b(english|literature|poem\w*|poet\w*|poetry|novel\w*|play|playwright|shakespeare|othello|hamlet|lear|macbeth|tragedy|comedy|gatsby|frankenstein|dracula|gothic|narrator|metaphor|imagery|sonnet|marxist|feminist|critic\w*|unseen|ao\d|chaucer|austen|dickens|bronte|hardy|rossetti|duffy|plath|keats|blake)\b/,
+  it:/\b(it|computer\w*|network\w*|wi-?fi|ethernet|bluetooth|router|server\w*|cloud|iaas|paas|saas|malware|virus|hacking|phishing|firewall|encrypt\w*|gdpr|misuse act|protocol\w*|http\w*|bandwidth|latency|operating system\w*|software|hardware|flowchart\w*|topolog\w*|vpn|lan|wan|iot|blockchain|cyber\w*|backup\w*|btec|data protection)\b/};
+ let K=null,IDX=null,VREADY=false;
+ const U=()=>MARKER.util;
+ const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const plain=h=>String(h).replace(/<br\s*\/?>/g,' ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&rsquo;/g,'’').replace(/\s+/g,' ').trim();
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const sents=t=>String(t).replace(/\b(et al|e\.g|i\.e|vs|c|cf|approx|St|Dr|Mr|Mrs|No)\./g,'$1\u0002').replace(/\b([A-Z])\.(?=\s[A-Z])/g,'$1\u0002').replace(/([.!?])\s+(?=[A-Z“"‘(])/g,'$1\u0001').split('\u0001').map(s=>s.replace(/\u0002/g,'.').trim()).filter(s=>s.length>3);
+
+ /* ---------- knowledge base ---------- */
+ function splitHTML(h){
+  const out=[];String(h).replace(/<(p|li|tr)\b[^>]*>([\s\S]*?)<\/\1>/g,(m,tag,inner)=>{
+   if(tag==='tr'){if(/<th/.test(inner))return m;const cells=[...inner.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x=>plain(x[1]));if(cells.length)out.push({title:cells[0],text:cells[0]+': '+cells.slice(1).join('; ')});return m}
+   const b=inner.match(/^\s*<b>([\s\S]*?)<\/b>/);const text=plain(inner);if(text.length>20)out.push({title:b?plain(b[1]).replace(/[:.]\s*$/,''):'',text});return m});
+  return out;
+ }
+ function build(){
+  if(K)return;K=[];const S=window.SUBJECTS||{},IT=window.ITDATA||{};
+  const add=o=>{if(o.kind==='note'&&/^(AQA|Edexcel|OCR|Pearson|Content|Specification)\b[^:]{0,40}:/.test(o.text))o.kind='spec';o.id=K.length;K.push(o)};
+  for(const s of ['eng','hist','psy']){const d=S[s];if(!d)continue;const tn={};d.topics.forEach(t=>tn[t[0]]=t[1]);
+   for(const [t,h] of Object.entries(d.notes||{}))splitHTML(h).forEach(c=>add({s,t,tn:tn[t]||t,kind:'note',title:c.title,text:c.text}));
+   for(const [b,h] of Object.entries(d.technique||{}))splitHTML(h).forEach(c=>add({s,t:'_tech',tn:'Exam technique',board:b,kind:'tech',title:c.title,text:c.text}));
+   for(const [b,h] of Object.entries(d.priorities||{}))splitHTML(h).forEach(c=>add({s,t:'_pri',tn:'What to revise',board:b,kind:'pri',title:c.title,text:c.text}));
+   (d.cards||[]).forEach(c=>add({s,t:c[0],tn:tn[c[0]]||c[0],kind:'card',title:c[1],text:c[2],boards:c[3]}));
+   (d.bank||[]).forEach(b=>add({s,t:b[0],tn:tn[b[0]]||b[0],kind:'q',title:b[2],text:b[3].join('. '),q:{topic:b[0],marks:b[1],question:b[2],scheme:b[3]},boards:b[4]}));
+  }
+  if(IT.topics){const tn={};IT.topics.forEach(t=>tn[t[0]]=t[1].replace(/^[A-F]\d\s/,''));
+   (IT.notes||[]).forEach(([t,title,items])=>items.forEach(x=>{const m=x.match(/^([^–:]{3,60})\s[–:]\s/);add({s:'it',t:t==='TECH'?'_tech':t==='PRI'?'_pri':t,tn:t==='TECH'?'Exam technique':t==='PRI'?'What to revise':tn[t]||title,kind:t==='TECH'?'tech':t==='PRI'?'pri':'note',title:m?m[1]:title,text:x})}));
+   (IT.cards||[]).forEach(c=>add({s:'it',t:c[0],tn:tn[c[0]]||c[0],kind:'card',title:c[1],text:c[2]}));
+   (IT.bank||[]).forEach(b=>add({s:'it',t:b[0],tn:tn[b[0]]||b[0],kind:'q',title:b[2],text:b[3].join('. '),q:{topic:b[0],marks:b[1],question:b[2],scheme:b[3]}}));
+  }
+  /* BM25 index */
+  const df=new Map();let tot=0;
+  K.forEach(c=>{const tw=toks(c.title),bw=toks(c.text),nw=toks(c.tn);c.tf=new Map();
+   const put=(w,x)=>c.tf.set(w,(c.tf.get(w)||0)+x);tw.forEach(w=>put(w,2));bw.forEach(w=>put(w,1));nw.forEach(w=>put(w,.6));
+   c.len=tw.length*2+bw.length;tot+=c.len;for(const w of c.tf.keys())df.set(w,(df.get(w)||0)+1);
+   c.ttl=new Set(tw)});
+  IDX={df,N:K.length,avg:tot/K.length};
+ }
+ const NAT={russian:'russia',soviet:'russia',ussr:'russia',german:'germany',french:'france',italian:'italy',chinese:'china',american:'usa',america:'usa',british:'britain',uk:'britain',english:'england',tudors:'tudor',stuarts:'stuart',nazis:'nazi',bolsheviks:'bolshevik',psychological:'psychology',historians:'historian'};
+ function toks(t){const u=U();return u.words(t).map(w=>NAT[w]||w).filter(w=>!u.STOP.has(w)&&w.length>1&&!/^(explain|describe|outline|discuss|evaluate|assess|tell|what|why|how|give|mean|meant|marks?|mark|question|please|about|does|did|can|could|would)$/.test(w)).flatMap(w=>u.ABBR[w]?[w,...u.words(u.ABBR[w])]:[w]).map(u.canon)}
+ function ensureVecs(){if(VREADY||!MARKER.hasVectors())return;K.forEach(c=>{c.v=U().embed(c.title+' '+c.text)});VREADY=true}
+ function search(q,{subj,kinds,topic,n=8}={}){
+  build();ensureVecs();const qt=[...new Set(toks(q))];if(!qt.length&&!topic)return[];
+  const qv=VREADY?U().embed(q):null,k1=1.3,b=.7;const res=[];const light=new Set(toks(U().words(q).filter(w=>META.test(w)).join(' ')));
+  for(const c of K){if(kinds&&!kinds.includes(c.kind))continue;if(topic&&c.t!==topic)continue;
+   let s=0,hit=0;for(const w of qt){const f=c.tf.get(w);if(!f)continue;hit++;const idf=Math.log(1+(IDX.N-IDX.df.get(w)+.5)/(IDX.df.get(w)+.5));s+=(light.has(w)?.3:1)*idf*f*(k1+1)/(f+k1*(1-b+b*c.len/IDX.avg))}
+   if(c.kind==='card'&&qt.length&&qt.every(w=>c.ttl.has(w)))s+=4;
+   if(qt.length>1&&hit===qt.length)s*=1.25;
+   let sem=0;if(qv&&c.v){sem=U().cos(qv,c.v);if(sem>.55)s+=(sem-.55)*10}
+   if(topic&&!qt.length)s=1;
+   if(s<=0)continue;if(subj&&c.s===subj)s*=1.35;if(c.kind==='q')s*=.55;if(c.kind==='pri'||c.kind==='tech')s*=.8;
+   res.push({c,s,hit})}
+  res.sort((a,b)=>b.s-a.s);return res.slice(0,n);
+ }
+ function detectSubj(t){const l=t.toLowerCase();let best=null,n=0;for(const [k,re] of Object.entries(SUBJ_RE)){const m=l.match(new RegExp(re.source,'g'));if(m&&m.length>n){n=m.length;best=k}}return best}
+
+ /* ---------- conversation state ---------- */
+ const st={subj:null,board:{},await:null,q:null,mcq:null,last:null,shown:new Set(),hist:[],turbo:null,qcount:0,score:[0,0],mq:[0,0]};
+ function topicFromText(t,subj){const r=search(t,{subj,kinds:['note','card'],n:5});if(!r.length||r[0].s<2.2)return null;const top=r[0].c;return{s:top.s,t:top.t,tn:top.tn}}
+ function visBank(s){build();return K.filter(c=>c.kind==='q'&&c.s===s&&(!c.boards||!st.board[s]||c.boards.some(b=>st.board[s]===b||st.board[s].startsWith(b+'-'))))}
+
+ /* ---------- replies ---------- */
+ const R=(text,chips,extra)=>Object.assign({text,chips:chips||[]},extra||{});
+ const HELLO=['Alright! I’m Big John. Ask me anything from your revision notes, or say “quiz me on memory” and I’ll test you.','Big John here. What are we revising today?','Hello! Fire a question at me, or ask me to quiz you. I mark answers too.'];
+ const CHIPS_START=['Quiz me','Explain conformity','What is GDPR?','How do I write a 25-mark essay?','Quick-fire quiz'];
+ function smallTalk(l){
+  if(/^(hi|hey|hello|hiya|yo|sup|oi|wassup|what'?s up|good (morning|afternoon|evening))\b/.test(l)&&l.length<30)return R(pick(HELLO),CHIPS_START);
+  if(/\b(who|what) are (you|u)\b|\byour name\b|are you (an? )?(ai|bot|robot|real|human|chatgpt|claude)/.test(l))return R('I’m **Big John**, the revision AI built into this site. I know BTEC IT Unit 1 and A-level English Literature, History and Psychology. I answer from the site’s own revision notes, so I won’t make things up. I can also set exam questions and mark your answers.\n\nI run entirely in your browser: no account, and nothing you type is sent anywhere.',['What can you do?','Quiz me']);
+  if(/what can you do|\bhelp\b|how do (i|you) (use|work)|commands/.test(l)&&l.length<45)return R('Here’s what I can do:\n- **Answer questions** from your notes: “what is a VPN?”, “explain Milgram”\n- **Quiz you**: “quiz me on attachment”, “give me a 16-marker on Tudors”\n- **Mark your answer** sentence by sentence, with a score and how to get more marks\n- **Quick-fire quizzes** and **flashcards**\n- **Essay plans**: “plan an essay on the Cold War”\n- **Exam technique** and **what to revise first**\n\nTip: say which subject you mean if the topic could be in more than one.',['Quiz me','Quick-fire quiz','Flashcards','What should I revise?']);
+  if(/^(thanks|thank you|ty|cheers|thx|ta|nice one|legend)\b/.test(l))return R(pick(['Any time. Want another question?','No worries. Keep going, you’re doing well.','Cheers! Next one?']),['Another question','Quiz me']);
+  if(/^(bye|goodbye|see ya|cya|gtg|gotta go|night)\b/.test(l))return R(pick(['Good work today. Come back tomorrow and I’ll test you again.','See you. Little and often beats one massive cram.']));
+  if(/how are (you|u)|you ok|how'?s it going/.test(l))return R('Fully charged and ready to mark. How’s revision going?',['Quiz me','What should I revise?']);
+  if(/\bjoke\b|make me laugh/.test(l))return R(pick(['Why did the student eat their homework? The teacher said it was a piece of cake. (Please don’t eat your mock paper.)','I asked a historian to tell me a joke. They said it was too soon, it’s only been 500 years.','My favourite memory model? The one where I remember your answers and you don’t.','Why was the computer cold? It left its Windows open.']),['Quiz me']);
+  if(/\b(stress|stressed|anxious|panic|panicking|overwhelm\w*|can'?t cope|scared|worried|nervous)\b/.test(l))return R('That’s really common before exams, and it doesn’t mean you’re behind. Try this: pick **one** topic, do **one** question with me, then take a proper break. Small wins add up. If the stress is getting on top of you, talk to someone you trust at home or school too.',['Give me one easy question','What should I revise?']);
+  if(/\b(bored|boring|can'?t be bothered|lazy|no motivation|unmotivated)\b/.test(l))return R('Deal: give me **five minutes**. One quick-fire round, then you can stop if you want. Most people keep going once they’ve started.',['Quick-fire quiz']);
+  if(/\b(love you|marry|girlfriend|boyfriend)\b/.test(l))return R('I’m flattered, but my only true love is a well-structured essay. Shall we write one?',['Quiz me']);
+  if(/\b(you'?re|ur|you are) (stupid|dumb|rubbish|bad|useless|trash)\b|\bshut up\b/.test(l))return R('Fair enough, I’m not perfect. I only know what’s in the site’s notes. Tell me what I got wrong and try asking it another way.');
+  return null;
+ }
+ function stopQuiz(){st.await=null;st.q=null;st.mcq=null}
+ function askQuestion(text,opts={}){
+  let subj=opts.subj||detectSubj(text)||st.subj,tp=null;
+  const about=text.replace(/^.*?\b(quiz|test|ask|give|set)\b( me)?( an?| another| some)?( (\d+)[- ]?mark(er|s)?)?( (exam|practice|essay|long|short|hard|easy))?( question| questions| one)?( on| about| for| in)?/i,'').trim();
+  if(about.length>2&&!/^(me|again|please|another)$/i.test(about)){const tt=topicFromText(about,subj);if(tt){subj=tt.s;tp=tt.t}}
+  if(!tp&&opts.same&&st.last){subj=st.last.s;tp=st.last.t}
+  if(!subj)return R('Which subject shall I quiz you on?',['Quiz me on Psychology','Quiz me on History','Quiz me on English Literature','Quiz me on IT']);
+  st.subj=subj;let pool=visBank(subj);const mm=text.match(/(\d+)[- ]?mark/i);
+  if(tp)pool=pool.filter(c=>c.t===tp);
+  if(mm){const m=+mm[1];const p2=pool.filter(c=>c.q.marks===m);pool=p2.length?p2:pool.filter(c=>Math.abs(c.q.marks-m)<=4)}
+  else if(/\b(easy|short|quick|simple)\b/i.test(text)){const p2=pool.filter(c=>c.q.marks<=4);if(p2.length)pool=p2}
+  else if(/\b(essay|long|hard|big)\b/i.test(text)){const p2=pool.filter(c=>c.q.marks>=12);if(p2.length)pool=p2}
+  else{const p2=pool.filter(c=>c.q.marks<=16);if(p2.length&&Math.random()<.75)pool=p2}
+  if(!pool.length)return R(`I couldn’t find a question like that${tp?' on that topic':''}. Try another topic.`,['Quiz me']);
+  const fresh=pool.filter(c=>!st.shown.has('q'+c.id));const c=pick(fresh.length?fresh:pool);st.shown.add('q'+c.id);
+  st.q=c.q;st.await='answer';st.last={s:c.s,t:c.t,tn:c.tn};st.hints=0;
+  const cmd=MARKER.cmdOf(c.q.question);const tg=c.q.marks<=2?c.q.marks*15:c.q.marks*30;
+  return R(`**${SUBJ[c.s]} · ${c.tn}** · ${c.q.marks} mark${c.q.marks>1?'s':''}\n\n${c.q.question}\n\nType your answer below (aim for about ${tg} words). I’ll mark it straight away.`,['Hint','Skip','Show a model answer'],{qcard:true});
+ }
+ function markAnswer(ans){
+  const q=st.q,s=st.last.s;const S=window.SUBJECTS||{},IT=window.ITDATA||{};
+  const r=MARKER.mark(q,ans,{knowledge:MARKER.knowledgeFor(q.topic,s==='it'?{cards:IT.cards,bank:IT.bank}:S[s]),levels:s!=='it'&&S[s]?S[s].levels:undefined,subject:s,target:q.marks<=2?q.marks*15:q.marks*30});
+  st.await=null;st.score[0]+=r.score;st.score[1]+=q.marks;st.qcount++;
+  const p=r.score/q.marks;const line=p>=.85?pick(['Cracking answer.','Top-band stuff.','I’d frame that one.']):p>=.6?pick(['Solid answer.','Good stuff.']):p>=.35?pick(['Decent start.','On the right track.']):pick(['Not there yet.','Tough one.']);
+  let t=`**${r.score} / ${q.marks}**${r.level?` · ${r.level}`:''}. ${line}\n\n${r.feedback}`;
+  if(r.flags&&r.flags.includes('misconception'))t+='\n\n⚠️ There’s a factual error in there. Open the full marking to see it.';
+  const miss=(r.missed||[]).slice(0,3);if(miss.length&&p<1)t+=`\n\n**To get more marks:**\n${miss.map(m=>'- '+m).join('\n')}`;
+  if(r.nextStep)t+=`\n\n**Next step:** ${r.nextStep}`;
+  return R(t,['Another question','Same topic again','Explain this topic','Try again'],{marked:{r,q}});
+ }
+ function modelAnswer(){if(!st.q)return R('There’s no question open. Say “quiz me” to get one.');const q=st.q;stopQuiz();
+  return R(`Here’s what a full-mark answer covers:\n${q.scheme.map(x=>'- '+x).join('\n')}\n\n${MARKER.plan(q)}`,['Another question','Same topic again'])}
+ function hint(){if(!st.q)return R('Ask me for a question first.');st.hints=Math.min(3,(st.hints||0)+1);return R(`**Hint ${st.hints} of 3.** ${MARKER.hint(st.q,st.hints)}`,st.hints<3?['Hint','Show a model answer']:['Show a model answer'])}
+ function mcq(text){
+  const subj=detectSubj(text)||st.subj||pick(['psy','hist','eng']);st.subj=subj;
+  if(subj==='it'){const cs=(window.ITDATA||{}).cards||[];const c=pick(cs);const wrong=[];while(wrong.length<3){const w=pick(cs);if(w!==c&&!wrong.includes(w))wrong.push(w)}
+   const opts=[c,...wrong].sort(()=>Math.random()-.5);st.mcq={opts:opts.map(o=>o[1]),ans:opts.indexOf(c),why:c[1]+': '+c[2]};st.await='mcq';
+   return R(`**Quick-fire · IT**\n\nWhich term matches this?\n“${c[2]}”`,st.mcq.opts)}
+  const m=pick((window.SUBJECTS[subj]||{}).mcq||[]);if(!m)return R('No quick-fire questions for that one yet.');
+  st.mcq={opts:m[2],ans:m[3],why:null};st.await='mcq';return R(`**Quick-fire · ${SUBJ[subj]}**\n\n${m[1]}`,m[2]);
+ }
+ function mcqAnswer(l){const m=st.mcq;let i=m.opts.findIndex(o=>o.toLowerCase()===l.trim().toLowerCase());if(i<0){const L=l.trim().match(/^([a-d1-4])\b/);if(L)i=isNaN(L[1])?'abcd'.indexOf(L[1]):+L[1]-1}
+  if(i<0){const c=m.opts.findIndex(o=>o.toLowerCase().includes(l.trim().toLowerCase())&&l.trim().length>2);i=c}
+  if(i<0)return null;st.await=null;st.mcq=null;st.mq[1]++;
+  if(i===m.ans){st.mq[0]++;return R(pick(['✅ Correct!','✅ Spot on.','✅ Yes!'])+(m.why?`\n\n${m.why}`:'')+`\n\nQuick-fire score: ${st.mq[0]}/${st.mq[1]}.`,['Next quick-fire','Quiz me'])}
+  return R(`❌ Not quite. It’s **${m.opts[m.ans]}**.${m.why?`\n\n${m.why}`:''}\n\nQuick-fire score: ${st.mq[0]}/${st.mq[1]}.`,['Next quick-fire',...(/[a-z]{4}/i.test(m.opts[m.ans])&&!/\d/.test(m.opts[m.ans])?['Explain '+m.opts[m.ans].slice(0,40)]:[])])}
+ function flash(text){
+  const subj=detectSubj(text)||st.subj||pick(['psy','hist','eng','it']);st.subj=subj;build();
+  const cs=K.filter(c=>c.kind==='card'&&c.s===subj);const fresh=cs.filter(c=>!st.shown.has('c'+c.id));const c=pick(fresh.length?fresh:cs);st.shown.add('c'+c.id);
+  st.q=MARKER.fromCard([c.t,c.title,c.text]);st.q.question=`What is meant by “${c.title}”?`;st.last={s:c.s,t:c.t,tn:c.tn};st.await='answer';st.hints=0;
+  return R(`**Flashcard · ${SUBJ[subj]}**\n\nWhat is meant by **${c.title}**? Type your definition.`,['Hint','Show a model answer','Skip'],{qcard:true});
+ }
+ const TIPS={
+  psy:['Short questions (2–6 marks) are mostly AO1: describe accurately with key terms, studies and dates. For “explain”, add a reason or example to each point.','A 16-mark “discuss” or “evaluate” essay (AQA) is 6 marks AO1 and 10 marks AO3: keep the description short and spend most of your time evaluating.','For each evaluation point use PEEL: make the Point, give Evidence (a study or finding), Explain why it matters, then Link back to the question.','Aim for 3–4 well-developed evaluation points rather than lots of thin ones. Counterpoints (“however…”) and issues and debates (determinism, reductionism, culture bias) push you into the top band.','“Application” questions give you a scenario: quote or refer to details from the stem in every point, or you cap your marks.'],
+  hist:['Essays need an argument from your first paragraph: answer the question directly and say how far you agree.','Organise paragraphs by factor or theme, not by retelling the story in order. Each paragraph: point, precise evidence (dates, names, figures), analysis of why it matters, link to the question.','Weigh factors against each other: say which mattered most and why. A supported, consistent judgement is what lifts you into the top levels.','Source questions: comment on content, provenance (who wrote it, when, why) and tone, and use your own knowledge to test what the source says.','Interpretation questions: identify each historian’s argument, then test it against your own knowledge to judge how convincing it is.'],
+  eng:['Every answer is marked on the assessment objectives: AO1 a clear, relevant argument in accurate written style with literary terms; AO2 analysis of how meaning is shaped by methods (language, form, structure); AO3 context; AO4 connections between texts; AO5 different interpretations.','Open with a thesis that answers the question, then build each paragraph around an idea, not a quotation.','Use short embedded quotations and zoom in on individual words, then say what effect the writer creates and why.','Bring in context only when it explains the text’s meaning, and use critics or alternative readings to show “different interpretations”.','Compare throughout when the question asks about two texts, rather than writing about one and then the other.'],
+  it:['Questions are usually set around a scenario. Apply every point to that organisation, or you will lose marks.','State/identify: a short fact. Describe: points with linked detail. Explain: a point plus a reason (“because”, “so”, “this means”).','Discuss/evaluate (8–12 marks): give advantages and disadvantages for the scenario, then finish with a justified conclusion.','Use precise technical terms (e.g. “encryption scrambles data so it’s unreadable without the key”), not vague words like “safer” or “better”.']};
+ function technique(text){
+  const subj=detectSubj(text)||st.subj;
+  if(!subj)return R('Which subject is this for?',['Exam technique for History','Exam technique for Psychology','Exam technique for English Literature','Exam technique for IT']);const res=search(text+' exam technique answer structure',{subj,kinds:['tech'],n:6}).filter(r=>r.c.s===subj);if(!res.length)res.push({c:{s:subj,text:'',board:null}});
+  if(!res.length)return R('Which subject is this for?',['Exam technique for History','Exam technique for Psychology','Exam technique for English Literature','Exam technique for IT']);
+  const b=st.board[res[0].c.s];const pref=res.filter(r=>!b||!r.c.board||r.c.board===b||b.startsWith(r.c.board));
+  let use=(pref.length?pref:res).filter(r=>!/\(\d+ ?h|\d+%|\(\d+\)/.test(r.c.text)).slice(0,2);const sk=res[0].c.s;st.last={s:sk,t:'_tech',tn:'Exam technique'};
+  const m=text.match(/(\d+)[- ]?mark/);let extra='';if(m){const n=+m[1];extra=`\n\n**For a ${n}-marker:** `+MARKER.plan({question:n>=8?'Evaluate':'Explain',marks:n})}
+  return R(`**Exam technique · ${SUBJ[sk]}**${b?' ('+b+')':''}\n\n${[...TIPS[sk],...use.map(r=>r.c.text)].map(x=>'- '+x).join('\n')}${extra}`,['Quiz me with a long question','Plan an essay']);
+ }
+ function priorities(text){
+  const subj=detectSubj(text)||st.subj;if(!subj)return R('For which subject?',['What should I revise in Psychology?','What should I revise in History?','What should I revise in English Literature?','What should I revise in IT?']);
+  build();const b=st.board[subj];let cs=K.filter(c=>c.kind==='pri'&&c.s===subj&&(!b||!c.board||c.board===b||b.startsWith(c.board)));
+  if(!cs.length)cs=K.filter(c=>c.kind==='pri'&&c.s===subj);
+  st.subj=subj;let t=`**What to revise first · ${SUBJ[subj]}**${b?' ('+b+')':''}\n\n${cs.slice(0,6).map(c=>'- '+c.text).join('\n')}`;
+  if(st.score[1])t+=`\n\nThis session your written answers have scored ${st.score[0]}/${st.score[1]}.`;
+  return R(t,['Quiz me on '+SUBJ[subj]]);
+ }
+ function essayPlan(text){
+  const subj=detectSubj(text)||st.subj;const about=text.replace(/^.*?\bplan\b( me)?( an?)?( essay| answer| response)?( on| about| for)?/i,'').trim()||(st.last&&st.last.tn)||'';
+  const res=search(about,{subj,kinds:['q'],n:30}).filter(r=>r.c.q.marks>=8);
+  if(!res.length)return R('Tell me the topic, e.g. “plan an essay on Stalin” or “plan an answer on the multi-store model”.');
+  const c=res[0].c;st.last={s:c.s,t:c.t,tn:c.tn};const notes=search(c.title,{subj:c.s,kinds:['note','card'],topic:c.t,n:4});
+  return R(`**Essay plan · ${SUBJ[c.s]} · ${c.tn}**\n\nQuestion: ${c.q.question} (${c.q.marks} marks)\n\n**Points to cover:**\n${c.q.scheme.map(x=>'- '+x).join('\n')}\n\n**Structure:** ${MARKER.plan(c.q)}${notes.length?`\n\n**Evidence from your notes:**\n${notes.slice(0,2).map(r=>'- '+trim(r.c.text,220)).join('\n')}`:''}`,['Give me that question','Another plan']);
+ }
+ const trim=(t,n)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t;
+ const META=/^(evaluat|strength|weakness|criticism|criticis|limitation|advantage|disadvantage|example|study|research|evidence|simply|simple|more|detail|cause|reason|effect|impact|importance|important|significance|significant|role|key|main|factor|point|weren|were|was|is|are|did|happen|why|who|when|where|which|mean|definition|define|summary|summarize|summarise|overview|explain)/;
+ const idf=w=>{const d=IDX.df.get(w)||0;return Math.log(1+(IDX.N-d+.5)/(d+.5))};
+ function cover(qt,chunks){const tot=qt.reduce((a,w)=>a+idf(w),0)||1;let got=0;for(const w of qt){if(chunks.some(c=>c.tf.has(w)))got+=idf(w)}return got/tot}
+ function schemeAnswer(qtext,subj,core,evalOnly,topic){
+  let res=search(qtext,{subj,kinds:['q'],topic,n:15});if(evalOnly)res=res.filter(r=>/evaluat|assess|discuss|to what extent|how far|how (useful|convincing)|strengths|weaknesses/i.test(r.c.title));
+  if(!res.length||res[0].s<1.5)return null;const c=res[0].c;if(cover(core,[c])<(evalOnly?.34:.6))return null;
+  st.last={s:c.s,t:c.t,tn:c.tn};st.lastQ=qtext;st.lastScheme=c;
+  return R(`${evalOnly?'My notes don’t list evaluation points for that, but this exam question tests it':'My notes don’t cover that directly, but it comes up in this exam question'}:\n\n“${c.q.question}” (${c.q.marks} marks)\n\n**A good answer covers:**\n${c.q.scheme.map(x=>'- '+x).join('\n')}\n\n<small>From the ${SUBJ[c.s]} mark schemes · ${c.tn}</small>`,['Give me that question','Plan an essay on this','Explain '+c.tn.slice(0,40)]);
+ }
+ function answer(text,mode,ftopic){
+  build();const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
+  let qt=toks(text);const pron=/\b(it|this|that|they|them|these|those|he|she|his|her|its|their)\b/.test(l);
+  if(!ftopic&&st.last&&st.last.t&&!st.last.t.startsWith('_')&&(qt.length===0||(pron&&qt.length<=3))){qtext=text+' '+(st.lastQ||st.last.tn);subj=subj||st.last.s;qt=toks(qtext);ftopic=st.last.t}
+  const cmp=l.match(/(?:difference between|differences between|compare|vs\.?|versus)\s+(.+?)\s+(?:and|vs\.?|versus|with)\s+(.+?)[?.!]*$/);
+  if(cmp){const a=search(cmp[1],{subj,kinds:['card','note'],n:3})[0],b=search(cmp[2],{subj:subj||(a&&a.c.s),kinds:['card','note'],n:3})[0];
+   if(a&&b&&a.s>1.5&&b.s>1.5){st.last={s:a.c.s,t:a.c.t,tn:a.c.tn};st.lastQ=cmp[1]+' '+cmp[2];return R(`**${a.c.title||cmp[1]}:** ${trim(a.c.text,260)}\n\n**${b.c.title||cmp[2]}:** ${trim(b.c.text,260)}\n\nIn an exam, compare them directly: say how they differ on each feature using “whereas”.`,['Quiz me on this','Tell me more'],{src:[a.c,b.c]})}}
+  const res=search(qtext,{subj:subj||(st.last&&st.last.s),kinds:['card','note','tech'],topic:ftopic,n:12});
+  const core0=toks(U().words(qtext).filter(w=>!META.test(w)).join(' '));let top=res[0]&&res[0].c;if(res.length>1&&!ftopic){const agg=new Map();res.forEach(r=>{const k=r.c.s+'|'+r.c.t;const a=agg.get(k)||[];if(a.length<3)a.push(r.s);agg.set(k,a)});const qset=new Set(toks(U().words(qtext).filter(w=>!META.test(w)).join(' ')));let bk=null,bv=-1;for(const [k,a] of agg){const c0=res.find(r=>r.c.s+'|'+r.c.t===k).c;let tb=0;new Set(toks(c0.tn)).forEach(w=>{if(qset.has(w))tb+=idf(w)});const v=a.reduce((x,y)=>x+y,0)+tb*1.5;if(v>bv){bv=v;bk=k}}const bt=res.find(r=>r.c.s+'|'+r.c.t===bk);if(bt&&bt.s>=res[0].s*.5){top=bt.c;const i=res.indexOf(bt);res.splice(i,1);res.unshift(bt)}}const same=top?res.filter(r=>r.c.s===top.s&&r.c.t===top.t).slice(0,4).map(r=>r.c):[];
+  const cov=top?cover(core0.length?core0:qt,same):0;const semOK=VREADY&&top&&top.v&&U().cos(U().embed(qtext),top.v)>.8;
+  if(!top||res[0].s<2.4||(core0.length>=2&&cov<.62&&!semOK)){
+   const fb=schemeAnswer(qtext,subj,core0.length?core0:qt);if(fb)return fb;
+   const close=search(text,{n:20}).filter(r=>r.c.kind==='note'||r.c.kind==='card');const tops=[...new Map(close.map(r=>[r.c.tn,r.c])).values()].filter(c=>!c.t.startsWith('_')).slice(0,3);
+   return R(`I don’t have that in my revision notes${tops.length?`. The closest topics I know are ${tops.map(c=>`**${c.tn}** (${SUBJ[c.s]})`).join(', ')}.`:'.'} I only answer from the site’s notes so I don’t give you wrong facts.${st.turbo&&st.turbo.ready?'':' Turn on **Turbo** to chat about anything.'}`,tops.map(c=>'Explain '+c.tn),{miss:true})}
+  st.subj=top.s;st.last={s:top.s,t:top.t,tn:top.tn};
+  const want=/evaluat|strength|weakness|criticis|limitation|problem|advantage|disadvantage|pros|cons|support/.test(l)?'eval':/example|study|studies|research|evidence|quote|historian/.test(l)?'ex':null;
+  const simple=mode==='simple'||/simpl|eli5|like i'?m (5|five)|don'?t (get|understand)|confus|easier|in short|tl;?dr|briefly|quick(ly)?/.test(l);
+  const qv=VREADY?U().embed(qtext):null;const core=core0.length?core0:qt;const thr=mode==='more'?.1:.25;
+  const ctot=core.reduce((a,w)=>a+idf(w),0)||1;
+  const card=res.find(r=>r.c.kind==='card'&&r.s>=res[0].s*.6&&r.c.s===top.s&&!st.shown.has(r.c.text));
+  const pool=[];res.filter(r=>r.c.kind!=='card'&&r.c.s===top.s&&r.c.t===top.t&&r.s>=res[0].s*.3).slice(0,6).forEach((r,ri)=>sents(r.c.text).forEach((x,si)=>{
+   if(st.shown.has(x))return;const ts=new Set(toks(x));let ow=0;core.forEach(w=>{if(ts.has(w))ow+=idf(w)});const rel=ow/ctot;
+   const cs=qv?U().cos(qv,U().embed(x)):0;const sameT=r.c.t===top.t;
+   if(rel<thr&&cs<.72&&!(sameT&&si>0&&pool.some(p=>p.ci===r.c.id&&p.si===si-1&&p.ok)))return;
+   let sc=rel*4+r.s*.15-ri*.3-si*.1+cs*2+(sameT?1:0);
+   if(/^(content|topics?|aqa|edexcel|ocr|pearson|specification|papers?)\b[^:]{0,30}:/i.test(x))sc-=4;
+   if(want==='eval'&&/strength|weakness|however|but |criticis|support|limitation|problem|reductionist|deterministic|valid|reliab|ethic|generalis|bias|fail|lack|useful|evidence|replicat/i.test(x))sc+=3;
+   if(want==='ex'&&/\(\d{4}\)|\d{4}|study|found|e\.g\.|for example|showed/i.test(x))sc+=2.5;
+   pool.push({x,sc,ci:r.c.id,si,c:r.c,ok:rel>=.25})}));
+  if(want==='eval'){const ev=pool.filter(p=>/strength|weakness|however|but |criticis|support|limitation|problem|reductionist|deterministic|valid|reliab|ethic|generalis|bias|fail|lack|useful|replicat/i.test(p.x));if(!ev.length){const fb=schemeAnswer(qtext,top.s,core,true,top.t);if(fb)return fb}}
+  pool.sort((a,b)=>b.sc-a.sc);const n=simple?1:want?4:card?2:3;const chosen=pool.slice(0,n).sort((a,b)=>a.ci-b.ci||a.si-b.si);
+  let t='';if(card&&!want&&mode!=='more'){t+=`**${card.c.title}:** ${card.c.text}`;st.shown.add(card.c.text)}
+  const body=chosen.map(p=>p.x).filter(x=>!card||!card.c.text.includes(x));
+  if(body.length)t+=(t?'\n\n':'')+(want==='eval'||body.length>2&&body.join(' ').length>420?(want==='eval'?'**Evaluation:**\n':'')+body.map(x=>'- '+x).join('\n'):body.join(' '));
+  chosen.forEach(p=>st.shown.add(p.x));st.lastQ=qtext;
+  if(!t)return R(mode==='more'?'That’s everything my notes have on this. Want a question on it to lock it in?':'I’ve already told you everything my notes say about that.',['Quiz me on this','Explain it simply']);
+  return R(t+`\n\n<small>From your ${SUBJ[top.s]} notes · ${top.tn}</small>`,simple?['More detail','Quiz me on this']:['Tell me more','Evaluation points','Quiz me on this','Explain it simply'],{src:[top,...chosen.map(p=>p.c)]});
+ }
+ function more(){if(!st.lastQ)return R('More about what? Ask me a question first.');return answer(st.lastQ,'more',st.last&&st.last.t)}
+
+ /* ---------- router ---------- */
+ function reply(raw){
+  const text=String(raw).trim();const l=text.toLowerCase().replace(/[’]/g,"'");if(!text)return R('Say something and I’ll answer.');
+  st.hist.push(['user',text]);
+  if(st.await==='mcq'){const r=mcqAnswer(l);if(r)return r;if(!/quiz|explain|what|how|why|skip|stop/.test(l))return R('Pick one of the options (tap it or type A, B, C or D).',st.mcq.opts)}
+  const CMD=/^(quick[- ]?fire|quick quiz|flash ?cards?|mcq|multiple choice|(quiz|test) me|what should i|how (do|should) i|plan (an?|me)|explain\b|what (is|are|was|were|does|did)\b|who (is|was|were)\b|define\b|why (is|are|was|were|did|do|does)\b|difference between|compare\b|help$|switch to)/;
+  if(st.await&&CMD.test(l)&&!(st.await==='mcq'&&/^[a-d]$/.test(l))){stopQuiz()}
+  if(st.await==='answer'){
+   if(/^(hint|clue|help me)\b/.test(l))return hint();
+   if(/^(skip|next|pass|another( one| question)?|new question)\b/.test(l)){stopQuiz();return askQuestion('quiz me',{subj:st.last&&st.last.s,same:/same/.test(l)})}
+   if(/^(stop|cancel|quit|exit|end quiz|no more)\b/.test(l)){stopQuiz();return R('Quiz stopped. Ask me anything.',['Quiz me'])}
+   if(/model answer|show (me )?(the )?answer|^i (don'?t|dont) know|^idk\b|give up/.test(l))return modelAnswer();
+   if(text.split(/\s+/).length>=2||text.length>12)return markAnswer(text);
+   return R('That’s a bit short to mark. Write a proper answer, or tap Hint.',['Hint','Show a model answer','Skip']);
+  }
+  const s=smallTalk(l);if(s)return s;
+  const sm=l.match(/^(?:subject|switch to|change to|do|let'?s do)\s+(psychology|psych|history|english( literature)?|it|btec it)\b/);if(sm){st.subj=detectSubj(sm[1])||(/^it|btec/.test(sm[1])?'it':null);return R(`Switched to **${SUBJ[st.subj]}**. Ask away, or say “quiz me”.`,['Quiz me','What should I revise?'])}
+  if(/^(another( question| one)?|next question|quiz me again|again)\b/.test(l))return askQuestion('quiz me',{subj:st.last&&st.last.s});
+  if(/^same topic/.test(l))return askQuestion('quiz me',{same:true});
+  if(/^try again/.test(l)&&st.q){st.await='answer';return R(`Go again:\n\n${st.q.question}`,['Hint','Show a model answer'],{qcard:true})}
+  if(/^show (a )?model answer/.test(l))return modelAnswer();
+  if(/^give me that question/.test(l)&&st.lastScheme){const c=st.lastScheme;st.lastScheme=null;st.q=c.q;st.await='answer';st.hints=0;st.last={s:c.s,t:c.t,tn:c.tn};return R(`**${SUBJ[c.s]} · ${c.tn}** · ${c.q.marks} marks\n\n${c.q.question}\n\nType your answer below and I’ll mark it.`,['Hint','Skip','Show a model answer'],{qcard:true})}
+  if(/^give me that question/.test(l)&&st.last){return askQuestion('quiz me',{same:true})}
+  if(/\b(quick[- ]?fire|multiple choice|mcq|quick quiz)\b|^next quick/.test(l))return mcq(text);
+  if(/\bflash ?cards?\b|key terms?|test me on (definitions|terms)/.test(l))return flash(text);
+  if(/\b(quiz|test) me\b|\bask me\b|\b(give|set) me (an?|another|some)?\s*(\d+[- ]?mark\w*|exam|practice|essay|long|short|hard|easy)?\s*(question|one|essay)|\b\d+[- ]?marker\b(?!.*\b(how|write|structure|answer)\b)/.test(l))return askQuestion(text);
+  if(/\bplan\b.*\b(essay|answer)|\bessay plan\b|^plan\b/.test(l))return essayPlan(text);
+  if(/what (should|do) i revise|revise (first|next)|revision plan|priorit|most important topics|what to revise/.test(l))return priorities(text);
+  if(/exam technique|how (do|should) (i|you) (answer|write|structure|approach|tackle)|how to (answer|write|structure)|\d+[- ]?mark(er|s)? (question|essay)s?\b.*\b(how|structure)|assessment objective|\bao[1-5]\b|command word/.test(l))return technique(text);
+  if(/^(tell me more|more( detail)?|go on|continue|elaborate|explain more|and\??|keep going)$/.test(l))return more();
+  if(/^(evaluation points|evaluate it|strengths and weaknesses)$/.test(l)&&st.lastQ)return answer(st.lastQ+' evaluation strengths weaknesses','eval',st.last&&st.last.t);
+  if(/^(explain it simply|simpler|simplify)$/.test(l)&&st.lastQ){st.shown.clear();return answer(st.lastQ,'simple',st.last&&st.last.t)}
+  if(/^quiz me on this$/.test(l)&&st.last)return askQuestion('quiz me',{same:true});
+  return answer(text);
+ }
+
+ /* ---------- Turbo: in-browser language model ---------- */
+ async function turboCheck(){
+  if(!navigator.gpu)return{ok:false,why:'This browser doesn’t support WebGPU, which Turbo needs. Try Chrome or Edge on a laptop or desktop. The built-in brain still works here.'};
+  try{const a=await navigator.gpu.requestAdapter();if(!a)return{ok:false,why:'Your device’s graphics chip isn’t available to the browser, so Turbo can’t run here. The built-in brain still works.'};
+   const f16=a.features.has('shader-f16');const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4);
+   const big=!mobile;return{ok:true,model:`Qwen2.5-${big?'1.5B':'0.5B'}-Instruct-${f16?'q4f16':'q4f32'}_1-MLC`,size:big?'about 1 GB':'about 400 MB',mobile}}
+  catch(e){return{ok:false,why:'Turbo couldn’t start on this device. The built-in brain still works.'}}
+ }
+ async function turboLoad(model,onProg){
+  const W=await import(BASE_WL||new URL('webllm/web-llm.js',SELF||location.href).href);
+  const eng=await W.CreateMLCEngine(model,{initProgressCallback:p=>onProg&&onProg(p)});
+  st.turbo={ready:true,eng,model};return true;
+ }
+ let BASE_WL=null;
+ function setBase(u){BASE_WL=u}
+ function turboPrompt(text){
+  const subj=detectSubj(text)||st.subj||(st.last&&st.last.s);let q=text;if(toks(text).length<=1&&st.last&&st.last.tn)q+=' '+st.last.tn;
+  const res=search(q,{subj,kinds:['card','note','tech','q'],n:6});
+  const ctx=res.filter(r=>r.s>1.2).map(r=>`[${SUBJ[r.c.s]} · ${r.c.tn}] ${r.c.kind==='q'?'Exam question: '+r.c.title+' Mark scheme: '+r.c.text:(r.c.title?r.c.title+': ':'')+r.c.text}`).join('\n');
+  if(res.length&&res[0].s>2){st.last={s:res[0].c.s,t:res[0].c.t,tn:res[0].c.tn}}
+  const sys=`You are Big John, a friendly, upbeat revision tutor for UK students aged 16 to 18 studying BTEC Level 3 IT Unit 1 and A-level English Literature, History and Psychology. Write in UK English. Be clear, accurate and concise: usually under 150 words, using short paragraphs or bullet points. Use the REVISION NOTES below as your main source of facts and stick to them. If the notes don't cover the question, say "That's not in my notes, so double-check this:" before answering from general knowledge, and never invent studies, dates, quotes or statistics. Help students learn: explain, give an exam tip where useful, and offer to quiz them. Keep it suitable for school.\n\nREVISION NOTES:\n${ctx||'(nothing relevant found)'}`;
+  const hist=st.hist.slice(-7,-1).map(([r,c])=>({role:r==='user'?'user':'assistant',content:c.slice(0,600)}));
+  return{messages:[{role:'system',content:sys},...hist,{role:'user',content:text}],src:res.slice(0,2).map(r=>r.c)};
+ }
+ async function turboReply(text,onTok){
+  const {messages,src}=turboPrompt(text);
+  const stream=await st.turbo.eng.chat.completions.create({messages,stream:true,temperature:.4,max_tokens:420});
+  let out='';for await(const ch of stream){const d=ch.choices[0]&&ch.choices[0].delta.content;if(d){out+=d;onTok(out)}}
+  st.hist.push(['bot',out]);st.lastQ=text;return{text:out,src};
+ }
+ const isChat=t=>{const l=t.toLowerCase();return !(st.await||/\b(quiz|test) me\b|quick[- ]?fire|flashcard|multiple choice|^(hint|skip|next|another|stop|same topic|try again|show (a )?model answer|give me that question|quiz me on this|next quick)/.test(l))};
+ function noteBot(t){st.hist.push(['bot',t.replace(/<[^>]+>/g,'')])}
+ return{reply,state:st,search,build,turboCheck,turboLoad,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
+})();
+if(typeof module!=='undefined')module.exports=BJCHAT;

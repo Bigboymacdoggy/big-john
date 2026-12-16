@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Big John | Free AI examiner for BTEC IT and A-level revision</title>
-<meta name="description" content="Big John is a free AI examiner that sets exam questions and marks your answers instantly: BTEC IT Unit 1 and A-level English Literature, History and Psychology, or paste in your own question and mark scheme.">
+<meta name="description" content="Big John is a free revision AI chatbot and examiner: chat about your notes, get quizzed and have your answers marked instantly: BTEC IT Unit 1 and A-level English Literature, History and Psychology, or paste in your own question and mark scheme.">
 <meta property="og:title" content="Big John | Free AI examiner for BTEC IT and A-level revision">
-<meta property="og:description" content="Big John is a free AI examiner that sets exam questions and marks your answers instantly: BTEC IT Unit 1 and A-level English Literature, History and Psychology, or paste in your own question and mark scheme.">
+<meta property="og:description" content="Big John is a free revision AI chatbot and examiner: chat about your notes, get quizzed and have your answers marked instantly: BTEC IT Unit 1 and A-level English Literature, History and Psychology, or paste in your own question and mark scheme.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://bigboymacdoggy.github.io/big-john/">
 <meta property="og:url" content="https://bigboymacdoggy.github.io/big-john/">
@@ -26,6 +26,7 @@ button{min-height:44px;cursor:pointer;border-radius:12px;padding:0 18px;font-wei
 :focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -56,8 +57,8 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
  <div class="wrap">
   <div>
    <h1>Big <span>John</span></h1>
-   <p class="lead">The AI examiner who marks your answers the moment you finish. Exam questions for BTEC IT and A-level English Literature, History and Psychology, or paste in your own question and mark scheme.</p>
-   <div class="cta"><a class="p" href="#practise">Practise with Big John</a><a class="s" href="#own">Mark my own question</a></div>
+   <p class="lead">The revision AI you can actually talk to. Ask him anything from BTEC IT or A-level English Literature, History and Psychology, get quizzed, and have your answers marked the moment you finish.</p>
+   <div class="cta"><a class="p" href="#chat">Chat with Big John</a><a class="s" href="#practise">Practise questions</a></div>
    <div class="facts"><span><b id="f-q">440</b>exam questions</span><span><b>41,085</b>words understood</span><span><b>0</b>accounts needed</span></div>
   </div>
   <div class="bjfig">
@@ -66,6 +67,71 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
   </div>
  </div>
 </header>
+<style>
+.chat{padding-top:44px}
+.cbox{border:2px solid var(--line);border-radius:22px;background:var(--panel);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.08)}
+.chead{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:2px solid var(--line);background:var(--card);flex-wrap:wrap}
+.chead img{width:40px;height:44px;object-fit:contain}
+.chead .who{display:grid;line-height:1.2;margin-right:auto}
+.chead .who b{font:400 19px "Archivo Black",Inter,sans-serif}
+.chead .who span{font-size:13px;color:var(--mut);font-weight:600}
+.chead .who span.on{color:#0f8a5b}
+.chead select{width:auto;min-height:40px;padding:6px 10px;font-size:15px}
+.chead button{min-height:40px;padding:0 14px;font-size:15px}
+.tb{background:#1d1416;color:#ffe14a;border:0}
+.tb[aria-pressed=true]{background:#0f8a5b;color:#fff}
+.clog{height:min(62vh,560px);overflow-y:auto;padding:18px 14px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;overscroll-behavior:contain}
+.msg{display:flex;gap:10px;align-items:flex-end;max-width:min(760px,94%)}
+.msg .av{width:30px;height:33px;flex:none;object-fit:contain}
+.msg .b{padding:11px 15px;border-radius:18px;line-height:1.55;overflow-wrap:anywhere}
+.msg.bot .b{background:var(--card);border-bottom-left-radius:6px}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg.me .b{background:var(--red);color:#fff;border-bottom-right-radius:6px;white-space:pre-wrap}
+.msg .b p{margin:0 0 8px}.msg .b p:last-child{margin:0}
+.msg .b ul{margin:4px 0 8px;padding-left:20px}.msg .b li{margin:2px 0}
+.msg .b small{display:block;color:var(--mut);font-size:12.5px;margin-top:6px}
+.msg .b details{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.msg .b summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.msg .b .qmark{display:inline-block;background:var(--hi);color:#1d1416;border-radius:6px;padding:0 6px;font-weight:800;font-size:13px}
+.msg.qc .b{border:2px solid var(--red);background:var(--panel)}
+.dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mut);margin:0 2px;animation:bj-dot 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes bj-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.cchips{display:flex;gap:8px;padding:10px 14px 0;overflow-x:auto;scrollbar-width:none}
+.cchips::-webkit-scrollbar{display:none}
+.cchips button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
+.cchips button:hover{border-color:var(--red)}
+.cform{display:flex;gap:8px;padding:10px 14px 14px;align-items:flex-end}
+.cform textarea{min-height:48px;max-height:180px;resize:none;border-radius:16px;padding:12px 14px}
+.cform .go{min-width:76px;min-height:48px;border-radius:16px}
+.cnote{font-size:13px;color:var(--mut);margin:10px 2px 0}
+.cprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.cprog i{display:block;height:100%;background:#0f8a5b;width:0;transition:width .3s}
+@media(max-width:700px){.chat{padding-top:28px}.clog{height:58vh;padding:14px 10px}.msg{max-width:100%}.chead{padding:10px}.chead .who b{font-size:17px}.chead select{flex:1}.cform{padding:8px 10px 12px}}
+</style>
+<section class="sec chat" id="chat" aria-labelledby="ch-h">
+ <div class="wrap">
+  <h2 id="ch-h">Chat with Big John</h2>
+  <p class="sub">Ask him anything from your revision notes, get quizzed, get your answers marked, or plan an essay. He runs in your browser, so nothing you type is sent anywhere.</p>
+  <div class="cbox">
+   <div class="chead">
+    <img src="head-icon.png" alt="">
+    <div class="who"><b>Big John</b><span id="c-status">Built-in brain · ready</span></div>
+    <label class="sr-only" for="c-subj">Subject</label>
+    <select id="c-subj" aria-label="Subject"><option value="">Any subject</option><option value="it">BTEC IT</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select>
+    <button class="tb" id="c-turbo" aria-pressed="false" title="Run a real language model on your device for free-form chat">⚡ Turbo</button>
+    <button class="ghost" id="c-clear" title="Clear chat" aria-label="Clear chat">↺</button>
+   </div>
+   <div class="clog" id="c-log" role="log" aria-live="polite" aria-label="Chat with Big John"></div>
+   <div class="cchips" id="c-chips"></div>
+   <form class="cform" id="c-form" autocomplete="off">
+    <label class="sr-only" for="c-in">Message Big John</label>
+    <textarea id="c-in" rows="1" placeholder="Ask Big John anything…" enterkeyhint="send"></textarea>
+    <button class="go" type="submit">Send</button>
+   </form>
+  </div>
+  <p class="cnote" id="c-note">Built-in brain: answers from the site’s notes, flashcards and 700 mark schemes, and never makes facts up. <b>⚡ Turbo</b> adds a real AI language model that runs on your own device for free-form chat (needs Chrome or Edge with WebGPU; best on a laptop).</p>
+ </div>
+</section>
 
 <style>
 .sec{padding:56px 0}
@@ -324,5 +390,78 @@ let oh=0;$('#o-hint').onclick=()=>{const q=ownQ();if(!q.scheme.length)return;oh=
 let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v){$('#vec-st').textContent=v==='on'?'Word knowledge loaded: 41,085 words.':'Word knowledge unavailable on this browser; marking still works.';return}if(++tries<60)setTimeout(vs,500);else $('#vec-st').textContent='Marking works now; extra word knowledge is still loading.'};vs();
 }
 </script>
+<script src="itnotes.js"></script>
+<script src="chat.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const log=$('#c-log'),inp=$('#c-in'),chips=$('#c-chips');
+const B=BJCHAT;Object.entries(LS.get('bj_board',{})).forEach(([s,b])=>B.setBoard(s,b));
+const md=t=>{const smalls=[];t=String(t).replace(/<small>([\s\S]*?)<\/small>/g,(m,x)=>{smalls.push(x);return '\u0003'+(smalls.length-1)+'\u0003'});
+ let h=E(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?]|$)/g,'$1<i>$2</i>');
+ h=h.split(/\n{2,}/).map(p=>{const ls=p.split('\n');if(ls.every(x=>/^\s*([-•*]|\d+[.)])\s+/.test(x)))return '<ul>'+ls.map(x=>'<li>'+x.replace(/^\s*([-•*]|\d+[.)])\s+/,'')+'</li>').join('')+'</ul>';
+  const i=ls.findIndex(x=>/^\s*[-•*]\s+/.test(x));if(i>0&&ls.slice(i).every(x=>/^\s*[-•*]\s+/.test(x)))return '<p>'+ls.slice(0,i).join('<br>')+'</p><ul>'+ls.slice(i).map(x=>'<li>'+x.replace(/^\s*[-•*]\s+/,'')+'</li>').join('')+'</ul>';
+  return '<p>'+ls.join('<br>')+'</p>'}).join('');
+ return h.replace(/\u0003(\d+)\u0003/g,(m,i)=>'<small>'+E(smalls[+i])+'</small>')};
+const ring=(g,o)=>{const p=o?g/o:0,C=2*Math.PI*44,col=p>=.7?'#0f8a5b':p>=.4?'#d4a000':'#c62828';return `<svg viewBox="0 0 100 100" width="84" height="84" role="img" aria-label="${g} out of ${o}"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="9"/><circle cx="50" cy="50" r="44" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" font-size="24" font-weight="800" fill="currentColor">${g}/${o}</text></svg>`};
+let saved=LS.get('bj_chat',[]);const save=()=>LS.set('bj_chat',saved.slice(-40));
+function add(who,html,opts={}){const d=document.createElement('div');d.className='msg '+who+(opts.qc?' qc':'');
+ d.innerHTML=(who==='bot'?'<img class="av" src="head-icon.png" alt="">':'')+`<div class="b">${html}</div>`;log.appendChild(d);log.scrollTop=log.scrollHeight;
+ if(opts.save!==false){saved.push([who,html,opts.qc?1:0]);save()}return d}
+function setChips(a){chips.innerHTML='';(a||[]).slice(0,6).forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);chips.appendChild(b)})}
+const typing=()=>add('bot','<span class="dots" aria-label="Big John is typing"><span></span><span></span><span></span></span>',{save:false});
+let busy=false;
+async function send(text){
+ text=String(text||'').trim();if(!text||busy)return;inp.value='';fit();add('me',E(text));setChips([]);busy=true;
+ if(text==='Turn on Turbo'){busy=false;return turboGo()}
+ if(text==='Not now'){busy=false;add('bot',md('No problem. The built-in brain is ready when you are.'));setChips(['Quiz me','What can you do?']);return}
+ const T=B.state.turbo;
+ if(T&&T.ready&&B.isChat(text)){
+  const d=typing();const bub=d.querySelector('.b');B.state.hist.push(['user',text]);
+  try{const r=await B.turboReply(text,o=>{bub.innerHTML=md(o);log.scrollTop=log.scrollHeight});
+   const src=r.src&&r.src[0]?`<small>Checked against your ${E(B.SUBJ[r.src[0].s])} notes · ${E(r.src[0].tn)} · Turbo AI can make mistakes</small>`:'<small>Turbo AI can make mistakes: check key facts in your notes</small>';
+   bub.innerHTML=md(r.text)+src;saved.push(['bot',bub.innerHTML,0]);save();setChips(['Quiz me on this','Tell me more','Explain it simply'])}
+  catch(e){bub.innerHTML=md('Turbo hit a problem, so here’s my built-in answer instead.');const r=B.reply(text);show(r)}
+  busy=false;return}
+ const d=typing();await new Promise(r=>setTimeout(r,250+Math.min(500,text.length*4)));d.remove();
+ let r;try{r=B.reply(text)}catch(e){console.error(e);r={text:'Sorry, I got muddled there. Try asking another way.',chips:['What can you do?']}}
+ show(r);busy=false;
+}
+function show(r){
+ let h=md(r.text);
+ if(r.marked){const {r:mr,q}=r.marked;h=`<div style="display:flex;gap:12px;align-items:center">${ring(mr.score,q.marks)}<div>${h}</div></div><details><summary>See the full marking</summary>${MARKER.ui.html(mr,q,ring)}</details>`}
+ add('bot',h,{qc:r.qcard});B.noteBot(r.text);setChips(r.chips);
+ if(r.qcard)inp.placeholder='Type your answer…';else inp.placeholder='Ask Big John anything…';
+}
+function fit(){inp.style.height='auto';inp.style.height=Math.min(180,inp.scrollHeight)+'px'}
+inp.addEventListener('input',fit);
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!(matchMedia('(pointer:coarse)').matches&&B.state.await==='answer')){e.preventDefault();send(inp.value)}});
+$('#c-form').onsubmit=e=>{e.preventDefault();send(inp.value)};
+$('#c-subj').value=LS.get('bj_chat_subj','');B.setSubj($('#c-subj').value||null);
+$('#c-subj').onchange=e=>{LS.set('bj_chat_subj',e.target.value);B.setSubj(e.target.value||null);if(e.target.value)add('bot',md(`Switched to **${B.SUBJ[e.target.value]}**. Ask away, or say “quiz me”.`))};
+function greet(){add('bot',md('Alright! I’m **Big John**, your revision AI. Ask me anything from your notes (“what is a VPN?”, “explain Milgram”), say **quiz me on…** and I’ll mark your answer, or try a quick-fire round.'));setChips(['Quiz me','Quick-fire quiz','What is GDPR?','Explain conformity','How do I write a 25-mark essay?','What can you do?'])}
+if(saved.length){saved.forEach(([w,h,q])=>add(w,h,{save:false,qc:!!q}));add('bot',md('Welcome back! Carry on, or say **quiz me**.'),{save:false});setChips(['Quiz me','Quick-fire quiz','What should I revise?'])}else greet();
+$('#c-clear').onclick=()=>{saved=[];save();log.innerHTML='';B.state.await=null;B.state.hist.length=0;greet()};
+/* Turbo */
+const st=$('#c-status'),tb=$('#c-turbo');
+async function turboAsk(){if(B.state.turbo&&B.state.turbo.ready){B.state.turbo.off=!B.state.turbo.off;const on=!B.state.turbo.off;B.state.turbo.ready=on;tb.setAttribute('aria-pressed',on);st.textContent=on?'⚡ Turbo AI · on':'Built-in brain · ready';st.classList.toggle('on',on);LS.set('bj_turbo',on?1:0);if(on)B.state.turbo.ready=true;return}
+ if(B.state.turbo&&B.state.turbo.eng){B.state.turbo.ready=true;B.state.turbo.off=false;tb.setAttribute('aria-pressed','true');st.textContent='⚡ Turbo AI · on';LS.set('bj_turbo',1);return}
+ const c=await B.turboCheck();if(!c.ok){add('bot',md('**Turbo can’t run here.** '+c.why));return}
+ add('bot',md(`**⚡ Turbo** runs a real AI language model (Qwen 2.5) on your own device, so you can chat about anything in your own words. It’s a one-off download of ${c.size}, saved in your browser for next time. Use Wi-Fi.${c.mobile?' Phones can be slow with this.':''}\n\nBig John still uses his built-in brain for quizzes and marking, and Turbo checks your notes before it answers. Small AI models can still get facts wrong, so check anything important.`));setChips(['Turn on Turbo','Not now']);window.__bjModel=c.model}
+async function turboGo(){const model=window.__bjModel||(await B.turboCheck()).model;if(!model)return;tb.disabled=true;
+ const d=add('bot',md('Downloading Turbo… keep this tab open.')+'<div class="cprog"><i></i></div><small class="tp">Starting…</small>',{save:false});const bar=d.querySelector('.cprog i'),tp=d.querySelector('.tp');
+ st.textContent='⚡ Turbo · loading…';
+ try{await B.turboLoad(model,p=>{bar.style.width=Math.round((p.progress||0)*100)+'%';tp.textContent=String(p.text||'').replace(/\[[^\]]*\]\s*/,'').slice(0,140);st.textContent='⚡ Turbo · '+Math.round((p.progress||0)*100)+'%'});
+  B.state.turbo.off=false;tb.setAttribute('aria-pressed','true');st.textContent='⚡ Turbo AI · on';st.classList.add('on');LS.set('bj_turbo',1);
+  d.querySelector('.b').innerHTML=md('**⚡ Turbo is on.** Chat to me like you would to any AI. I’ll still quiz and mark you with my built-in brain.');setChips(['Explain the causes of the Russian Revolution','Help me understand Othello','Why is HTTPS secure?'])}
+ catch(e){console.error(e);st.textContent='Built-in brain · ready';d.querySelector('.b').innerHTML=md('Turbo couldn’t load on this device ('+E(String(e&&e.message||e).slice(0,120))+'). The built-in brain still works.')}
+ tb.disabled=false}
+tb.onclick=turboAsk;
+if(LS.get('bj_turbo',0)){B.turboCheck().then(c=>{if(c.ok){window.__bjModel=c.model;turboGo()}})}
+}
+</script>
+
 </body>
 </html>

@@ -6,7 +6,7 @@ const BJTALK=(()=>{
  const pick=a=>a[Math.floor(Math.random()*a.length)];
  const R=(text,chips,x)=>Object.assign({text,chips:chips||[]},x||{});
  const nm=()=>st.name?pick([', '+st.name,'',''])  :'';
- const CHIPS=['Tell me a joke','Give me a riddle','Rock paper scissors','Would you rather','Fun fact','Trivia question'];
+ const CHIPS=['Tell me a joke','IQ test','Give me a riddle','Rock paper scissors','Would you rather','Fun fact','Trivia question'];
  const reflectMap={i:'you',me:'you',my:'your',mine:'yours',am:'are',"i'm":'you’re',im:'you’re',"i've":'you’ve',"i'll":'you’ll',myself:'yourself',you:'I',your:'my',yours:'mine',are:'am'};
  const reflect=t=>t.split(/\s+/).map(w=>{const k=w.toLowerCase().replace(/[’]/g,"'");return reflectMap[k]||w}).join(' ');
  const JOKES=['Why did the scarecrow win an award? He was outstanding in his field.','I told my computer I needed a break. It said “No problem, I’ll go to sleep.”','Why don’t skeletons fight each other? They don’t have the guts.','What do you call a fake noodle? An impasta.','Why did the maths book look sad? It had too many problems.','I’m reading a book about anti-gravity. It’s impossible to put down.','Why can’t a bicycle stand up on its own? It’s two-tired.','What’s orange and sounds like a parrot? A carrot.','Why did the student eat their homework? The teacher said it was a piece of cake.','What do you call a bear with no teeth? A gummy bear.','Why was the computer cold? It left its Windows open.','How do you organise a space party? You planet.','Why did the cookie go to the doctor? It felt crummy.','What did one wall say to the other? “I’ll meet you at the corner.”','Why are ghosts bad liars? You can see right through them.','What do you call a sleeping dinosaur? A dino-snore.','Why did Henry VIII have so many wives? He liked to chop and change.','Why did the history teacher love dates? Because they always had a past.','What’s a psychologist’s favourite snack? Freud chicken.','Why do programmers prefer dark mode? Because light attracts bugs.','I would tell you a UDP joke, but you might not get it.','Why was Shakespeare so good at maths? He always knew to be or not to be.','What do you call a fish with no eyes? A fsh.','Why did the golfer bring two pairs of trousers? In case he got a hole in one.'];
@@ -24,8 +24,49 @@ const BJTALK=(()=>{
    return R(pick([`${th[0].toUpperCase()+th.slice(1)}? Nice choice. What do you like most about it?`,`Ooh, ${th}. I’ll remember that. How did you get into it?`,`${th[0].toUpperCase()+th.slice(1)} is a solid pick. Tell me more!`]))}
   m=raw.match(/\bi (?:really )?(?:hate|don'?t like|can'?t stand)\s+([^.!?,]{2,40})/i);if(m){const th=m[1].trim();if(!st.dislikes.includes(th)){st.dislikes.push(th);save()}return R(pick([`Fair enough, ${th} isn’t for everyone. What’s wrong with it?`,`Noted: no ${th}. What would you rather do?`]))}
   return null}
+
+ const IQ=[['What comes next? 2, 4, 8, 16, …',['32','24','30','20'],'Each number doubles.'],
+  ['What comes next? 3, 6, 11, 18, 27, …',['38','36','34','40'],'The gaps go up by 2 each time: +3, +5, +7, +9, +11.'],
+  ['What comes next? 1, 1, 2, 3, 5, 8, …',['13','11','12','16'],'Each number is the sum of the two before it (Fibonacci).'],
+  ['What comes next? 81, 27, 9, 3, …',['1','0','2','1.5'],'Each number is divided by 3.'],
+  ['What comes next? 2, 6, 12, 20, 30, …',['42','40','36','44'],'The gaps are 4, 6, 8, 10, so the next gap is 12.'],
+  ['Book is to reading as fork is to…',['Eating','Drawing','Writing','Stirring'],'You read with a book and eat with a fork.'],
+  ['Pen is to poet as needle is to…',['Tailor','Doctor','Thread','Knitting'],'A poet’s tool is a pen; a tailor’s tool is a needle.'],
+  ['Which is the odd one out?',['Carrot','Apple','Banana','Mango'],'A carrot is a vegetable; the others are fruit.'],
+  ['Which number is the odd one out?',['9','3','5','13'],'9 is the only one that isn’t a prime number.'],
+  ['All Bloops are Razzies, and all Razzies are Lazzies. Are all Bloops definitely Lazzies?',['Yes','No','Only some','Can’t tell'],'If every Bloop is a Razzie and every Razzie is a Lazzie, every Bloop must be a Lazzie.'],
+  ['Tom is taller than Jo. Jo is taller than Sam. Who is the shortest?',['Sam','Tom','Jo','Can’t tell'],'Tom > Jo > Sam, so Sam is shortest.'],
+  ['Which is the odd one out?',['Cube','Square','Triangle','Circle'],'A cube is 3D; the others are flat 2D shapes.'],
+  ['A clock shows 3:15. What is the angle between the hands?',['7.5°','0°','15°','22.5°'],'By 3:15 the hour hand has moved a quarter of the way from 3 to 4: a quarter of 30°, which is 7.5°.'],
+  ['5 machines make 5 widgets in 5 minutes. How long do 100 machines take to make 100 widgets?',['5 minutes','100 minutes','20 minutes','1 minute'],'Each machine makes one widget in 5 minutes, so 100 machines make 100 widgets in 5 minutes.'],
+  ['A bat and a ball cost £1.10 in total. The bat costs £1 more than the ball. How much is the ball?',['5p','10p','1p','15p'],'If the ball is 5p, the bat is £1.05, and together they make £1.10.'],
+  ['Mary’s father has five daughters: Nana, Nene, Nini and Nono. What is the fifth daughter called?',['Mary','Nunu','Nina','Nan'],'The question tells you: it’s Mary’s father.'],
+  ['What comes next? A, C, F, J, O, …',['U','T','V','S'],'The letter gaps go +2, +3, +4, +5, so next is +6: U.'],
+  ['What is missing? 4, 9, 16, 25, …, 49',['36','30','35','32'],'These are square numbers: 2², 3², 4², 5², 6², 7².'],
+  ['If CAT is written as DBU, how is DOG written?',['EPH','EPI','CNF','DPH'],'Each letter moves one place along the alphabet.'],
+  ['Rearrange the letters CIFAIPC to make the name of…',['An ocean','A city','An animal','A country'],'CIFAIPC rearranges to PACIFIC.'],
+  ['How many months have 28 days?',['12','1','2','6'],'Every month has at least 28 days.'],
+  ['Which is heavier: a kilogram of feathers or a kilogram of steel?',['They weigh the same','Steel','Feathers','It depends'],'A kilogram is a kilogram.'],
+  ['What comes next? 7, 10, 8, 11, 9, 12, …',['10','13','11','14'],'The pattern alternates +3, −2.'],
+  ['Which is the odd one out?',['Sydney','London','Paris','Madrid'],'Sydney isn’t a capital city (Canberra is Australia’s capital).'],
+  ['If yesterday was Thursday, what day is the day after tomorrow?',['Sunday','Saturday','Monday','Friday'],'Today is Friday, tomorrow is Saturday, so the day after tomorrow is Sunday.'],
+  ['Hot is to cold as tall is to…',['Short','Big','Wide','Thin'],'They’re opposites.']];
+ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ function iqAsk(g){const q=g.qs[g.i];g.opts=shuffle(q[1]);return R(`🧠 **Question ${g.i+1} of ${g.qs.length}**\n\n${q[0]}`,g.opts.concat(['Stop the test']),{iq:true})}
+ function iqStart(){const g={type:'iq',qs:shuffle(IQ).slice(0,15),i:0,score:0,t0:Date.now()};st.game=g;
+  const first=iqAsk(g);first.text=`**Big John’s IQ-style puzzle test** 🧠\n\n15 puzzles: patterns, words, logic and a few trick questions. Tap your answer. Take your time.\n\n${first.text}`;return first}
+ function iqAnswer(l,raw){const g=st.game,q=g.qs[g.i];const t=raw.trim().toLowerCase();
+  if(/^stop( the test)?$/.test(t)){st.game=null;return R(`Test stopped after ${g.i} question${g.i===1?'':'s'}: you got ${g.score}. Want to try again sometime?`,['IQ test','Tell me a joke'])}
+  let pickI=g.opts.findIndex(o=>o.toLowerCase()===t);if(pickI<0){const m=t.match(/^([a-d])$/);if(m)pickI='abcd'.indexOf(m[1])}if(pickI<0)pickI=g.opts.findIndex(o=>t.length>0&&o.toLowerCase().startsWith(t));
+  if(pickI<0)return R('Tap one of the answers (or type it).',g.opts.concat(['Stop the test']),{iq:true});
+  const ok=g.opts[pickI]===q[1][0];if(ok)g.score++;const fb=(ok?pick(['✅ Correct!','✅ Nice!','✅ Yes!']):`❌ It was **${q[1][0]}**.`)+' '+q[2];
+  g.i++;if(g.i<g.qs.length){const n=iqAsk(g);n.text=fb+'\n\n'+n.text;return n}
+  st.game=null;const n=g.qs.length,pct=g.score/n,mins=Math.max(1,Math.round((Date.now()-g.t0)/60000));const est=Math.round(85+pct*45);
+  const verdict=pct>=.9?'Outstanding. Big-brain energy.':pct>=.7?'Really strong. You spot patterns fast.':pct>=.5?'Solid! Some of those were sneaky.':'Some tricky ones there, and that’s fine. These puzzles get easier with practice.';
+  return R(`${fb}\n\n🏁 **You scored ${g.score} out of ${n}** in about ${mins} minute${mins===1?'':'s'}. ${verdict}\n\n**Fun IQ estimate: about ${est}.** This is just for fun, not a real IQ test. Real ones are done by trained psychologists, take over an hour and compare you with thousands of people. Your score here mostly shows how good you are at this type of puzzle on this day.`,['IQ test','Tell me a joke','Fun fact'])}
  function game(l,raw){
   const g=st.game;if(!g)return null;
+  if(g.type==='iq')return iqAnswer(l,raw);
   const NEW=/\b(joke|riddle|rock.?paper|guess the number|number game|would you rather|trivia|fun fact|random fact|my name is|what'?s your|who are you|how are you|tell me about)\b|^(what|who|where|when|why|how|hi|hey|hello|bye)\b/;
   if(g.type==='riddle'&&/^(stop|quit|end|exit|cancel)\b/.test(l)){st.game=null;return R(`Fine, it was **${g.a[0]}**! What next?`,['Another riddle','Tell me a joke'])}
   if(NEW.test(l)&&!(g.type==='trivia'&&/^(what|who)\b/.test(l)&&l.length<12)){const pending=g.type==='riddle'?`(The riddle answer was **${g.a[0]}**, by the way.) `:'';st.game=null;const r=reply(raw);if(pending&&!r.lookup)r.text=pending+r.text;return r}
@@ -62,6 +103,7 @@ const BJTALK=(()=>{
   if(/what (do you|did you|d'you) (like|enjoy)|your hobbies/.test(l))return R('I like quizzes, fun facts, terrible puns and watching people get full marks. What about you?');
   if(/what do you know about me|remember (me|anything)/.test(l))return R(st.name||st.likes.length?`${st.name?'You’re '+st.name+'. ':''}${st.likes.length?'You like '+st.likes.slice(-4).join(', ')+'.':''}${st.dislikes.length?' You’re not a fan of '+st.dislikes.slice(-3).join(', ')+'.':''} I keep this on your device only.`:'Not much yet! Tell me your name or what you’re into.');
   if(/\bjoke\b|make me laugh|something funny/.test(l))return R(pick(JOKES),['Another joke','Give me a riddle']);
+  if(/\b(iq|i\.q\.)\b|intelligence test|brain test|how smart am i/.test(l))return iqStart();
   if(/\briddle\b/.test(l)){const r=pick(RIDDLES);st.game={type:'riddle',a:r[1],tries:0};return R(`🧩 ${r[0]}`,['Give up'])}
   if(/rock.?paper.?scissors|\brps\b/.test(l)){st.game={type:'rps'};return R('Rock, paper, scissors! Pick one:',['Rock','Paper','Scissors'])}
   if(/guess (the|a|my)? ?number|number game|play again/.test(l)){st.game={type:'guess',n:1+Math.floor(Math.random()*100),tries:0};return R('I’m thinking of a number between **1 and 100**. Guess it!',['50'])}
@@ -78,7 +120,8 @@ const BJTALK=(()=>{
   if(/\b(lol|lmao|haha+|😂|🤣)\b/.test(l)||/^(lol|lmao|haha)/.test(l))return R(pick(['Glad I could make you laugh!','😄 I’m here all week.','Ha! Want another one?']),['Tell me a joke']);
   if(/^(yes|yeah|yep|sure|ok|okay|go on|why not)\b/.test(l)&&l.length<15)return R(pick(['Great! Pick something:','Let’s go! What’ll it be?']),CHIPS);
   if(/^(no|nah|nope|not really)\b/.test(l)&&l.length<15)return R(pick(['Fair enough. What do you fancy talking about?','No worries. Anything on your mind?']));
-  if(/what (can|should) we (talk|chat) about|what can you do|ideas/.test(l))return R(`We can talk about anything! I can:\n- tell jokes, riddles and fun facts\n- play rock paper scissors, guess the number, trivia or would you rather\n- look things up on Wikipedia, like “who is Taylor Swift” or “what is a black hole”\n- remember your name and the stuff you like\n\nOr switch to 📚 Revision and I’ll quiz you.`,CHIPS);
+  if(/what (can|should) we (talk|chat) about|what can you do|ideas/.test(l))return R(`We can talk about anything! I can:\n- tell jokes, riddles and fun facts\n- give you an IQ-style puzzle test
+- play rock paper scissors, guess the number, trivia or would you rather\n- look things up on Wikipedia, like “who is Taylor Swift” or “what is a black hole”\n- remember your name and the stuff you like\n\nOr switch to 📚 Revision and I’ll quiz you.`,CHIPS);
   if(/\b(weather|raining|sunny)\b/.test(l))return R('I can’t see outside (no windows, ironically), but if it’s grim out, it’s perfect revision weather. What’s it like where you are?');
   if(/\b(roblox|minecraft|fortnite|fifa|ea fc|call of duty|cod|gta|valorant|xbox|playstation|ps5|switch)\b/.test(l)){const g=l.match(/\b(roblox|minecraft|fortnite|fifa|ea fc|call of duty|cod|gta|valorant|xbox|playstation|ps5|switch)\b/)[1];return R(pick([`${g==='roblox'?'Roblox! I basically look like a Roblox character, so I approve.':'Ooh, '+g+'!'} What do you play the most?`,`${g[0].toUpperCase()+g.slice(1)} is a classic. Are you any good?`]))}
   if(/\b(football|premier league|arsenal|chelsea|man utd|man united|man city|liverpool|spurs|tottenham)\b/.test(l))return R(pick(['Football! Who do you support?','I’m neutral, but I respect anyone who sticks with their team when they’re losing. Who’s your team?']));

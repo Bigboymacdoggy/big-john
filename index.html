@@ -400,7 +400,7 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 <script src="kb_eng.js?v=1"></script>
 <script src="kb_it.js?v=1"></script>
 <script src="chat.js?v=12"></script>
-<script src="talk.js?v=1"></script>
+<script src="talk.js?v=2"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -427,7 +427,7 @@ async function send(text){
  text=String(text||'').trim();if(!text||busy)return;inp.value='';fit();add('me',E(text));setChips([]);busy=true;
  if(text==='Turn on Turbo'){busy=false;return turboGo()}
  if(text==='Not now'){busy=false;add('bot',md('No problem. The built-in brain is ready when you are.'));setChips(['Quiz me','What can you do?']);return}
- if(MODE==='chat'&&!(B.state.await)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question)\b/i.test(text)){
+ if((MODE==='chat'||/\b(iq|i\.q\.)\b/i.test(text)||(BJTALK.state.game&&BJTALK.state.game.type==='iq'))&&!(B.state.await)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question)\b/i.test(text)){
   if(text==='Switch to revision'){busy=false;setMode('rev');return}
   const d=typing();const t0=Date.now();let r;
   try{if(/^tell me more from wikipedia$/i.test(text)||(B.state.lastWasWiki&&/^(tell me more|more|go on)$/i.test(text)))r=await B.wikiMore();else{r=BJTALK.reply(text);if(r.lookup)r=await B.casual(text)}}catch(e){console.error(e);r={text:'Oops, I got muddled. Say that again?',chips:[]}}
@@ -456,12 +456,12 @@ inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposi
 $('#c-form').onsubmit=e=>{e.preventDefault();send(inp.value)};
 $('#c-subj').value=LS.get('bj_chat_subj','');B.setSubj($('#c-subj').value||null);
 $('#c-subj').onchange=e=>{LS.set('bj_chat_subj',e.target.value);B.setSubj(e.target.value||null);if(e.target.value)add('bot',md(`Switched to **${B.SUBJ[e.target.value]}**. Ask away, or say “quiz me”.`))};
-function greet(){add('bot',md('Alright! I’m **Big John**, your revision AI. Ask me anything from your notes (“what is a VPN?”, “explain Milgram”), say **quiz me on…** and I’ll mark your answer, or try a quick-fire round.'));setChips(['Quiz me','Quick-fire quiz','What is GDPR?','Explain conformity','How do I write a 25-mark essay?','What can you do?'])}
+function greet(){add('bot',md('Alright! I’m **Big John**, your revision AI. Ask me anything from your notes (“what is a VPN?”, “explain Milgram”), say **quiz me on…** and I’ll mark your answer, or try a quick-fire round.'));setChips(['Quiz me','Quick-fire quiz','IQ test','What is GDPR?','Explain conformity','What can you do?'])}
 if(saved.length){saved.forEach(([w,h,q])=>add(w,h,{save:false,qc:!!q}));add('bot',md('Welcome back! Carry on, or say **quiz me**.'),{save:false});setChips(['Quiz me','Quick-fire quiz','What should I revise?'])}else greet();
 const wb=$('#c-wiki');const wOn=LS.get('bj_wiki',1)!==0;B.setWiki(wOn);const wSet=on=>{wb.setAttribute('aria-pressed',on);wb.innerHTML='🌐 <span class="lbl">Wiki: '+(on?'on':'off')+'</span>';wb.setAttribute('aria-label','Wikipedia look-ups '+(on?'on':'off'));wb.style.opacity=on?1:.55};wSet(wOn);wb.onclick=()=>{const on=!B.wikiOn();B.setWiki(on);LS.set('bj_wiki',on?1:0);wSet(on);add('bot',md(on?'Wikipedia look-ups are **on**. I’ll check Wikipedia too and blend it into my answers.':'Wikipedia look-ups are **off**. Everything stays on your device.'))};
 let MODE=LS.get('bj_mode','rev');
 function setMode(m,quiet){MODE=m;LS.set('bj_mode',m);$('#m-rev').setAttribute('aria-pressed',m==='rev');$('#m-chat').setAttribute('aria-pressed',m==='chat');$('#c-subj').style.display=m==='chat'?'none':'';inp.placeholder=m==='chat'?'Talk to Big John about anything…':'Ask Big John anything…';
- if(quiet)return;if(m==='chat'){add('bot',md(`💬 **Chat mode.** ${BJTALK.state.name?'Hey '+BJTALK.state.name+'! ':''}Let’s just talk. Tell me about your day, ask me anything, or pick a game.`));setChips(['Tell me a joke','Rock paper scissors','Give me a riddle','Would you rather','Fun fact','Guess the number'])}
+ if(quiet)return;if(m==='chat'){add('bot',md(`💬 **Chat mode.** ${BJTALK.state.name?'Hey '+BJTALK.state.name+'! ':''}Let’s just talk. Tell me about your day, ask me anything, or pick a game.`));setChips(['IQ test','Tell me a joke','Rock paper scissors','Give me a riddle','Would you rather','Fun fact','Guess the number'])}
  else{add('bot',md('📚 **Revision mode.** Ask me about your topics, or say **quiz me**.'));setChips(['Quiz me','Quick-fire quiz','What should I revise?'])}}
 $('#m-rev').onclick=()=>MODE!=='rev'&&setMode('rev');$('#m-chat').onclick=()=>MODE!=='chat'&&setMode('chat');setMode(MODE,true);
 $('#c-clear').onclick=()=>{saved=[];save();log.innerHTML='';B.state.await=null;B.state.hist.length=0;greet()};

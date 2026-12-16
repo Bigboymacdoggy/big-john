@@ -209,6 +209,7 @@ const BJCHAT=(()=>{
  const OPEN=['','','Good one. ','Right, ','Okay, so ','Here’s the deal: '];
  const HOW=['Here’s how it works. ','The key bits: ','In a bit more detail: ',''];
  const EXI=['For example, ','A good example: ','Picture this: '];
+ const exv=x=>{const y=pe(x);return /^(Used|Applied|Linked|Seen)\b/.test(y)?'It’s '+lcFirst(y):y};
  const WIKI_IN=['I also looked it up, and ','On top of that, ','Something else worth knowing: ','Digging a bit deeper, '];
  let seed=0;const vp=a=>a[(seed++)%a.length];
  function tipFor(e){if(e.ev){const first=sents(e.ev)[0];if(first)return `💡 **Exam tip:** examiners love evaluation, so you could add: ${rew(first)}`}
@@ -222,14 +223,14 @@ const BJCHAT=(()=>{
   seed=(e.id*7+(st.qcount||0)+Date.now())%97;
   if(mode==='simple'){parts.push('In plain English: '+asDef(e.title,e.def,e.s));if(e.ex)parts.push('Think of it like this: '+lcFirst(pe(e.ex)))}
   else if(want==='eval'){if(!e.ev)return null;parts.push(`Here’s how you could evaluate **${e.title}**:\n`+sents(e.ev).flatMap(x=>splitSemis(pe(x))).map(relabel).map(x=>'- '+x).join('\n'));fs.parts.add('ev')}
-  else if(want==='ex'){if(e.ex)parts.push(vp(EXI)+lcFirst(pe(e.ex)));const st2=ss(e.exp).filter(x=>/\(\d{4}\)|\d{4}|found|study|e\.g\./i.test(x));if(st2.length)parts.push('The research behind it: '+rew(st2.slice(0,3).join(' ')));if(!parts.length)return null}
+  else if(want==='ex'){if(e.ex)parts.push(vp(EXI)+lcFirst(exv(e.ex)));const st2=ss(e.exp).filter(x=>/\(\d{4}\)|\d{4}|found|study|e\.g\./i.test(x));if(st2.length)parts.push('The research behind it: '+rew(st2.slice(0,3).join(' ')));if(!parts.length)return null}
   else if(mode==='more'){if(!fs.parts.has('exp2')&&ss(e.exp).length>3){parts.push('There’s more to it. '+rew(ss(e.exp).slice(3).join(' ')));fs.parts.add('exp2')}
    else if(!fs.parts.has('ev')&&e.ev){parts.push('Now the evaluation:\n'+sents(e.ev).flatMap(x=>splitSemis(pe(x))).map(relabel).map(x=>'- '+x).join('\n'));fs.parts.add('ev')}
-   else if(!fs.parts.has('ex')&&e.ex){parts.push(vp(EXI)+lcFirst(pe(e.ex)));fs.parts.add('ex')}
+   else if(!fs.parts.has('ex')&&e.ex){parts.push(vp(EXI)+lcFirst(exv(e.ex)));fs.parts.add('ex')}
    else return null}
   else{parts.push(vp(OPEN)+asDef(e.title,e.def,e.s));const ex=ss(e.exp);const long=ex.length>3;if(ex.length)parts.push(vp(HOW)+rew(ex.slice(0,3).join(' ')));fs.parts.add('def');if(!long)fs.parts.add('exp2');
    parts.push('\u0005');
-   if(e.ex){parts.push(vp(EXI)+lcFirst(pe(e.ex)));fs.parts.add('ex')}
+   if(e.ex){parts.push(vp(EXI)+lcFirst(exv(e.ex)));fs.parts.add('ex')}
    parts.push(tipFor(e))}
   const chips=[];if(mode!=='more'||!fs.parts.has('ev')){}
   if(!fs.parts.has('exp2')||(!fs.parts.has('ev')&&e.ev))chips.push('Tell me more');if(e.ev&&!fs.parts.has('ev'))chips.push('Evaluation points');chips.push('Quiz me on this');if(mode!=='simple')chips.push('Explain it simply');

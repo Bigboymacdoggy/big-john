@@ -448,7 +448,7 @@ function show(r){
  let h=md(r.text);
  if(r.marked){const {r:mr,q}=r.marked;h=`<div style="display:flex;gap:12px;align-items:center">${ring(mr.score,q.marks)}<div>${h}</div></div><details><summary>See the full marking</summary>${MARKER.ui.html(mr,q,ring)}</details>`}
  add('bot',h,{qc:r.qcard});B.noteBot(r.text);setChips(r.chips);
- if(r.qcard)inp.placeholder='Type your answer…';else inp.placeholder='Ask Big John anything…';
+ if(r.qcard)inp.placeholder='Type your answer…';else inp.placeholder=(typeof MODE!=='undefined'&&MODE==='chat')?'Talk to Big John about anything…':'Ask Big John anything…';
 }
 function fit(){inp.style.height='auto';inp.style.height=Math.min(180,inp.scrollHeight)+'px'}
 inp.addEventListener('input',fit);

@@ -90,6 +90,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
 .msg .b p{margin:0 0 8px}.msg .b p:last-child{margin:0}
 .msg .b ul{margin:4px 0 8px;padding-left:20px}.msg .b li{margin:2px 0}
 .msg .b small{display:block;color:var(--mut);font-size:12.5px;margin-top:6px}
+.msg .b a{color:var(--acc);font-weight:700}
 .msg .b details{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .msg .b summary{cursor:pointer;font-weight:700;color:var(--acc)}
 .msg .b .qmark{display:inline-block;background:var(--hi);color:#1d1416;border-radius:6px;padding:0 6px;font-weight:800;font-size:13px}
@@ -111,13 +112,14 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
 <section class="sec chat" id="chat" aria-labelledby="ch-h">
  <div class="wrap">
   <h2 id="ch-h">Chat with Big John</h2>
-  <p class="sub">Ask him anything from your revision notes, get quizzed, get your answers marked, or plan an essay. He runs in your browser, so nothing you type is sent anywhere.</p>
+  <p class="sub">Ask him anything from your revision notes, get quizzed, get your answers marked, or plan an essay. He knows your courses inside out and looks things up on Wikipedia too.</p>
   <div class="cbox">
    <div class="chead">
     <img src="head-icon.png" alt="">
     <div class="who"><b>Big John</b><span id="c-status">Built-in brain · ready</span></div>
     <label class="sr-only" for="c-subj">Subject</label>
     <select id="c-subj" aria-label="Subject"><option value="">Any subject</option><option value="it">BTEC IT</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select>
+    <button class="ghost" id="c-wiki" aria-pressed="true" title="Look things up on Wikipedia too">🌐 Wiki: on</button>
     <button class="tb" id="c-turbo" aria-pressed="false" title="Run a real language model on your device for free-form chat">⚡ Turbo</button>
     <button class="ghost" id="c-clear" title="Clear chat" aria-label="Clear chat">↺</button>
    </div>
@@ -129,7 +131,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
     <button class="go" type="submit">Send</button>
    </form>
   </div>
-  <p class="cnote" id="c-note">Big John’s brain is built into this page: nothing to install, works on any phone, and he only tells you facts from his revision knowledge. Optional <b>⚡ Turbo</b> loads an extra AI model into your device’s memory for free-form chat, only if you choose it, and never saves it to your disk.</p>
+  <p class="cnote" id="c-note">Big John’s brain is built into this page: nothing to install and works on any phone. When you ask a question he also searches Wikipedia (only the question is sent, never your quiz answers) and says where each fact came from. Turn this off with <b>🌐 Wiki</b>. Optional <b>⚡ Turbo</b> loads an extra AI model into your device’s memory for free-form chat, only if you choose it, and never saves it to your disk.</p>
  </div>
 </section>
 
@@ -395,7 +397,7 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 <script src="kb_hist.js?v=1"></script>
 <script src="kb_eng.js?v=1"></script>
 <script src="kb_it.js?v=1"></script>
-<script src="chat.js?v=6"></script>
+<script src="chat.js?v=8"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -408,7 +410,8 @@ const md=t=>{const smalls=[];t=String(t).replace(/<small>([\s\S]*?)<\/small>/g,(
  h=h.split(/\n{2,}/).map(p=>{const ls=p.split('\n');if(ls.every(x=>/^\s*([-•*]|\d+[.)])\s+/.test(x)))return '<ul>'+ls.map(x=>'<li>'+x.replace(/^\s*([-•*]|\d+[.)])\s+/,'')+'</li>').join('')+'</ul>';
   const i=ls.findIndex(x=>/^\s*[-•*]\s+/.test(x));if(i>0&&ls.slice(i).every(x=>/^\s*[-•*]\s+/.test(x)))return '<p>'+ls.slice(0,i).join('<br>')+'</p><ul>'+ls.slice(i).map(x=>'<li>'+x.replace(/^\s*[-•*]\s+/,'')+'</li>').join('')+'</ul>';
   return '<p>'+ls.join('<br>')+'</p>'}).join('');
- return h.replace(/\u0003(\d+)\u0003/g,(m,i)=>'<small>'+E(smalls[+i])+'</small>')};
+ const lk=x=>x.replace(/\[([^\]]+)\]\((https:\/\/en\.wikipedia\.org\/[^\s)]+)\)/g,(m,a,u)=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`);
+ return lk(h.replace(/\u0003(\d+)\u0003/g,(m,i)=>'<small>'+E(smalls[+i])+'</small>'))};
 const ring=(g,o)=>{const p=o?g/o:0,C=2*Math.PI*44,col=p>=.7?'#0f8a5b':p>=.4?'#d4a000':'#c62828';return `<svg viewBox="0 0 100 100" width="84" height="84" role="img" aria-label="${g} out of ${o}"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="9"/><circle cx="50" cy="50" r="44" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" font-size="24" font-weight="800" fill="currentColor">${g}/${o}</text></svg>`};
 let saved=LS.get('bj_chat',[]);const save=()=>LS.set('bj_chat',saved.slice(-40));
 function add(who,html,opts={}){const d=document.createElement('div');d.className='msg '+who+(opts.qc?' qc':'');
@@ -429,9 +432,9 @@ async function send(text){
    bub.innerHTML=md(r.text)+src;saved.push(['bot',bub.innerHTML,0]);save();setChips(['Quiz me on this','Tell me more','Explain it simply'])}
   catch(e){bub.innerHTML=md('Turbo hit a problem, so here’s my built-in answer instead.');const r=B.reply(text);show(r)}
   busy=false;return}
- const d=typing();await new Promise(r=>setTimeout(r,250+Math.min(500,text.length*4)));d.remove();
- let r;try{r=B.reply(text)}catch(e){console.error(e);r={text:'Sorry, I got muddled there. Try asking another way.',chips:['What can you do?']}}
- show(r);busy=false;
+ const d=typing();const t0=Date.now();
+ let r;try{r=await B.replyAsync(text)}catch(e){console.error(e);r={text:'Sorry, I got muddled there. Try asking another way.',chips:['What can you do?']}}
+ const wait=250+Math.min(500,text.length*4)-(Date.now()-t0);if(wait>0)await new Promise(x=>setTimeout(x,wait));d.remove();show(r);busy=false;
 }
 function show(r){
  let h=md(r.text);
@@ -447,6 +450,7 @@ $('#c-subj').value=LS.get('bj_chat_subj','');B.setSubj($('#c-subj').value||null)
 $('#c-subj').onchange=e=>{LS.set('bj_chat_subj',e.target.value);B.setSubj(e.target.value||null);if(e.target.value)add('bot',md(`Switched to **${B.SUBJ[e.target.value]}**. Ask away, or say “quiz me”.`))};
 function greet(){add('bot',md('Alright! I’m **Big John**, your revision AI. Ask me anything from your notes (“what is a VPN?”, “explain Milgram”), say **quiz me on…** and I’ll mark your answer, or try a quick-fire round.'));setChips(['Quiz me','Quick-fire quiz','What is GDPR?','Explain conformity','How do I write a 25-mark essay?','What can you do?'])}
 if(saved.length){saved.forEach(([w,h,q])=>add(w,h,{save:false,qc:!!q}));add('bot',md('Welcome back! Carry on, or say **quiz me**.'),{save:false});setChips(['Quiz me','Quick-fire quiz','What should I revise?'])}else greet();
+const wb=$('#c-wiki');const wOn=LS.get('bj_wiki',1)!==0;B.setWiki(wOn);const wSet=on=>{wb.setAttribute('aria-pressed',on);wb.textContent='🌐 Wiki: '+(on?'on':'off')};wSet(wOn);wb.onclick=()=>{const on=!B.wikiOn();B.setWiki(on);LS.set('bj_wiki',on?1:0);wSet(on);add('bot',md(on?'Wikipedia look-ups are **on**. I’ll check Wikipedia too and blend it into my answers.':'Wikipedia look-ups are **off**. Everything stays on your device.'))};
 $('#c-clear').onclick=()=>{saved=[];save();log.innerHTML='';B.state.await=null;B.state.hist.length=0;greet()};
 /* Turbo */
 const st=$('#c-status'),tb=$('#c-turbo');

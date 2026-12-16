@@ -182,7 +182,7 @@ const BJCHAT=(()=>{
   let res=search(qtext,{subj,kinds:['q'],topic,n:15});if(evalOnly)res=res.filter(r=>/evaluat|assess|discuss|to what extent|how far|how (useful|convincing)|strengths|weaknesses/i.test(r.c.title));
   if(!res.length||res[0].s<1.5)return null;const c=res[0].c;if(cover(core,[c])<(evalOnly?.34:.6))return null;
   st.last={s:c.s,t:c.t,tn:c.tn};st.lastQ=qtext;st.lastScheme=c;
-  return R(`${evalOnly?'My notes don’t list evaluation points for that, but this exam question tests it':'My notes don’t cover that directly, but it comes up in this exam question'}:\n\n“${c.q.question}” (${c.q.marks} marks)\n\n**A good answer covers:**\n${c.q.scheme.map(x=>'- '+x).join('\n')}\n\n<small>From the ${SUBJ[c.s]} mark schemes · ${c.tn}</small>`,['Give me that question','Plan an essay on this','Explain '+c.tn.slice(0,40)]);
+  return R(`${evalOnly?'My notes don’t list evaluation points for that, but this exam question tests it':'My notes don’t cover that directly, but it comes up in this exam question'}:\n\n“${c.q.question}” (${c.q.marks} marks)\n\n**A good answer covers:**\n${c.q.scheme.map(x=>'- '+x).join('\n')}\n\n<small>From the ${SUBJ[c.s]} mark schemes · ${c.tn}</small>`,['Give me that question','Plan an essay on this','Explain '+c.tn.slice(0,40)],{qa:{kind:evalOnly?'follow':'scheme'}});
  }
  function kbAnswer(e,want,mode){
   st.lastKB=e;st.last={s:e.s,t:e.t,tn:e.tn};st.lastQ=e.title;
@@ -199,7 +199,7 @@ const BJCHAT=(()=>{
    if(e.ex){parts.push(`**Example:** ${e.ex}`);fs.parts.add('ex')}}
   const chips=[];if(mode!=='more'||!fs.parts.has('ev')){}
   if(!fs.parts.has('exp2')||(!fs.parts.has('ev')&&e.ev))chips.push('Tell me more');if(e.ev&&!fs.parts.has('ev'))chips.push('Evaluation points');chips.push('Quiz me on this');if(mode!=='simple')chips.push('Explain it simply');
-  return R(parts.join('\n\n')+`\n\n<small>${SUBJ[e.s]} · ${e.tn}</small>`,chips,{src:[e]});
+  return R(parts.join('\n\n')+`\n\n<small>${SUBJ[e.s]} · ${e.tn}</small>`,chips,{src:[e],qa:{kind:mode==='more'||want?'follow':'kb',body:parts.join(' '),title:e.title,al:e.al}});
  }
  function answer(text,mode,ftopic){
   build();
@@ -208,7 +208,7 @@ const BJCHAT=(()=>{
    let q2=text;const pr=/\b(it|this|that|they|them|these|those|he|she|his|her|its|their)\b/.test(lw);if(pr&&st.lastKB&&toks(text).filter(w=>!META.test(w)).length<=2)q2=text+' '+st.lastKB.title;
    const kr=search(q2,{subj:detectSubj(text)||st.subj,kinds:['kb'],n:3});
    if(kr.length&&kr[0].s>=6){const e=kr[0].c;const core=toks(U().words(q2).filter(w=>!META.test(w)).join(' '));const cov=cover(core,[e]);
-    if(cov>=.6||kr[0].s>=12){const r=kbAnswer(e,want0,mode==='simple'||/simpl|eli5|in short|briefly|tl;?dr/.test(lw)?'simple':null);if(r){const ql=lw.replace(/[^a-z0-9 ]/g,' ');const named=[e.title,...e.al].some(a=>{const w=toks(a);return w.length&&w.every(x=>toks(ql).includes(x))});if(!named&&!want0)r.text='Here’s what I know that covers that:\n\n'+r.text;return r}}}}
+    if(cov>=.6||kr[0].s>=12){const r=kbAnswer(e,want0,mode==='simple'||/simpl|eli5|in short|briefly|tl;?dr/.test(lw)?'simple':null);if(r){const ql=lw.replace(/[^a-z0-9 ]/g,' ');const named=[e.title,...e.al].some(a=>{const w=toks(a);return w.length&&w.every(x=>toks(ql).includes(x))});if(!named&&!want0){r.text='Here’s what I know that covers that:\n\n'+r.text;r.qa.indirect=true}return r}}}}
 const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   let qt=toks(text);const pron=/\b(it|this|that|they|them|these|those|he|she|his|her|its|their)\b/.test(l);
   if(!ftopic&&st.last&&st.last.t&&!st.last.t.startsWith('_')&&(qt.length===0||(pron&&qt.length<=3))){qtext=text+' '+(st.lastQ||st.last.tn);subj=subj||st.last.s;qt=toks(qtext);ftopic=st.last.t}
@@ -221,7 +221,7 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   if(!top||res[0].s<2.4||(core0.length>=2&&cov<.62&&!semOK)){
    const fb=schemeAnswer(qtext,subj,core0.length?core0:qt);if(fb)return fb;
    const close=search(text,{n:20}).filter(r=>r.c.kind==='note'||r.c.kind==='card');const tops=[...new Map(close.map(r=>[r.c.tn,r.c])).values()].filter(c=>!c.t.startsWith('_')).slice(0,3);
-   return R(`I don’t have that in my revision notes${tops.length?`. The closest topics I know are ${tops.map(c=>`**${c.tn}** (${SUBJ[c.s]})`).join(', ')}.`:'.'} I stick to what I know so I don’t give you wrong facts. Try asking another way, or pick one of these.`,tops.map(c=>'Explain '+c.tn),{miss:true})}
+   return R(`I don’t have that in my revision notes${tops.length?`. The closest topics I know are ${tops.map(c=>`**${c.tn}** (${SUBJ[c.s]})`).join(', ')}.`:'.'} I stick to what I know so I don’t give you wrong facts. Try asking another way, or pick one of these.`,tops.map(c=>'Explain '+c.tn),{miss:true,qa:{kind:'miss'}})}
   st.lastKB=null;st.subj=top.s;st.last={s:top.s,t:top.t,tn:top.tn};
   const want=/evaluat|strength|weakness|criticis|limitation|problem|advantage|disadvantage|pros|cons|support/.test(l)?'eval':/example|study|studies|research|evidence|quote|historian/.test(l)?'ex':null;
   const simple=mode==='simple'||/simpl|eli5|like i'?m (5|five)|don'?t (get|understand)|confus|easier|in short|tl;?dr|briefly|quick(ly)?/.test(l);
@@ -244,7 +244,7 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   if(body.length)t+=(t?'\n\n':'')+(want==='eval'||body.length>2&&body.join(' ').length>420?(want==='eval'?'**Evaluation:**\n':'')+body.map(x=>'- '+x).join('\n'):body.join(' '));
   chosen.forEach(p=>st.shown.add(p.x));st.lastQ=qtext;
   if(!t)return R(mode==='more'?'That’s everything my notes have on this. Want a question on it to lock it in?':'I’ve already told you everything my notes say about that.',['Quiz me on this','Explain it simply']);
-  return R(t+`\n\n<small>From your ${SUBJ[top.s]} notes · ${top.tn}</small>`,simple?['More detail','Quiz me on this']:['Tell me more','Evaluation points','Quiz me on this','Explain it simply'],{src:[top,...chosen.map(p=>p.c)]});
+  return R(t+`\n\n<small>From your ${SUBJ[top.s]} notes · ${top.tn}</small>`,simple?['More detail','Quiz me on this']:['Tell me more','Evaluation points','Quiz me on this','Explain it simply'],{src:[top,...chosen.map(p=>p.c)],qa:{kind:mode?'follow':'notes',body:t}});
  }
  function more(){if(!st.lastQ)return R('More about what? Ask me a question first.');return answer(st.lastQ,'more',st.last&&st.last.t)}
 
@@ -284,6 +284,46 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   if(/^quiz me on this$/.test(l)&&st.last)return askQuestion('quiz me',{same:true});
   return answer(text);
  }
+
+ /* ---------- Wikipedia lookup ---------- */
+ let WIKI=true;const WCACHE=new Map();
+ const WAPI='https://en.wikipedia.org/w/api.php?format=json&origin=*&';
+ async function getJSON(u,ms){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms||5000);try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)return null;return await r.json()}catch(e){return null}finally{clearTimeout(t)}}
+ function cleanQ(q){let t=String(q).trim().replace(/[?!.]+$/,'');
+  t=t.replace(/^(can you |could you |please |pls |hey |ok |so )+/i,'').replace(/^(tell me (about|what)|explain( to me)?|describe|define|what('?s| is| are| was| were| does)( the| a| an)?( meaning of| definition of)?|who('?s| is| was| were)|where (is|was|are)|when (is|was|did)|give me (a|an|the)? ?(definition|summary|overview) of|summari[sz]e|what do you know about|how (does|do|did) )\s*/i,'');
+  t=t.replace(/\s+(mean|work|works|happen|stand for)$/i,'').replace(/^(the|a|an) /i,'');return t.trim()}
+ function tidy(x){return String(x).replace(/\s*\([^()]*(pronounc|listen|IPA|ⓘ|;\s*born|lit\.)[^()]*\)/gi,'').replace(/\(\s*[,;]?\s*\)/g,'').replace(/\s+,/g,',').replace(/\s{2,}/g,' ').trim()}
+ async function wikiLookup(q){
+  const term=cleanQ(q);if(term.length<2)return null;const key=term.toLowerCase();if(WCACHE.has(key))return WCACHE.get(key);
+  const sr=await getJSON(WAPI+'action=query&list=search&srlimit=4&srsearch='+encodeURIComponent(term));
+  const titles=sr&&sr.query&&sr.query.search?sr.query.search.map(x=>x.title):[];if(!titles.length){WCACHE.set(key,null);return null}
+  const ex=await getJSON(WAPI+'action=query&prop=extracts|pageprops&exintro=1&explaintext=1&redirects=1&titles='+encodeURIComponent(titles.join('|')));
+  if(!ex||!ex.query||!ex.query.pages){return null}
+  const redir={};(ex.query.redirects||[]).forEach(r=>redir[r.from]=r.to);(ex.query.normalized||[]).forEach(r=>redir[r.from]=r.to);
+  const byT={};Object.values(ex.query.pages).forEach(p=>{byT[p.title]=p});
+  const pages=titles.map(t=>byT[redir[t]||t]).filter(p=>p&&p.extract&&!(p.pageprops&&'disambiguation' in p.pageprops)&&!/may refer to:?$/.test(p.extract.trim().split('\n')[0]));
+  const qt=new Set(toks(term));let best=null,bs=-1;
+  pages.forEach((p,i)=>{const tt=toks(p.title);const first=sents(p.extract.split('\n')[0]).slice(0,2).join(' ');const ft=toks(first);let o=0;qt.forEach(w=>{if(ft.includes(w)||tt.includes(w))o++});let sc=o/(qt.size||1)*3-i*.6+(tt.every(w=>qt.has(w))?1.5:0)+(tt.length&&tt.some(w=>qt.has(w))?.8:0);if(sc>bs){bs=sc;best=p}});
+  if(!best||bs<.9){WCACHE.set(key,null);return null}
+  const ss=best.extract.split('\n').filter(Boolean).flatMap(x=>sents(x)).map(tidy).filter(x=>x.length>20&&x.length<420);
+  const out={title:best.title,url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(best.title.replace(/ /g,'_')),sents:ss};WCACHE.set(key,out);return out}
+ function novel(x,body){const a=new Set(toks(body||''));const b=toks(x);if(!b.length)return false;let o=0;b.forEach(w=>{if(a.has(w))o++});return o/b.length<.55}
+ async function replyAsync(text){
+  if(st.lastWasWiki&&/^(tell me more( from wikipedia)?|more|go on|keep going|continue)$/i.test(String(text).trim()))return wikiMore();
+  st.lastWasWiki=false;
+  const r=reply(text);if(!WIKI||!r.qa||r.qa.kind==='follow'||st.await)return r;
+  const w=await wikiLookup(text);if(!w||!w.sents.length)return r;
+  const link=`[Wikipedia: ${w.title}](${w.url})`;st.lastWiki=w;
+  if(r.qa.kind==='miss'){const pick=w.sents.slice(0,3);w.shown=3;st.lastQ=text;st.lastKB=null;st.lastWasWiki=true;
+   return R(`${pick.join(' ')}\n\n<small>From ${link} · this topic isn’t in Big John’s revision notes, so check it fits your course</small>`,['Tell me more from Wikipedia','Quiz me','What can you do?'],{wiki:true})}
+  if(r.qa.indirect&&toks(w.title).every(x=>toks(text).includes(x))){const lead=w.sents.slice(0,2).join(' ');const body=r.text.replace(/^Here’s what I know that covers that:\n\n/,'').split('\n\n<small>');const kbFirst=body[0].split('\n\n').slice(0,2).join('\n\n');
+   return Object.assign(r,{text:`${lead}\n\n**How it links to your course:** ${kbFirst.replace(/^\*\*/,'').replace(/:\*\*/,' –')}\n\n<small>${link} · ${(body[1]||'').replace(/<\/small>$/,'')}</small>`})}
+  const kbTitle=r.qa.title?toks(r.qa.title+' '+(r.qa.al||[]).join(' ')):[];const wt=toks(w.title);
+  const related=r.qa.kind==='kb'?(wt.some(x=>kbTitle.includes(x))||toks(cleanQ(text)).every(x=>wt.includes(x))):true;if(!related)return r;
+  const extra=w.sents.slice(0,3).filter(x=>novel(x,r.qa.body)).slice(0,2);if(!extra.length){r.text=r.text.replace(/<\/small>$/,` · also checked against ${link}</small>`);return r}
+  const parts=r.text.split('\n\n<small>');r.text=parts[0]+`\n\n**Wikipedia adds:** ${extra.join(' ')}\n\n<small>${(parts[1]||'').replace(/<\/small>$/,'')} · ${link}</small>`;return r}
+ async function wikiMore(){const w=st.lastWiki;if(!w)return R('More about what? Ask me something first.');const shown=w.shown||3;const next=w.sents.slice(shown,shown+3);w.shown=shown+3;
+  if(!next.length)return R(`That’s the end of the Wikipedia summary. Read the full article: [${w.title}](${w.url})`,['Quiz me']);return R(next.join(' ')+`\n\n<small>From [Wikipedia: ${w.title}](${w.url})</small>`,['Tell me more from Wikipedia','Quiz me'])}
 
  /* ---------- Turbo: in-browser language model ---------- */
  async function turboCheck(){
@@ -335,6 +375,6 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
  }
  const isChat=t=>{const l=t.toLowerCase();return !(st.await||/\b(quiz|test) me\b|quick[- ]?fire|flashcard|multiple choice|^(hint|skip|next|another|stop|same topic|try again|show (a )?model answer|give me that question|quiz me on this|next quick)/.test(l))};
  function noteBot(t){st.hist.push(['bot',t.replace(/<[^>]+>/g,'')])}
- return{reply,state:st,search,build,turboCheck,turboLoad,turboUnload,wipeDiskCopies,memCaches,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
+ return{reply,state:st,search,build,replyAsync,wikiMore,setWiki:v=>{WIKI=!!v},wikiOn:()=>WIKI,turboCheck,turboLoad,turboUnload,wipeDiskCopies,memCaches,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
 })();
 if(typeof module!=='undefined')module.exports=BJCHAT;

@@ -292,7 +292,7 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
  function cleanQ(q){let t=String(q).trim().replace(/[?!.]+$/,'');
   t=t.replace(/^(can you |could you |please |pls |hey |ok |so )+/i,'').replace(/^(tell me (about|what)|explain( to me)?|describe|define|what('?s| is| are| was| were| does)( the| a| an)?( meaning of| definition of)?|who('?s| is| was| were)|where (is|was|are)|when (is|was|did)|give me (a|an|the)? ?(definition|summary|overview) of|summari[sz]e|what do you know about|how (does|do|did) )\s*/i,'');
   t=t.replace(/\s+(mean|work|works|happen|stand for)$/i,'').replace(/^(the|a|an) /i,'');return t.trim()}
- function tidy(x){return String(x).replace(/\s*\([^()]*(pronounc|listen|IPA|ⓘ|;\s*born|lit\.)[^()]*\)/gi,'').replace(/\(\s*[,;]?\s*\)/g,'').replace(/\s+,/g,',').replace(/\s{2,}/g,' ').trim()}
+ function tidy(x){return String(x).replace(/\(\s*[;,]\s*/g,'(').replace(/\s*\([^()]*(pronounc|listen|IPA|ⓘ|;\s*born|lit\.)[^()]*\)/gi,'').replace(/\(\s*[,;]?\s*\)/g,'').replace(/\s+,/g,',').replace(/\s{2,}/g,' ').trim()}
  async function wikiLookup(q){
   const term=cleanQ(q);if(term.length<2)return null;const key=term.toLowerCase();if(WCACHE.has(key))return WCACHE.get(key);
   const sr=await getJSON(WAPI+'action=query&list=search&srlimit=4&srsearch='+encodeURIComponent(term));
@@ -305,7 +305,7 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   const qt=new Set(toks(term));let best=null,bs=-1;
   pages.forEach((p,i)=>{const tt=toks(p.title);const first=sents(p.extract.split('\n')[0]).slice(0,2).join(' ');const ft=toks(first);let o=0;qt.forEach(w=>{if(ft.includes(w)||tt.includes(w))o++});let sc=o/(qt.size||1)*3-i*.6+(tt.every(w=>qt.has(w))?1.5:0)+(tt.length&&tt.some(w=>qt.has(w))?.8:0);if(sc>bs){bs=sc;best=p}});
   if(!best||bs<.9){WCACHE.set(key,null);return null}
-  const ss=best.extract.split('\n').filter(Boolean).flatMap(x=>sents(x)).map(tidy).filter(x=>x.length>20&&x.length<420);
+  const ss=best.extract.split('\n').filter(Boolean).flatMap(x=>sents(x)).map(tidy).filter(x=>x.length>20&&x.length<420&&!/^(this|the following) is (a|an) (chronological |alphabetical )?list\b/i.test(x));
   const out={title:best.title,url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(best.title.replace(/ /g,'_')),sents:ss};WCACHE.set(key,out);return out}
  function novel(x,body){const a=new Set(toks(body||''));const b=toks(x);if(!b.length)return false;let o=0;b.forEach(w=>{if(a.has(w))o++});return o/b.length<.55}
  async function replyAsync(text){

@@ -298,7 +298,8 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
    if(text.split(/\s+/).length>=2||text.length>12)return markAnswer(text);
    return R('That’s a bit short to mark. Write a proper answer, or tap Hint.',['Hint','Show a model answer','Skip']);
   }
-  const s=smallTalk(l);if(s)return s;
+  const l2=(typeof window!=='undefined'&&window.BJSLANG)?window.BJSLANG.normalize(text).norm:l;
+  const s=smallTalk(l)||(l2!==l?smallTalk(l2.replace(/^hello what is (up|good)/,'hello')):null);if(s)return s;
   const sm=l.match(/^(?:subject|switch to|change to|do|let'?s do)\s+(psychology|psych|history|english( literature)?|it|btec it)\b/);if(sm){st.subj=detectSubj(sm[1])||(/^it|btec/.test(sm[1])?'it':null);return R(`Switched to **${SUBJ[st.subj]}**. Ask away, or say “quiz me”.`,['Quiz me','What should I revise?'])}
   if(/^(another( question| one)?|next question|quiz me again|again)\b/.test(l))return askQuestion('quiz me',{subj:st.last&&st.last.s});
   if(/^same topic/.test(l))return askQuestion('quiz me',{same:true});
@@ -364,6 +365,18 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   const add=vp(WIKI_IN)+lcFirst(wikiVoice(w,extra,false));
   if(r.text.includes('\u0005'))r.text=r.text.replace('\u0005',add);else r.text=r.text.replace(/\n\n<small>/,'\n\n'+add+'\n\n<small>');
   r.text=r.text.replace(/<small>[\s\S]*<\/small>$/,`<small>Sources: ${src.replace(/^Source: /,'')} · ${link} (reworded)</small>`);return r}
+ async function defineWord(word){const w=String(word).toLowerCase().trim();const key='def:'+w;if(WCACHE.has(key))return WCACHE.get(key);
+  const strip=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+  const BAD=/\b(vulgar|offensive|derogatory|slur|sexual|obscene|pejorative|ethnic|sex|genitals?|penis|vagina|drug slang)\b/i;let out=null;
+  const j=await getJSON('https://en.wiktionary.org/api/rest_v1/page/definition/'+encodeURIComponent(w),5000);
+  if(j&&j.en){const cand=[];j.en.forEach(sec=>(sec.definitions||[]).forEach((d,i)=>{const t=strip(d.definition);if(!t||BAD.test(t))return;if(/^(\([^)]*\)\s*)?(plural of|alternative (form|spelling) of|misspelling of|obsolete|archaic)/i.test(t))return;
+    const fo=t.match(/^(?:\([^)]*\)\s*)?(?:simple past|past participle|present participle|third-person singular|plural|comparative|superlative)[^.]*? of ([a-z'-]+)/i);if(fo){cand.push({sc:-5,lemma:fo[1]});return}
+    const lab=(t.match(/^\(([^)]*)\)/)||[,''])[1];let sc=-i*.1;if(/slang|informal|internet|colloquial|UK|British|MLE/i.test(lab))sc+=2;if(/obsolete|archaic|dated|rare/i.test(lab))sc-=3;cand.push({sc,def:t.replace(/^\([^)]*\)\s*/,''),pos:sec.partOfSpeech,lab})}));
+   cand.sort((a,b)=>b.sc-a.sc);const c=cand.find(x=>x.def&&x.def.length>3);const lem=cand.find(x=>x.lemma);if(!c&&lem&&lem.lemma!==w){const r=await defineWord(lem.lemma);if(r){out=Object.assign({},r,{word:w,def:r.def,base:lem.lemma})}}if(c&&!out)out={word:w,def:c.def,pos:c.pos,label:c.lab,src:'wiktionary',url:'https://en.wiktionary.org/wiki/'+encodeURIComponent(w)}}
+  if(!out){const base=w.replace(/(ied)$/,'y').replace(/(ed|ing|s)$/,'');if(base!==w&&base.length>2){const r2=WCACHE.has('def:'+base)?WCACHE.get('def:'+base):null;if(r2)out=r2}}
+  if(!out){const k=await getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w),5000);
+   if(Array.isArray(k)&&k[0]&&k[0].meanings){for(const mm of k[0].meanings){const d=(mm.definitions||[]).find(x=>x.definition&&!BAD.test(x.definition));if(d){out={word:w,def:d.definition,pos:mm.partOfSpeech,src:'dictionaryapi',url:'https://en.wiktionary.org/wiki/'+encodeURIComponent(w)};break}}}}
+  WCACHE.set(key,out);return out}
  async function casual(text){
   build();const kr=search(text,{kinds:['kb'],n:2});const core=toks(U().words(text).filter(w=>!META.test(w)).join(' '));
   let kbLine='';if(kr.length&&kr[0].s>=8&&cover(core,[kr[0].c])>=.6){const e=kr[0].c;st.lastKB=e;st.last={s:e.s,t:e.t,tn:e.tn};kbLine=asDef(e.title,e.def,e.s)+(e.ex?' '+vp(EXI)+lcFirst(exv(e.ex)):'')}
@@ -425,6 +438,6 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
  }
  const isChat=t=>{const l=t.toLowerCase();return !(st.await||/\b(quiz|test) me\b|quick[- ]?fire|flashcard|multiple choice|^(hint|skip|next|another|stop|same topic|try again|show (a )?model answer|give me that question|quiz me on this|next quick)/.test(l))};
  function noteBot(t){st.hist.push(['bot',t.replace(/<[^>]+>/g,'')])}
- return{reply,state:st,search,build,replyAsync,wikiMore,casual,setWiki:v=>{WIKI=!!v},wikiOn:()=>WIKI,turboCheck,turboLoad,turboUnload,wipeDiskCopies,memCaches,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
+ return{reply,state:st,search,build,replyAsync,wikiMore,casual,defineWord,setWiki:v=>{WIKI=!!v},wikiOn:()=>WIKI,turboCheck,turboLoad,turboUnload,wipeDiskCopies,memCaches,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
 })();
 if(typeof module!=='undefined')module.exports=BJCHAT;

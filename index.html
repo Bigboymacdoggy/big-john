@@ -299,7 +299,7 @@ footer h2{font-size:26px}
 <script src="psy.js"></script>
 <script src="more.js"></script>
 <script src="more2.js"></script>
-<script src="marker.js?v=5"></script>
+<script src="marker.js?v=6"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -399,8 +399,9 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 <script src="kb_hist.js?v=1"></script>
 <script src="kb_eng.js?v=1"></script>
 <script src="kb_it.js?v=1"></script>
-<script src="chat.js?v=12"></script>
-<script src="talk.js?v=2"></script>
+<script src="chat.js?v=15"></script>
+<script src="slang.js?v=1"></script>
+<script src="talk.js?v=4"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -413,7 +414,7 @@ const md=t=>{const smalls=[];t=String(t).replace(/<small>([\s\S]*?)<\/small>/g,(
  h=h.split(/\n{2,}/).map(p=>{const ls=p.split('\n');if(ls.every(x=>/^\s*([-•*]|\d+[.)])\s+/.test(x)))return '<ul>'+ls.map(x=>'<li>'+x.replace(/^\s*([-•*]|\d+[.)])\s+/,'')+'</li>').join('')+'</ul>';
   const i=ls.findIndex(x=>/^\s*[-•*]\s+/.test(x));if(i>0&&ls.slice(i).every(x=>/^\s*[-•*]\s+/.test(x)))return '<p>'+ls.slice(0,i).join('<br>')+'</p><ul>'+ls.slice(i).map(x=>'<li>'+x.replace(/^\s*[-•*]\s+/,'')+'</li>').join('')+'</ul>';
   return '<p>'+ls.join('<br>')+'</p>'}).join('');
- const lk=x=>x.replace(/\[([^\]]+)\]\((https:\/\/en\.wikipedia\.org\/[^\s)]+)\)/g,(m,a,u)=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`);
+ const lk=x=>x.replace(/\[([^\]]+)\]\((https:\/\/en\.(?:wikipedia|wiktionary)\.org\/[^\s)]+)\)/g,(m,a,u)=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`);
  return lk(h.replace(/\u0003(\d+)\u0003/g,(m,i)=>'<small>'+E(smalls[+i])+'</small>'))};
 const ring=(g,o)=>{const p=o?g/o:0,C=2*Math.PI*44,col=p>=.7?'#0f8a5b':p>=.4?'#d4a000':'#c62828';return `<svg viewBox="0 0 100 100" width="84" height="84" role="img" aria-label="${g} out of ${o}"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="9"/><circle cx="50" cy="50" r="44" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" font-size="24" font-weight="800" fill="currentColor">${g}/${o}</text></svg>`};
 let saved=LS.get('bj_chat',[]);const save=()=>LS.set('bj_chat',saved.slice(-40));
@@ -430,7 +431,7 @@ async function send(text){
  if((MODE==='chat'||/\b(iq|i\.q\.)\b/i.test(text)||(BJTALK.state.game&&BJTALK.state.game.type==='iq'))&&!(B.state.await)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question)\b/i.test(text)){
   if(text==='Switch to revision'){busy=false;setMode('rev');return}
   const d=typing();const t0=Date.now();let r;
-  try{if(/^tell me more from wikipedia$/i.test(text)||(B.state.lastWasWiki&&/^(tell me more|more|go on)$/i.test(text)))r=await B.wikiMore();else{r=BJTALK.reply(text);if(r.lookup)r=await B.casual(text)}}catch(e){console.error(e);r={text:'Oops, I got muddled. Say that again?',chips:[]}}
+  try{if(/^tell me more from wikipedia$/i.test(text)||(B.state.lastWasWiki&&/^(tell me more|more|go on)$/i.test(text)))r=await B.wikiMore();else{r=BJTALK.reply(text);if(r.needDef){const d=B.wikiOn()?await B.defineWord(r.needDef):null;r=BJTALK.afterDef(r.needDef,d,r.mode,text)}else if(r.lookup)r=await B.casual(text)}}catch(e){console.error(e);r={text:'Oops, I got muddled. Say that again?',chips:[]}}
   const wait=300+Math.min(600,text.length*5)-(Date.now()-t0);if(wait>0)await new Promise(x=>setTimeout(x,wait));d.remove();show(r);busy=false;return}
  const T=B.state.turbo;
  if(T&&T.ready&&B.isChat(text)){

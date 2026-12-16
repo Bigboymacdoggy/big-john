@@ -2,7 +2,16 @@
 const BJTALK=(()=>{
  const st={name:null,likes:[],dislikes:[],game:null,last:null,turns:0,rps:[0,0,0],mood:null};
  try{const s=JSON.parse(localStorage.getItem('bj_talk')||'{}');if(s.name)st.name=s.name;if(s.likes)st.likes=s.likes;if(s.dislikes)st.dislikes=s.dislikes}catch(e){}
- const save=()=>{try{localStorage.setItem('bj_talk',JSON.stringify({name:st.name,likes:st.likes.slice(-12),dislikes:st.dislikes.slice(-12)}))}catch(e){}};
+ let LEARNT={};try{LEARNT=JSON.parse(localStorage.getItem('bj_words')||'{}')}catch(e){}
+ const save=()=>{try{localStorage.setItem('bj_talk',JSON.stringify({name:st.name,likes:st.likes.slice(-12),dislikes:st.dislikes.slice(-12)}));localStorage.setItem('bj_words',JSON.stringify(LEARNT))}catch(e){}};
+ const SL=()=>window.BJSLANG;
+ const flair=t=>{if(!st.slangy||Math.random()<.45)return t;return t.replace(/([.!?])?$/,m=>pick([' fr',' ngl',', no cap',' 💯',' bro'])+(m||''))};
+ const moodOf=t=>{if(!SL())return 0;let m=0;String(t).toLowerCase().split(/\W+/).forEach(w=>{if(SL().POS.has(w))m+=.5;if(SL().NEG.has(w))m-=.5});return m};
+ const ASKED=new Set();
+ function unknownWords(raw){if(typeof MARKER==='undefined'||!MARKER.hasVectors||!MARKER.hasVectors())return[];
+  const ws=String(raw).replace(/[’]/g,"'").split(/\s+/);const out=[];
+  ws.forEach((w0,i)=>{const w=w0.replace(/^[^A-Za-z]+|[^A-Za-z']+$/g,'');const lw=w.toLowerCase();if(lw.length<3||!/^[a-z']+$/i.test(w)||ASKED.has(lw))return;if(i>0&&/^[A-Z]/.test(w))return;
+   if(SL()&&SL().meaning(lw))return;if(LEARNT[lw])return;if(MARKER.util.known(lw)||MARKER.util.known(lw.replace(/'s$/,'')))return;out.push(lw)});return out}
  const pick=a=>a[Math.floor(Math.random()*a.length)];
  const R=(text,chips,x)=>Object.assign({text,chips:chips||[]},x||{});
  const nm=()=>st.name?pick([', '+st.name,'',''])  :'';
@@ -85,11 +94,26 @@ const BJTALK=(()=>{
   if(g.type==='wyr'){st.game=null;return R(pick(['Interesting choice! I’d have gone the same way.','Bold. I respect it.','Hmm, I’d pick the other one, but fair enough.','Solid reasoning.']),['Another would you rather','Tell me a joke'])}
   return null}
  function reply(raw){
-  const text=String(raw).trim();const l=text.toLowerCase().replace(/[’]/g,"'");st.turns++;if(!text)return R('Say something! I’m all ears. Well, I don’t have ears. But you know what I mean.');
+  const text=String(raw).trim();st.turns++;const N=SL()?SL().normalize(text):{norm:text.toLowerCase(),mood:0,used:[],slangy:false};
+  if(N.slangy)st.slangy=true;else if(st.turns%4===0)st.slangy=false;st.mood=N.mood;
+  Object.keys(LEARNT).forEach(k=>{if(new RegExp('\\b'+k+'\\b','i').test(text))st.mood+=LEARNT[k].mood||0});
+  let l=N.norm.replace(/[’]/g,"'");
+  if(st.learn&&!/^(what|who|how|why|tell|quiz|iq|stop|skip|never ?mind|nvm|idk|i do not know|no idea)/.test(l)&&text.split(/\s+/).length<=25){const w=st.learn;st.learn=null;LEARNT[w]={mean:text.replace(/^(it )?(means|is when|is like)\s+/i,''),mood:moodOf(text)};save();return R(pick([`Got it! I’ll remember that “${w}” means ${LEARNT[w].mean.replace(/[.!]$/,'')}. Learning every day 🧠`,`Ahh, makes sense now. “${w}” = ${LEARNT[w].mean.replace(/[.!]$/,'')}. Saved to my brain!`]))}
+  st.learn=null;if(!text)return R('Say something! I’m all ears. Well, I don’t have ears. But you know what I mean.');
   if(DANGER.test(l)){st.game=null;return R(`I’m really glad you told me${st.name?', '+st.name:''}. I’m just a revision bot, so I can’t help with this the way a real person can, and you deserve real support.\n\n- **Samaritans:** call **116 123**, free, any time, day or night\n- **Childline** (if you’re under 19): call **0800 1111** or chat at childline.org.uk\n- If you’re in danger right now, call **999**\n\nPlease talk to someone you trust too, like a parent, friend or teacher. You don’t have to deal with this on your own.`,[],{serious:true})}
+  {const m=text.toLowerCase().replace(/[’]/g,"'").match(/^(?:what(?:'s| is| does)|wdym|wtf is|whats)\s+(?:the meaning of\s+|a\s+|an\s+)?[“"']?([a-z0-9' ]{1,25}?)[”"']?\s*(?:mean|means|stand for)?\s*\??$/)||text.toLowerCase().match(/^(?:define|meaning of|what does)\s+[“"']?([a-z0-9' ]{1,25}?)[”"']?(?:\s+mean)?\s*\??$/);
+   if(m&&/\b(mean|means|define|meaning|stand for)\b/.test(text.toLowerCase())){const term=m[1].trim();const sm=SL()&&SL().meaning(term);if(sm)return R(`“${sm.term}” is slang for: **${sm.mean}**.${pick([' Use it wisely.',' Now you’re fluent.',' You’re welcome, fam.'])}`,['What does “rizz” mean?','Tell me a joke']);
+    if(LEARNT[term])return R(`You taught me that one! “${term}” means ${LEARNT[term].mean}.`);return R('',[],{needDef:term,mode:'explain'})}}
   const g=game(l,text);if(g)return g;
   const mem=remember(l,text);if(mem)return mem;
+  if(/\bdoomed\b/.test(l))return R(pick([`Cooked? Nah, you’re only medium-rare 😅 What’s the problem?${/exam|test|mock|revis/.test(l)?' Exams? I can help you revise, switch to 📚 Revision and I’ll quiz you.':''}`,`Being cooked is temporary. Tell me what’s going on and we’ll make a plan.${/exam|test|mock|revis/.test(l)?' I can quiz you in 📚 Revision mode too.':''}`]),['Switch to revision','Tell me a joke']);
+  if(/^(not much|nothing much|nothing)\b/.test(l))return R(flair(pick(['Same tbh. Want to play something?','Fair. Shall I entertain you then?','Chill. Wanna do an IQ test or hear a joke?'])),CHIPS.slice(0,4));
   if(SAD.test(l)&&!/\b(not|never)\b/.test(l)){return R(`That sounds really tough${st.name?', '+st.name:''}. I’m sorry. Do you want to talk about it, or would a distraction help? ${/bull/.test(l)?'If someone’s bullying you, please tell a teacher or someone at home. You don’t deserve that, and you can also talk to Childline on 0800 1111.':'If it keeps feeling heavy, talking to someone you trust really helps.'}`,['Distract me','Tell me a joke','Fun fact'])}
+  if(/^(hello|hey|hi)?\s*(what is up|what is good|what is going on)\b/.test(l)&&N.slangy)return R(pick([`Yooo${st.name?' '+st.name:''}! Not much, just chilling in your browser. Wbu?`,`Wsp${st.name?' '+st.name:''}! All good here fr. What you saying?`,`Yo! Nothing much, just vibing. Wyd?`]),['Bored','Tell me a joke','IQ test']);
+  if(/^(what are you doing|wyd)\b/.test(l))return R(pick(['Just chilling in your browser waiting for someone to quiz 😎 Wbu?','Counting my 700 exam questions. Again. What are you up to?']));
+  if(/^(what about you|how about you)\b/.test(l))return R(flair(pick(['I’m good ty! Just living the digital life.','Vibing as always. Thanks for asking!','All good on my end!'])));
+  if(/^(win|loss)$/.test(l))return R(l==='win'?pick(['Big W! 🏆','That’s a W fr.']):pick(['Massive L 😬 What happened?','Unlucky, that’s an L. You alright?']));
+  if(/^(okay|alright)$/.test(l))return R(pick(['Bet. What next?','Cool cool. Anything else on your mind?']),CHIPS.slice(0,3));
   if(/^(hi|hey|hello|hiya|yo|sup|oi|wassup|wagwan|what'?s up|good (morning|afternoon|evening)|morning|evening)\b/.test(l))return R(pick([`Alright${st.name?' '+st.name:''}! What’s going on?`,`Hey${st.name?' '+st.name:''}! How’s your day been?`,`Yo${st.name?' '+st.name:''}! Big John reporting for chat duty.`]),['Not bad','Tell me a joke','Fun fact']);
   if(/how are (you|u)|how'?s it going|how you doing|you good|u ok|you ok/.test(l))return R(pick(['I’m great, thanks! Fully charged and ready to chat. How about you?','Living my best digital life. You?','Can’t complain. Nobody’s asked me to mark a 25-mark essay in the last five minutes. How are you?']),['Good','Not great','Bored']);
   if(/^(good|great|fine|ok|okay|not bad|alright|decent|amazing|fab)\b/.test(l)&&l.length<30)return R(pick(['Glad to hear it! What have you been up to?','Nice! Anything exciting happening?','Good stuff. What shall we talk about?']),CHIPS.slice(0,4));
@@ -126,14 +150,26 @@ const BJTALK=(()=>{
   if(/\b(roblox|minecraft|fortnite|fifa|ea fc|call of duty|cod|gta|valorant|xbox|playstation|ps5|switch)\b/.test(l)){const g=l.match(/\b(roblox|minecraft|fortnite|fifa|ea fc|call of duty|cod|gta|valorant|xbox|playstation|ps5|switch)\b/)[1];return R(pick([`${g==='roblox'?'Roblox! I basically look like a Roblox character, so I approve.':'Ooh, '+g+'!'} What do you play the most?`,`${g[0].toUpperCase()+g.slice(1)} is a classic. Are you any good?`]))}
   if(/\b(football|premier league|arsenal|chelsea|man utd|man united|man city|liverpool|spurs|tottenham)\b/.test(l))return R(pick(['Football! Who do you support?','I’m neutral, but I respect anyone who sticks with their team when they’re losing. Who’s your team?']));
   if(/\b(exam|exams|revision|revise|homework|coursework|mock|mocks)\b/.test(l))return R('Exams on your mind? Switch to 📚 **Revision** mode and I’ll quiz you and mark your answers. Or keep chatting if you need a break, breaks count too.',['Switch to revision']);
+  if(/^haha\b/.test(l)&&l.split(' ').length<=3)return R(pick(['💀💀 I’m funnier than I look.','Glad you’re enjoying yourself! Another joke?','Hahaha, I’m here all week.']),['Tell me a joke']);
   if(/^(what|who|where|when|why|how)\b.+|^(tell me about|explain|define)\b/.test(l))return R('',[],{lookup:true});
   if(/\bi feel\s+(.+)/.test(l)){const f=l.match(/\bi feel\s+(.+?)[.!?]*$/)[1];return R(pick([`Why do you think you feel ${reflect(f)}?`,`How long have you felt ${reflect(f)}?`,`Thanks for telling me. What’s making you feel ${reflect(f)}?`]))}
   if(/\bi (want|need)\s+(.+)/.test(l)){const f=l.match(/\bi (?:want|need)\s+(.+?)[.!?]*$/)[1];return R(pick([`What would it mean to you to get ${reflect(f)}?`,`Why do you want ${reflect(f)}?`]))}
   if(/\bi'?m\s+(.+)/.test(l)){const f=l.match(/\bi'?m\s+(.+?)[.!?]*$/)[1];if(f.split(' ').length<=6)return R(pick([`How long have you been ${reflect(f)}?`,`Why are you ${reflect(f)}?`,`Being ${reflect(f)}, eh? Tell me more.`]))}
   if(/\bbecause\b/.test(l))return R(pick(['That makes sense.','Fair reason!','Ah, I get it now.'])+' '+pick(['What else is going on?','Anything else on your mind?','Want to play a game?']),CHIPS.slice(0,3));
-  const liked=st.likes.length&&Math.random()<.35?` By the way, how’s ${pick(st.likes)} going?`:'';
-  return R(pick(['Interesting! Tell me more.','Ha, go on…','Hmm, I hadn’t thought about it like that. What makes you say that?','Fair enough! What else is new?','Nice. And how do you feel about that?','I’m only a small brain, so I didn’t fully get that, but I’m listening!'])+liked,CHIPS.slice(0,3));
+  const unk=unknownWords(text);if(unk.length){ASKED.add(unk[0]);return R('',[],{needDef:unk[0],mode:'reply'})}
+  return generic();
  }
- return{reply,state:st};
+ function generic(extraMood){const m=(st.mood||0)+(extraMood||0);const liked=st.likes.length&&Math.random()<.3?` By the way, how’s ${pick(st.likes)} going?`:'';
+  if(m<=-1)return R(pick(['Oof, that doesn’t sound great. Want to talk about it?','Ah man, sorry to hear that. What happened?','That sounds rough. I’m here if you want to vent.']),['Distract me','Tell me a joke']);
+  if(m>=1)return R(flair(pick(['Love that! Tell me more.','Ayy, that’s a W. What else is good?','That sounds great! How come?']))+liked,CHIPS.slice(0,3));
+  return R(flair(pick(['Interesting! Tell me more.','Ha, go on…','Hmm, what makes you say that?','Fair enough! What else is new?','Okay okay, and how do you feel about that?']))+liked,CHIPS.slice(0,3));
+ }
+ function afterDef(word,d,mode,raw){
+  if(mode==='explain'){if(!d){st.learn=word;return R(`I couldn’t find “${word}” in the dictionary. What does it mean? Teach me and I’ll remember it.`)}
+   return R(`${pick(['I looked it up! ','Got it: ','Easy one: '])}**${word}**${d.pos?' ('+d.pos.toLowerCase()+')':''} means ${d.def.replace(/\.$/,'').replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())}.\n\n<small>Source: [Wiktionary](${d.url})${d.src==='dictionaryapi'?' / Free Dictionary':''}</small>`,['Tell me a joke','Fun fact'])}
+  if(!d){st.learn=word;return R(pick([`Wait, what does “${word}” mean? I don’t know that one. Teach me!`,`Hold up, “${word}”? That’s a new one for me. What does it mean?`]))}
+  const dm=moodOf(d.def);const g=generic(dm);
+  return R(`(I had to look up “${word}”: it means ${d.def.replace(/\.$/,'').replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())}.) ${g.text}\n\n<small>Looked up on [Wiktionary](${d.url})</small>`,g.chips)}
+ return{reply,afterDef,state:st,learnt:()=>LEARNT};
 })();
 if(typeof module!=='undefined')module.exports=BJTALK;

@@ -755,7 +755,7 @@ rivalry|competition with other powers|scramble for africa|german rivalry|french 
  async function loadVectors(url){try{if(typeof DecompressionStream==='undefined')return false;const t=await (await fetch(url)).text();const a=t.indexOf('\n'),b=t.indexOf('\n',a+1);const h=JSON.parse(t.slice(0,a));const bin=Uint8Array.from(atob(t.slice(b+1)),c=>c.charCodeAt(0));const ds=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));const buf=await new Response(ds).arrayBuffer();useVectors({dim:h.dim,words:t.slice(a+1,b).split(' '),data:new Int8Array(buf)});return true}catch(e){return false}}
  function knowledgeFor(topic,{notes,cards,bank}={}){let t='';if(notes&&notes[topic])t+=notes[topic]+' ';(cards||[]).forEach(c=>{if(c[0]===topic)t+=c[1]+'. '+c[2]+' '});(bank||[]).forEach(b=>{if(b[0]===topic)t+=b[3].join('. ')+' '});return t}
  function nearWords(w,k){if(!VEC)return[];const a=vid(String(w).toLowerCase());if(a<0)return[];const out=[];for(let i=0;i<Math.min(VEC.n,30000);i++){if(i===a)continue;const c=vcos(a,i);if(c>.62){out.push([c,i])}}out.sort((x,y)=>y[0]-x[0]);const inv=[];for(const [c,i] of out.slice(0,k||6)){inv.push(i)}const names=[];if(inv.length){for(const [w2,i] of VEC.map){if(inv.includes(i))names.push(w2)}}return names}
- const util={words,stem,canon,STOP,ABBR,embed:t=>meanVec(words(t)),cos:(a,b)=>a&&b?mcos(a,b):0,nearWords};
+ const util={known:w=>vid(String(w).toLowerCase())>=0,words,stem,canon,STOP,ABBR,embed:t=>meanVec(words(t)),cos:(a,b)=>a&&b?mcos(a,b):0,nearWords};
  return{mark,knowledgeFor,fromCard,hint,plan,cmdOf,useVectors,loadVectors,tune,util,hasVectors:()=>!!VEC,version:4};
 })();
 

@@ -243,7 +243,7 @@ const BJCHAT=(()=>{
    let q2=text;const pr=/\b(it|this|that|they|them|these|those|he|she|his|her|its|their)\b/.test(lw);if(pr&&st.lastKB&&toks(text).filter(w=>!META.test(w)).length<=2)q2=text+' '+st.lastKB.title;
    const kr=search(q2,{subj:detectSubj(text)||st.subj,kinds:['kb'],n:3});
    if(kr.length&&kr[0].s>=6){const e=kr[0].c;const core=toks(U().words(q2).filter(w=>!META.test(w)).join(' '));const cov=cover(core,[e]);
-    if(cov>=.6||kr[0].s>=12){const r=kbAnswer(e,want0,mode==='simple'||/simpl|eli5|in short|briefly|tl;?dr/.test(lw)?'simple':null);if(r){const ql=lw.replace(/[^a-z0-9 ]/g,' ');const named=[e.title,...e.al].some(a=>{const w=toks(a);return w.length&&w.every(x=>toks(ql).includes(x))});if(!named&&!want0){r.text='Here’s what I know that covers that:\n\n'+r.text;r.qa.indirect=true}return r}}}}
+    if(cov>=.6||kr[0].s>=12){const r=kbAnswer(e,want0,mode==='simple'||/simpl|eli5|in short|briefly|tl;?dr|(don'?t|do not) (get|understand)|confus/.test(lw)?'simple':null);if(r){const ql=lw.replace(/[^a-z0-9 ]/g,' ');const named=[e.title,...e.al].some(a=>{const w=toks(a);return w.length&&w.every(x=>toks(ql).includes(x))});if(!named&&!want0){r.text='Here’s what I know that covers that:\n\n'+r.text;r.qa.indirect=true}return r}}}}
 const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   let qt=toks(text);const pron=/\b(it|this|that|they|them|these|those|he|she|his|her|its|their)\b/.test(l);
   if(!ftopic&&st.last&&st.last.t&&!st.last.t.startsWith('_')&&(qt.length===0||(pron&&qt.length<=3))){qtext=text+' '+(st.lastQ||st.last.tn);subj=subj||st.last.s;qt=toks(qtext);ftopic=st.last.t}
@@ -259,7 +259,7 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
    return R(`I don’t have that in my revision notes${tops.length?`. The closest topics I know are ${tops.map(c=>`**${c.tn}** (${SUBJ[c.s]})`).join(', ')}.`:'.'} I stick to what I know so I don’t give you wrong facts. Try asking another way, or pick one of these.`,tops.map(c=>'Explain '+c.tn),{miss:true,qa:{kind:'miss'}})}
   st.lastKB=null;st.subj=top.s;st.last={s:top.s,t:top.t,tn:top.tn};
   const want=/evaluat|strength|weakness|criticis|limitation|problem|advantage|disadvantage|pros|cons|support/.test(l)?'eval':/example|study|studies|research|evidence|quote|historian/.test(l)?'ex':null;
-  const simple=mode==='simple'||/simpl|eli5|like i'?m (5|five)|don'?t (get|understand)|confus|easier|in short|tl;?dr|briefly|quick(ly)?/.test(l);
+  const simple=mode==='simple'||/simpl|eli5|like i'?m (5|five)|(don'?t|do not) (get|understand)|confus|easier|in short|tl;?dr|briefly|quick(ly)?/.test(l);
   const qv=VREADY?U().embed(qtext):null;const core=core0.length?core0:qt;const thr=mode==='more'?.1:.25;
   const ctot=core.reduce((a,w)=>a+idf(w),0)||1;
   const card=res.find(r=>r.c.kind==='card'&&r.s>=res[0].s*.6&&r.c.s===top.s&&!st.shown.has(r.c.text));
@@ -344,7 +344,35 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   const ss=best.extract.split('\n').filter(Boolean).flatMap(x=>sents(x)).map(tidy).filter(x=>x.length>20&&x.length<420&&!/^(this|the following) is (a|an) (chronological |alphabetical )?list\b/i.test(x));
   const out={title:best.title,url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(best.title.replace(/ /g,'_')),sents:ss};WCACHE.set(key,out);return out}
  function novel(x,body){const a=new Set(toks(body||''));const b=toks(x);if(!b.length)return false;let o=0;b.forEach(w=>{if(a.has(w))o++});return o/b.length<.55}
+ /* ---------- understanding: slang, filler and spelling ---------- */
+ let SPV=null;function spellVocab(){if(SPV)return SPV;build();SPV=new Map();const addw=(w,wt)=>{w=w.toLowerCase();if(w.length>=4&&/^[a-z'-]+$/.test(w))SPV.set(w,(SPV.get(w)||0)+wt)};
+  K.forEach(c=>{if(c.kind==='kb'||c.kind==='card'){c.title.split(/[^A-Za-z']+/).forEach(w=>addw(w,20));(c.al||[]).forEach(a=>a.split(/[^A-Za-z']+/).forEach(w=>addw(w,20)))}if(c.kind==='note'||c.kind==='kb')(c.text.match(/[A-Za-z][a-z'-]{3,}/g)||[]).forEach(w=>addw(w,1))});return SPV}
+ function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];let mn=i;for(let j=1;j<=b.length;j++){const c=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:a[i-1]===b[j-2]&&a[i-2]===b[j-1]?0:1));cur.push(c);if(c<mn)mn=c}if(mn>max)return max+1;prev=cur}return prev[b.length]}
+ function fixSpelling(q){const fixes=[];const V=spellVocab();const known=w=>MARKER.hasVectors()&&MARKER.util.known(w);
+  const out=q.replace(/[A-Za-z][A-Za-z'-]{3,}/g,w=>{const lw=w.toLowerCase();if(V.has(lw)||known(lw)||(window.BJSLANG&&window.BJSLANG.meaning(lw)))return w;
+   const max=lw.length>=8?2:1;let best=null,bd=max+1,bw=-1;for(const [v,wt] of V){if(Math.abs(v.length-lw.length)>max||v[0]!==lw[0]&&lw.length<7)continue;const d=lev(lw,v,max);const pre=(()=>{let k=0;while(k<v.length&&v[k]===lw[k])k++;return k})();const score=wt+pre*3;if(d<bd||(d===bd&&score>bw)){bd=d;best=v;bw=score}}
+   if(best&&bd<=max){fixes.push([w,best]);return best}return w});return{q:out,fixes}}
+ const FILLER=/\b(for real|to be honest|not going to lie|honestly|lowkey|highkey|bro|friend|please|real quick|tho|though|innit|like|i swear|deadass|on god|ngl|fr)\b/g;
+ function understand(text){const N=window.BJSLANG?window.BJSLANG.normalize(text):{norm:text,mood:0,slangy:false};
+  let q=N.norm.replace(/^(hello|hey|hi|yo)\s+(?=\w)/,'').replace(FILLER,' ').replace(/\s{2,}/g,' ').trim()||N.norm;
+  if(/\bIT\b/.test(text))q=q.replace(/\bit\b/g,'btec IT');
+  const sp=MARKER.hasVectors()?fixSpelling(q):{q,fixes:[]};return{q:sp.q,fixes:sp.fixes,mood:N.mood,slangy:N.slangy,norm:N.norm}}
  async function replyAsync(text){
+  const UN=understand(text);const raw=text;
+  if(st.await==='answer'){if(/^(i do not know|no idea|i have no idea|i do not care)\b/.test(UN.norm))text='idk';else if(/^(what do you mean)\b/.test(UN.norm))text='hint'}
+  else if(st.await==='mcq'){}
+  else{const n=UN.norm;
+   if(/^(what do you mean|wdym|i do not get it|i do not understand|huh|what)\??$/.test(n)&&st.lastQ)text='explain it simply';
+   else if(/^(okay|alright|win)$/.test(n)&&st.qcount)text='another question';
+   else if(/^(okay|alright)$/.test(n))return R('Bet. What do you want to revise?',['Quiz me','Quick-fire quiz','What should I revise?']);
+   else if(UN.q!==text.toLowerCase())text=UN.q}
+  const fixNote=UN.fixes.length&&!st.await?`(I read ${UN.fixes.map(([a,b])=>`“${a}” as “${b}”`).join(', ')}.) `:'';
+  const r0=await replyAsync0(text,raw);if(fixNote&&r0&&r0.text&&!r0.qcard)r0.text=fixNote+r0.text;
+  if(UN.slangy&&r0&&r0.text&&!st.await&&Math.random()<.5&&!/^(\(|My notes|I don’t)/.test(r0.text))r0.text=['Bet. ','Say less. ','Got you. ','Okay okay. '][Math.floor(Math.random()*4)]+r0.text;
+  if(r0&&r0.miss&&!r0.wiki&&MARKER.hasVectors()){const unk=(raw.match(/[A-Za-z][a-z'-]{3,}/g)||[]).map(w=>w.toLowerCase()).filter(w=>!MARKER.util.known(w)&&!spellVocab().has(w)&&!(window.BJSLANG&&window.BJSLANG.meaning(w)));
+   if(unk.length&&WIKI){const d=await defineWord(unk[0]);if(d){r0.text=`I don’t have that in my revision notes, but I looked up “${unk[0]}”: it means ${d.def.replace(/\.$/,'').replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())}.\n\n<small>Source: [Wiktionary](${d.url})</small>`}}}
+  return r0}
+ async function replyAsync0(text,raw){
   if(st.lastWasWiki&&/^(tell me more( from wikipedia)?|more|go on|keep going|continue)$/i.test(String(text).trim()))return wikiMore();
   st.lastWasWiki=false;
   const r=reply(text);const clean=x=>{if(x&&x.text)x.text=x.text.replace('\n\n\u0005','').replace('\u0005\n\n','').replace('\u0005','');return x};

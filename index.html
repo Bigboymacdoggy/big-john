@@ -78,6 +78,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
 .chead .who span.on{color:#0f8a5b}
 .chead select{width:auto;min-height:40px;padding:6px 10px;font-size:15px}
 .chead button{min-height:40px;padding:0 14px;font-size:15px}
+.cmode{display:flex;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:2px}.cmode button{white-space:nowrap;min-height:36px;border:0;background:none;color:var(--ink);padding:0 12px;font-size:14px;border-radius:9px}.cmode button[aria-pressed=true]{background:var(--red);color:#fff}
 .tb{background:#1d1416;color:#ffe14a;border:0}
 .tb[aria-pressed=true]{background:#0f8a5b;color:#fff}
 .clog{height:min(62vh,560px);overflow-y:auto;padding:18px 14px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;overscroll-behavior:contain}
@@ -107,20 +108,21 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
 .cform .go{min-width:76px;min-height:48px;border-radius:16px}
 .cnote{font-size:13px;color:var(--mut);margin:10px 2px 0}
 .cprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.cprog i{display:block;height:100%;background:#0f8a5b;width:0;transition:width .3s}
-@media(max-width:700px){.chat{padding-top:28px}.clog{height:58vh;padding:14px 10px}.msg{max-width:100%}.chead{padding:10px}.chead .who b{font-size:17px}.chead select{flex:1 1 150px}.chead{gap:8px 10px}.cform{padding:8px 10px 12px}}
+@media(max-width:700px){.chat{padding-top:28px}.clog{height:58vh;padding:14px 10px}.msg{max-width:100%}.chead{padding:10px}.chead .who b{font-size:17px}.chead select{flex:1 1 120px;width:auto}.chead{gap:8px}.chead .lbl{display:none}.chead .tb,#c-wiki{padding:0 12px}.cmode{flex:1 1 auto}.cmode button{flex:1}.cform{padding:8px 10px 12px}}
 </style>
 <section class="sec chat" id="chat" aria-labelledby="ch-h">
  <div class="wrap">
   <h2 id="ch-h">Chat with Big John</h2>
-  <p class="sub">Ask him anything from your revision notes, get quizzed, get your answers marked, or plan an essay. He knows your courses inside out and looks things up on Wikipedia too.</p>
+  <p class="sub">Revise with him, or flip to 💬 Chat mode and just talk: jokes, riddles, games, fun facts and anything you’re curious about.</p>
   <div class="cbox">
    <div class="chead">
     <img src="head-icon.png" alt="">
     <div class="who"><b>Big John</b><span id="c-status">Built-in brain · ready</span></div>
     <label class="sr-only" for="c-subj">Subject</label>
+    <div class="cmode" role="group" aria-label="Mode"><button type="button" id="m-rev" aria-pressed="true">📚 Revision</button><button type="button" id="m-chat" aria-pressed="false">💬 Chat</button></div>
     <select id="c-subj" aria-label="Subject"><option value="">Any subject</option><option value="it">BTEC IT</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select>
     <button class="ghost" id="c-wiki" aria-pressed="true" title="Look things up on Wikipedia too">🌐 Wiki: on</button>
-    <button class="tb" id="c-turbo" aria-pressed="false" title="Run a real language model on your device for free-form chat">⚡ Turbo</button>
+    <button class="tb" id="c-turbo" aria-pressed="false" title="Run a real language model on your device for free-form chat" aria-label="Turbo">⚡ <span class="lbl">Turbo</span></button>
     <button class="ghost" id="c-clear" title="Clear chat" aria-label="Clear chat">↺</button>
    </div>
    <div class="clog" id="c-log" role="log" aria-live="polite" aria-label="Chat with Big John"></div>
@@ -397,7 +399,8 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 <script src="kb_hist.js?v=1"></script>
 <script src="kb_eng.js?v=1"></script>
 <script src="kb_it.js?v=1"></script>
-<script src="chat.js?v=11"></script>
+<script src="chat.js?v=12"></script>
+<script src="talk.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -424,6 +427,11 @@ async function send(text){
  text=String(text||'').trim();if(!text||busy)return;inp.value='';fit();add('me',E(text));setChips([]);busy=true;
  if(text==='Turn on Turbo'){busy=false;return turboGo()}
  if(text==='Not now'){busy=false;add('bot',md('No problem. The built-in brain is ready when you are.'));setChips(['Quiz me','What can you do?']);return}
+ if(MODE==='chat'&&!(B.state.await)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question)\b/i.test(text)){
+  if(text==='Switch to revision'){busy=false;setMode('rev');return}
+  const d=typing();const t0=Date.now();let r;
+  try{if(/^tell me more from wikipedia$/i.test(text)||(B.state.lastWasWiki&&/^(tell me more|more|go on)$/i.test(text)))r=await B.wikiMore();else{r=BJTALK.reply(text);if(r.lookup)r=await B.casual(text)}}catch(e){console.error(e);r={text:'Oops, I got muddled. Say that again?',chips:[]}}
+  const wait=300+Math.min(600,text.length*5)-(Date.now()-t0);if(wait>0)await new Promise(x=>setTimeout(x,wait));d.remove();show(r);busy=false;return}
  const T=B.state.turbo;
  if(T&&T.ready&&B.isChat(text)){
   const d=typing();const bub=d.querySelector('.b');B.state.hist.push(['user',text]);
@@ -450,7 +458,12 @@ $('#c-subj').value=LS.get('bj_chat_subj','');B.setSubj($('#c-subj').value||null)
 $('#c-subj').onchange=e=>{LS.set('bj_chat_subj',e.target.value);B.setSubj(e.target.value||null);if(e.target.value)add('bot',md(`Switched to **${B.SUBJ[e.target.value]}**. Ask away, or say “quiz me”.`))};
 function greet(){add('bot',md('Alright! I’m **Big John**, your revision AI. Ask me anything from your notes (“what is a VPN?”, “explain Milgram”), say **quiz me on…** and I’ll mark your answer, or try a quick-fire round.'));setChips(['Quiz me','Quick-fire quiz','What is GDPR?','Explain conformity','How do I write a 25-mark essay?','What can you do?'])}
 if(saved.length){saved.forEach(([w,h,q])=>add(w,h,{save:false,qc:!!q}));add('bot',md('Welcome back! Carry on, or say **quiz me**.'),{save:false});setChips(['Quiz me','Quick-fire quiz','What should I revise?'])}else greet();
-const wb=$('#c-wiki');const wOn=LS.get('bj_wiki',1)!==0;B.setWiki(wOn);const wSet=on=>{wb.setAttribute('aria-pressed',on);wb.textContent='🌐 Wiki: '+(on?'on':'off')};wSet(wOn);wb.onclick=()=>{const on=!B.wikiOn();B.setWiki(on);LS.set('bj_wiki',on?1:0);wSet(on);add('bot',md(on?'Wikipedia look-ups are **on**. I’ll check Wikipedia too and blend it into my answers.':'Wikipedia look-ups are **off**. Everything stays on your device.'))};
+const wb=$('#c-wiki');const wOn=LS.get('bj_wiki',1)!==0;B.setWiki(wOn);const wSet=on=>{wb.setAttribute('aria-pressed',on);wb.innerHTML='🌐 <span class="lbl">Wiki: '+(on?'on':'off')+'</span>';wb.setAttribute('aria-label','Wikipedia look-ups '+(on?'on':'off'));wb.style.opacity=on?1:.55};wSet(wOn);wb.onclick=()=>{const on=!B.wikiOn();B.setWiki(on);LS.set('bj_wiki',on?1:0);wSet(on);add('bot',md(on?'Wikipedia look-ups are **on**. I’ll check Wikipedia too and blend it into my answers.':'Wikipedia look-ups are **off**. Everything stays on your device.'))};
+let MODE=LS.get('bj_mode','rev');
+function setMode(m,quiet){MODE=m;LS.set('bj_mode',m);$('#m-rev').setAttribute('aria-pressed',m==='rev');$('#m-chat').setAttribute('aria-pressed',m==='chat');$('#c-subj').style.display=m==='chat'?'none':'';inp.placeholder=m==='chat'?'Talk to Big John about anything…':'Ask Big John anything…';
+ if(quiet)return;if(m==='chat'){add('bot',md(`💬 **Chat mode.** ${BJTALK.state.name?'Hey '+BJTALK.state.name+'! ':''}Let’s just talk. Tell me about your day, ask me anything, or pick a game.`));setChips(['Tell me a joke','Rock paper scissors','Give me a riddle','Would you rather','Fun fact','Guess the number'])}
+ else{add('bot',md('📚 **Revision mode.** Ask me about your topics, or say **quiz me**.'));setChips(['Quiz me','Quick-fire quiz','What should I revise?'])}}
+$('#m-rev').onclick=()=>MODE!=='rev'&&setMode('rev');$('#m-chat').onclick=()=>MODE!=='chat'&&setMode('chat');setMode(MODE,true);
 $('#c-clear').onclick=()=>{saved=[];save();log.innerHTML='';B.state.await=null;B.state.hist.length=0;greet()};
 /* Turbo */
 const st=$('#c-status'),tb=$('#c-turbo');

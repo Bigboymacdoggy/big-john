@@ -364,6 +364,14 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   const add=vp(WIKI_IN)+lcFirst(wikiVoice(w,extra,false));
   if(r.text.includes('\u0005'))r.text=r.text.replace('\u0005',add);else r.text=r.text.replace(/\n\n<small>/,'\n\n'+add+'\n\n<small>');
   r.text=r.text.replace(/<small>[\s\S]*<\/small>$/,`<small>Sources: ${src.replace(/^Source: /,'')} · ${link} (reworded)</small>`);return r}
+ async function casual(text){
+  build();const kr=search(text,{kinds:['kb'],n:2});const core=toks(U().words(text).filter(w=>!META.test(w)).join(' '));
+  let kbLine='';if(kr.length&&kr[0].s>=8&&cover(core,[kr[0].c])>=.6){const e=kr[0].c;st.lastKB=e;st.last={s:e.s,t:e.t,tn:e.tn};kbLine=asDef(e.title,e.def,e.s)+(e.ex?' '+vp(EXI)+lcFirst(exv(e.ex)):'')}
+  const w=WIKI?await wikiLookup(text):null;seed=(Date.now()/1000|0)%97;
+  if(kbLine&&!w)return R(kbLine+'\n\n<small>Source: Big John’s notes</small>',['Quiz me on this','Tell me a joke']);
+  if(w){st.lastWiki=w;w.shown=2;st.lastWasWiki=true;const body=wikiVoice(w,w.sents.slice(0,2),true);
+   return R(`${vp(['Ooh, good question. ','Right, so… ','I looked it up! ','Easy. '])}${body}${kbLine?'\n\nAnd for your revision: '+kbLine:''}\n\n<small>Source: [Wikipedia: ${w.title}](${w.url}) (reworded)${kbLine?' · Big John’s notes':''}</small>`,['Tell me more from Wikipedia','Fun fact','Tell me a joke'])}
+  return R(vp(['Honestly? No idea. Ask me another way?','You’ve stumped me there! Try asking it differently.','My little brain’s drawing a blank on that one.'])+(WIKI?'':' (Turn 🌐 Wiki on and I can look things up.)'),['Tell me a joke','Fun fact'])}
  async function wikiMore(){const w=st.lastWiki;if(!w)return R('More about what? Ask me something first.');const shown=w.shown||3;const next=w.sents.slice(shown,shown+3);w.shown=shown+3;
   if(!next.length)return R(`That’s the end of the Wikipedia summary. Read the full article: [${w.title}](${w.url})`,['Quiz me']);return R(vp(['There’s more. ','Okay, carrying on. ','Here’s the next bit. '])+wikiVoice(w,next,false)+`\n\n<small>Source: [Wikipedia: ${w.title}](${w.url}) (reworded)</small>`,['Tell me more from Wikipedia','Quiz me'])}
 
@@ -417,6 +425,6 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
  }
  const isChat=t=>{const l=t.toLowerCase();return !(st.await||/\b(quiz|test) me\b|quick[- ]?fire|flashcard|multiple choice|^(hint|skip|next|another|stop|same topic|try again|show (a )?model answer|give me that question|quiz me on this|next quick)/.test(l))};
  function noteBot(t){st.hist.push(['bot',t.replace(/<[^>]+>/g,'')])}
- return{reply,state:st,search,build,replyAsync,wikiMore,setWiki:v=>{WIKI=!!v},wikiOn:()=>WIKI,turboCheck,turboLoad,turboUnload,wipeDiskCopies,memCaches,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
+ return{reply,state:st,search,build,replyAsync,wikiMore,casual,setWiki:v=>{WIKI=!!v},wikiOn:()=>WIKI,turboCheck,turboLoad,turboUnload,wipeDiskCopies,memCaches,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
 })();
 if(typeof module!=='undefined')module.exports=BJCHAT;

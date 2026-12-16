@@ -184,22 +184,56 @@ const BJCHAT=(()=>{
   st.last={s:c.s,t:c.t,tn:c.tn};st.lastQ=qtext;st.lastScheme=c;
   return R(`${evalOnly?'My notes don’t list evaluation points for that, but this exam question tests it':'My notes don’t cover that directly, but it comes up in this exam question'}:\n\n“${c.q.question}” (${c.q.marks} marks)\n\n**A good answer covers:**\n${c.q.scheme.map(x=>'- '+x).join('\n')}\n\n<small>From the ${SUBJ[c.s]} mark schemes · ${c.tn}</small>`,['Give me that question','Plan an essay on this','Explain '+c.tn.slice(0,40)],{qa:{kind:evalOnly?'follow':'scheme'}});
  }
+ /* ---------- Big John's own voice: careful plain-English rewording ---------- */
+ const PLAIN=[[/\bindividuals’/g,'people’s'],[/\bindividuals'/g,'people’s'],[/\bapproximately\b/gi,'about'],[/\butili[sz](e|es|ed|ing)\b/gi,'us$1'],[/\bin order to\b/gi,'to'],[/\bindividuals\b/gi,'people'],[/\bnumerous\b/gi,'many'],[/\bsubsequently\b/gi,'later'],[/\bcommence(d|s)?\b/gi,(m,x)=>x==='d'?'started':x==='s'?'starts':'start'],[/\bprior to\b/gi,'before'],[/\bdemonstrat(e|es|ed|ing)\b/gi,(m,x)=>({e:'show',es:'shows',ed:'showed',ing:'showing'})[x.toLowerCase()]],[/\badditionally,?\s*/gi,'also '],[/\bfurthermore,?\s*/gi,'what’s more, '],[/\bconsequently\b/gi,'so'],[/\bregarding\b/gi,'about'],[/\bsufficient\b/gi,'enough'],[/\bobtain(s|ed)?\b/gi,(m,x)=>x==='ed'?'got':x==='s'?'gets':'get'],[/\bthe majority of\b/gi,'most'],[/\bin addition to\b/gi,'as well as'],[/\bwith regard to\b/gi,'about'],[/\bdue to the fact that\b/gi,'because'],[/\bdespite the fact that\b/gi,'even though'],[/\b(is|are) able to\b/gi,'can'],[/\bwas unable to\b/gi,'couldn’t'],[/\bdid not\b/g,'didn’t'],[/\bdoes not\b/g,'doesn’t'],[/\bdo not\b/g,'don’t'],[/\bis not\b/g,'isn’t'],[/\bare not\b/g,'aren’t'],[/\bwas not\b/g,'wasn’t'],[/\bwere not\b/g,'weren’t'],[/\bcannot\b/g,'can’t'],[/\bwere conducted\b/gi,'were run'],[/\bwas conducted\b/gi,'was run'],[/\bconducted by\b/gi,'run by'],[/\bintended to\b/gi,'wanted to'],[/\bresidents\b/gi,'people'],[/\bcommonly\b/gi,'often'],[/\bpurchase\b/gi,'buy'],[/\bassist(s|ed)?\b/gi,(m,x)=>'help'+(x||'')],[/\bprimarily\b/gi,'mainly'],[/\bpredominantly\b/gi,'mostly'],[/\bthus\b/gi,'so'],[/\bhence\b/gi,'so'],[/^However,\s*/,'But '],[/^Nevertheless,\s*/,'Even so, '],[/^Moreover,\s*/,'Plus, ']];
+ let LCSET=null;function lcset(){if(LCSET)return LCSET;LCSET=new Set();build();K.forEach(c=>{(c.text||'').replace(/(?:^|[\s(])([a-z][a-z’'-]+)/g,(m,w)=>{LCSET.add(w);return m})});return LCSET}
+ const lcFirst=x=>{const m=String(x).match(/^([A-Za-z’'-]+)/);if(!m)return x;const w=m[1];if(/^(A|An|The|It|This|These|They|There|In|On|At|When|How|Its|Their|He|She|His|Her|One|Some|Many|Most|Each|Every)$/.test(w)||(w!==w.toUpperCase()&&lcset().has(w.toLowerCase())&&!lcset().has(w)))return w[0].toLowerCase()+String(x).slice(1);return x};
+ const ucFirst=x=>String(x).charAt(0).toUpperCase()+String(x).slice(1);
+ const sdot=x=>/[.!?”"’)]$/.test(x.trim())?x.trim():x.trim()+'.';
+ function pe(x){let t=String(x);PLAIN.forEach(([a,b])=>{t=t.replace(a,b)});return t.replace(/\s{2,}/g,' ').trim()}
+ function splitSemis(x){const ps=x.split(/;\s+(?=[A-Za-z])/);if(ps.length<2||ps.some(p=>p.split(/\s+/).length<6||!/\b(is|are|was|were|has|have|had|can|could|will|would|shows?|showed|found|makes?|made|uses?|used|led|leads|gives?|gave|takes?|took|became|becomes|means|[a-z]+ed)\b/.test(p)))return[sdot(x)];return ps.map((p,i)=>i?ucFirst(p):p).map(sdot)}
+ const LABELS=[[/^(types?|kinds?)$/i,'There are a few types: '],[/^key (ideas|terms|events|acts|moments|factors|features)$/i,(m,x)=>`The key ${x.toLowerCase()} are `],[/^(long-term |short-term )?causes$/i,(m,x)=>`The ${(x||'').toLowerCase()}causes were `],[/^strengths?$/i,'On the plus side, '],[/^(limitations?|weaknesses?|problems?)$/i,'On the downside, '],[/^characteristics$/i,'The main features are '],[/^examples?$/i,'For example, '],[/^themes$/i,'The big themes are '],[/^symbols$/i,'The key symbols are '],[/^context$/i,'For context, '],[/^variations$/i,'Variations of the study found this: '],[/^debates?$/i,'Historians argue about '],[/^treatments?$/i,'For treatment, '],[/^capacity$/i,'Its capacity is '],[/^duration$/i,'It lasts '],[/^coding$/i,'It codes information '],[/^(support|research support|evidence)$/i,'Research backs this up: '],[/^(economic )?policies$/i,'Policies included '],[/^uses$/i,'It’s used for ']];
+ function relabel(x){const m=x.match(/^([A-Za-z][A-Za-z -]{1,28}):\s+(.+)$/);if(!m)return x;const lab=m[1].trim(),rest=m[2];for(const [re,rep] of LABELS){if(re.test(lab)){const pre=typeof rep==='function'?lab.replace(re,rep):rep;return pre+(/^[A-Z][a-z]/.test(rest)&&lcset().has(rest.split(/\W/)[0].toLowerCase())?lcFirst(rest):rest)}}return x}
+ function rew(text){return sents(text).flatMap(x=>splitSemis(pe(x))).map(relabel).map(sdot).join(' ')}
+ function asDef(title,def,subj){const d=pe(def).replace(/\.$/,'');const T=`**${title}**`;
+  if(/^[A-Za-z]+ing\b/.test(d))return `${T} means ${lcFirst(d)}.`;
+  if(/^(When|Where)\b/.test(d))return `${T} is ${lcFirst(d)}.`;
+  if(/^How\b/.test(d))return `${T} is all about ${lcFirst(d)}.`;
+  const head=d.split(/\s+/).slice(0,6).join(' ');
+  if(/\b(is|are|creates|checks|controls|lets|allows|makes|uses)\b/.test(head)&&!/\b(that|which|who|whose)\b/.test(head))return `Put simply: ${sdot(d)}`;
+  if(/^[A-Z][A-Za-z]*’s\b/.test(d)||/^(A|An|The)\b/.test(d))return `${T} is ${lcFirst(d)}.`;
+  if(subj==='hist'&&/^(Queen|King|Emperor|Tsar|Prime Minister)\b/.test(d))return `${T} was ${d}.`;
+  if(subj==='hist'&&/\b(leader|dictator|king|monarch|ruler)\b/.test(head))return `${T} was ${/^[AEIOU]/.test(d)?'an':'a'} ${d}.`;
+  if(/:/.test(head))return `${T} is ${d}.`;
+  return `${T} refers to ${lcFirst(d)}.`}
+ const OPEN=['','','Good one. ','Right, ','Okay, so ','Here’s the deal: '];
+ const HOW=['Here’s how it works. ','The key bits: ','In a bit more detail: ',''];
+ const EXI=['For example, ','A good example: ','Picture this: '];
+ const WIKI_IN=['I also looked it up, and ','On top of that, ','Something else worth knowing: ','Digging a bit deeper, '];
+ let seed=0;const vp=a=>a[(seed++)%a.length];
+ function tipFor(e){if(e.ev){const first=sents(e.ev)[0];if(first)return `💡 **Exam tip:** examiners love evaluation, so you could add: ${rew(first)}`}
+  return '💡 **Exam tip:** '+({psy:'name the study or theory and give a key finding before you evaluate it.',hist:'use the dates and names here as evidence, and say how important each factor was.',eng:'link this to the writer’s methods and back it up with a short quotation.',it:'apply this to the scenario in the question, not just in general.'})[e.s]}
+ function wikiVoice(w,ss,intro){const t=w.title.replace(/\s*\(.*\)$/,'');const re=new RegExp('^(The\\s+)?'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\s*\\([^)]*\\))?\\s+(is|was|are|were|has|had)\\b','i');
+  return ss.map((x,i)=>{let y=pe(x);if(i>0||!intro)y=y.replace(re,(m,a,b,v)=>(/are|were/i.test(v)?'They ':'It ')+v);return sdot(y)}).flatMap(splitSemis).join(' ')}
  function kbAnswer(e,want,mode){
   st.lastKB=e;st.last={s:e.s,t:e.t,tn:e.tn};st.lastQ=e.title;
   const fs=st.kbShown=st.kbShown&&st.kbShown.id===e.id?st.kbShown:{id:e.id,parts:new Set()};
   const ss=x=>sents(x||'');let parts=[];
-  if(mode==='simple'){parts.push(`**${e.title}** in short: ${e.def}`);if(e.ex)parts.push(`**Example:** ${e.ex}`)}
-  else if(want==='eval'){if(!e.ev)return null;parts.push(`**Evaluating ${e.title}:**\n`+ss(e.ev).map(x=>'- '+x).join('\n'));fs.parts.add('ev')}
-  else if(want==='ex'){if(e.ex)parts.push(`**Example:** ${e.ex}`);const st2=ss(e.exp).filter(x=>/\(\d{4}\)|\d{4}|found|study|e\.g\./i.test(x));if(st2.length)parts.push(st2.slice(0,3).join(' '));if(!parts.length)return null}
-  else if(mode==='more'){if(!fs.parts.has('exp2')&&ss(e.exp).length>3){parts.push(ss(e.exp).slice(3).join(' '));fs.parts.add('exp2')}
-   else if(!fs.parts.has('ev')&&e.ev){parts.push('**Evaluation:**\n'+ss(e.ev).map(x=>'- '+x).join('\n'));fs.parts.add('ev')}
-   else if(!fs.parts.has('ex')&&e.ex){parts.push(`**Example:** ${e.ex}`);fs.parts.add('ex')}
+  seed=(e.id*7+(st.qcount||0)+Date.now())%97;
+  if(mode==='simple'){parts.push('In plain English: '+asDef(e.title,e.def,e.s));if(e.ex)parts.push('Think of it like this: '+lcFirst(pe(e.ex)))}
+  else if(want==='eval'){if(!e.ev)return null;parts.push(`Here’s how you could evaluate **${e.title}**:\n`+sents(e.ev).flatMap(x=>splitSemis(pe(x))).map(relabel).map(x=>'- '+x).join('\n'));fs.parts.add('ev')}
+  else if(want==='ex'){if(e.ex)parts.push(vp(EXI)+lcFirst(pe(e.ex)));const st2=ss(e.exp).filter(x=>/\(\d{4}\)|\d{4}|found|study|e\.g\./i.test(x));if(st2.length)parts.push('The research behind it: '+rew(st2.slice(0,3).join(' ')));if(!parts.length)return null}
+  else if(mode==='more'){if(!fs.parts.has('exp2')&&ss(e.exp).length>3){parts.push('There’s more to it. '+rew(ss(e.exp).slice(3).join(' ')));fs.parts.add('exp2')}
+   else if(!fs.parts.has('ev')&&e.ev){parts.push('Now the evaluation:\n'+sents(e.ev).flatMap(x=>splitSemis(pe(x))).map(relabel).map(x=>'- '+x).join('\n'));fs.parts.add('ev')}
+   else if(!fs.parts.has('ex')&&e.ex){parts.push(vp(EXI)+lcFirst(pe(e.ex)));fs.parts.add('ex')}
    else return null}
-  else{parts.push(`**${e.title}:** ${e.def}`);const ex=ss(e.exp);const long=ex.length>3;if(ex.length)parts.push(ex.slice(0,3).join(' '));fs.parts.add('def');if(!long)fs.parts.add('exp2');
-   if(e.ex){parts.push(`**Example:** ${e.ex}`);fs.parts.add('ex')}}
+  else{parts.push(vp(OPEN)+asDef(e.title,e.def,e.s));const ex=ss(e.exp);const long=ex.length>3;if(ex.length)parts.push(vp(HOW)+rew(ex.slice(0,3).join(' ')));fs.parts.add('def');if(!long)fs.parts.add('exp2');
+   parts.push('\u0005');
+   if(e.ex){parts.push(vp(EXI)+lcFirst(pe(e.ex)));fs.parts.add('ex')}
+   parts.push(tipFor(e))}
   const chips=[];if(mode!=='more'||!fs.parts.has('ev')){}
   if(!fs.parts.has('exp2')||(!fs.parts.has('ev')&&e.ev))chips.push('Tell me more');if(e.ev&&!fs.parts.has('ev'))chips.push('Evaluation points');chips.push('Quiz me on this');if(mode!=='simple')chips.push('Explain it simply');
-  return R(parts.join('\n\n')+`\n\n<small>${SUBJ[e.s]} · ${e.tn}</small>`,chips,{src:[e],qa:{kind:mode==='more'||want?'follow':'kb',body:parts.join(' '),title:e.title,al:e.al}});
+  return R(parts.join('\n\n')+`\n\n<small>Source: Big John’s notes · ${SUBJ[e.s]} · ${e.tn}</small>`,chips,{src:[e],qa:{kind:mode==='more'||want?'follow':'kb',body:[e.def,e.exp,e.ex].join(' '),title:e.title,al:e.al,e}});
  }
  function answer(text,mode,ftopic){
   build();
@@ -311,19 +345,26 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
  async function replyAsync(text){
   if(st.lastWasWiki&&/^(tell me more( from wikipedia)?|more|go on|keep going|continue)$/i.test(String(text).trim()))return wikiMore();
   st.lastWasWiki=false;
-  const r=reply(text);if(!WIKI||!r.qa||r.qa.kind==='follow'||st.await)return r;
-  const w=await wikiLookup(text);if(!w||!w.sents.length)return r;
-  const link=`[Wikipedia: ${w.title}](${w.url})`;st.lastWiki=w;
+  const r=reply(text);const clean=x=>{if(x&&x.text)x.text=x.text.replace('\n\n\u0005','').replace('\u0005\n\n','').replace('\u0005','');return x};
+  if(!WIKI||!r.qa||r.qa.kind==='follow'||st.await)return clean(r);
+  const w=await wikiLookup(text);if(!w||!w.sents.length)return clean(r);
+  const link=`[Wikipedia: ${w.title}](${w.url})`;st.lastWiki=w;seed=(Date.now()/1000|0)%97;
   if(r.qa.kind==='miss'){const pick=w.sents.slice(0,3);w.shown=3;st.lastQ=text;st.lastKB=null;st.lastWasWiki=true;
-   return R(`${pick.join(' ')}\n\n<small>From ${link} · this topic isn’t in Big John’s revision notes, so check it fits your course</small>`,['Tell me more from Wikipedia','Quiz me','What can you do?'],{wiki:true})}
-  if(r.qa.indirect&&toks(w.title).every(x=>toks(text).includes(x))){const lead=w.sents.slice(0,2).join(' ');const body=r.text.replace(/^Here’s what I know that covers that:\n\n/,'').split('\n\n<small>');const kbFirst=body[0].split('\n\n').slice(0,2).join('\n\n');
-   return Object.assign(r,{text:`${lead}\n\n**How it links to your course:** ${kbFirst.replace(/^\*\*/,'').replace(/:\*\*/,' –')}\n\n<small>${link} · ${(body[1]||'').replace(/<\/small>$/,'')}</small>`})}
+   return R(`${vp(['I looked this one up for you. ','Not in my revision notes, but I checked Wikipedia. ','Let me look that up… got it. '])}${wikiVoice(w,pick,true)}\n\nHeads up: this isn’t in your revision notes, so check it fits your course.\n\n<small>Source: ${link} (reworded by Big John)</small>`,['Tell me more from Wikipedia','Quiz me','What can you do?'],{wiki:true})}
+  if(r.qa.indirect&&toks(w.title).every(x=>toks(text).includes(x))){const e=r.qa.e;const lead=wikiVoice(w,w.sents.slice(0,2),true);
+   return Object.assign(r,{text:`${lead}\n\n**Why it matters for your course:** ${e?asDef(e.title,e.def,e.s).replace(/^\*\*[^*]+\*\*/,m=>m)+' '+rew(sents(e.exp).slice(0,2).join(' ')):''}\n\n<small>Sources: ${link} (reworded) · Big John’s notes${e?' · '+SUBJ[e.s]+' · '+e.tn:''}</small>`})}
   const kbTitle=r.qa.title?toks(r.qa.title+' '+(r.qa.al||[]).join(' ')):[];const wt=toks(w.title);
-  const related=r.qa.kind==='kb'?(wt.some(x=>kbTitle.includes(x))||toks(cleanQ(text)).every(x=>wt.includes(x))):true;if(!related)return r;
-  const extra=w.sents.slice(0,3).filter(x=>novel(x,r.qa.body)).slice(0,2);if(!extra.length){r.text=r.text.replace(/<\/small>$/,` · also checked against ${link}</small>`);return r}
-  const parts=r.text.split('\n\n<small>');r.text=parts[0]+`\n\n**Wikipedia adds:** ${extra.join(' ')}\n\n<small>${(parts[1]||'').replace(/<\/small>$/,'')} · ${link}</small>`;return r}
+  const related=r.qa.kind==='kb'?(wt.some(x=>kbTitle.includes(x))||toks(cleanQ(text)).every(x=>wt.includes(x))):true;
+  const strip=x=>x.replace('\n\n\u0005','').replace('\u0005\n\n','').replace('\u0005','');
+  if(!related){r.text=strip(r.text);return r}
+  const extra=w.sents.slice(0,3).filter(x=>novel(x,r.qa.body)).slice(0,2);
+  const src=(r.text.match(/<small>([\s\S]*)<\/small>$/)||[,''])[1];
+  if(!extra.length){r.text=strip(r.text).replace(/<small>[\s\S]*<\/small>$/,`<small>${src} · checked against ${link}</small>`);return r}
+  const add=vp(WIKI_IN)+lcFirst(wikiVoice(w,extra,false));
+  if(r.text.includes('\u0005'))r.text=r.text.replace('\u0005',add);else r.text=r.text.replace(/\n\n<small>/,'\n\n'+add+'\n\n<small>');
+  r.text=r.text.replace(/<small>[\s\S]*<\/small>$/,`<small>Sources: ${src.replace(/^Source: /,'')} · ${link} (reworded)</small>`);return r}
  async function wikiMore(){const w=st.lastWiki;if(!w)return R('More about what? Ask me something first.');const shown=w.shown||3;const next=w.sents.slice(shown,shown+3);w.shown=shown+3;
-  if(!next.length)return R(`That’s the end of the Wikipedia summary. Read the full article: [${w.title}](${w.url})`,['Quiz me']);return R(next.join(' ')+`\n\n<small>From [Wikipedia: ${w.title}](${w.url})</small>`,['Tell me more from Wikipedia','Quiz me'])}
+  if(!next.length)return R(`That’s the end of the Wikipedia summary. Read the full article: [${w.title}](${w.url})`,['Quiz me']);return R(vp(['There’s more. ','Okay, carrying on. ','Here’s the next bit. '])+wikiVoice(w,next,false)+`\n\n<small>Source: [Wikipedia: ${w.title}](${w.url}) (reworded)</small>`,['Tell me more from Wikipedia','Quiz me'])}
 
  /* ---------- Turbo: in-browser language model ---------- */
  async function turboCheck(){

@@ -10,8 +10,8 @@
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://bigboymacdoggy.github.io/big-john/">
 <meta property="og:url" content="https://bigboymacdoggy.github.io/big-john/">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="claude:search" content="Big John is a built-in AI examiner website that sets and marks exam-style questions instantly in the browser. Students pick BTEC IT Unit 1 or A-level English Literature, History or Psychology with their exam board, answer questions, get hints and see their answer marked sentence by sentence. They can also paste in their own question and mark scheme to have any answer marked. Bold red marking-pen look with a marked exam script.">
+<link rel="icon" href="head-icon.png" type="image/png">
+<meta name="claude:search" content="Big John is a built-in AI examiner website that sets and marks exam-style questions instantly in the browser. Students pick BTEC IT Unit 1 or A-level English Literature, History or Psychology with their exam board, answer questions, get hints and see their answer marked sentence by sentence. They can also paste in their own question and mark scheme to have any answer marked. Bold red marking-pen look with Big John, a smiling red head, as the mascot.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +43,10 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
 .facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-weight:700;font-size:15px}
 .facts b{font:400 26px "Archivo Black",Inter,sans-serif;display:block}
 .bjfig{position:relative}
+.bjfig svg{display:none}
+.bjface{width:min(380px,86%);aspect-ratio:1;border-radius:50%;background:#fff;display:grid;place-items:center;margin:28px 0 0 auto;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.bjface img{width:60%;height:auto}
+@media(max-width:760px){.bjface{margin:0 auto;width:min(260px,70%)}}
 .bjfig svg{width:100%;height:auto;max-height:440px;display:block;margin-left:auto}
 .bubble{position:absolute;left:0;top:4%;background:#fff;color:#1d1416;border-radius:18px;padding:12px 16px;font-weight:800;max-width:15em;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .bubble::after{content:"";position:absolute;right:-12px;top:22px;border:12px solid transparent;border-left-color:#fff;border-right:0}
@@ -58,19 +62,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
   </div>
   <div class="bjfig">
    <div class="bubble" id="hero-say">Go on then. Show me what you know.</div>
-   <svg viewBox="0 0 400 420" role="img" aria-label="An exam answer marked in red: ticks down the margin and 10 out of 10 circled at the top">
-    <g transform="rotate(-5 200 220)">
-     <rect x="58" y="40" width="290" height="360" rx="14" fill="#fff"/>
-     <rect x="58" y="40" width="290" height="360" rx="14" fill="url(#rl)"/>
-     <line x1="104" y1="40" x2="104" y2="400" stroke="#f2a7b3" stroke-width="3"/>
-     <g fill="#d9cfd1"><rect x="120" y="120" width="190" height="10" rx="5"/><rect x="120" y="152" width="160" height="10" rx="5"/><rect x="120" y="184" width="200" height="10" rx="5"/><rect x="120" y="216" width="140" height="10" rx="5"/><rect x="120" y="248" width="185" height="10" rx="5"/><rect x="120" y="280" width="170" height="10" rx="5"/><rect x="120" y="312" width="120" height="10" rx="5"/><rect x="120" y="344" width="175" height="10" rx="5"/></g>
-     <g stroke="#c8102e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M70 126l8 8 14-16"/><path d="M70 190l8 8 14-16"/><path d="M70 254l8 8 14-16"/><path d="M70 318l8 8 14-16"/><path d="M70 350l8 8 14-16"/></g>
-     <path d="M122 292 q40 -14 80 0 t80 0" stroke="#c8102e" stroke-width="4" fill="none" stroke-linecap="round"/>
-     <ellipse cx="282" cy="78" rx="52" ry="30" fill="none" stroke="#c8102e" stroke-width="6"/>
-     <text x="282" y="90" text-anchor="middle" font-family="Archivo Black,Inter,sans-serif" font-size="32" fill="#c8102e">10/10</text>
-    </g>
-    <defs><pattern id="rl" width="10" height="32" patternUnits="userSpaceOnUse"><line x1="0" y1="31" x2="10" y2="31" stroke="#dbe7f5" stroke-width="2"/></pattern></defs>
-   </svg>
+   <div class="bjface"><img src="head.png" alt="Big John, a smiling red head" width="290" height="322"></div>
   </div>
  </div>
 </header>
@@ -131,7 +123,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.55}
   <div class="stage">
    <div id="qarea"><p class="sub" style="margin:0">Press <b>New question</b> to start.</p></div>
    <aside class="side" aria-label="Big John’s comments and your stats">
-    <h3>Big John says</h3>
+    <h3><img src="head-icon.png" alt="" width="30" height="33" style="vertical-align:-7px;margin-right:6px">Big John says</h3>
     <div class="say" id="say" aria-live="polite">Pick a course and press New question. I don’t bite.</div>
     <div class="stats"><div><b id="s-n">0</b><span>marked</span></div><div><b id="s-a">–</b><span>average</span></div><div><b id="s-s">0</b><span>streak ≥60%</span></div></div>
     <p class="wc" id="vec-st">Loading Big John’s word knowledge…</p>
@@ -236,6 +228,7 @@ footer h2{font-size:26px}
 <script src="hist.js"></script>
 <script src="psy.js"></script>
 <script src="more.js"></script>
+<script src="more2.js"></script>
 <script src="marker.js"></script>
 <script>
 {
@@ -306,7 +299,7 @@ const LINES=[[.85,['Cracking answer. That’s top-band stuff.','Now that’s how
 function react(p,r){const set=LINES.find(l=>p>=l[0])[1];let t=set[Math.floor(Math.random()*set.length)];if(r.flags.includes('misconception'))t='Careful: there’s a factual error in there. I’ve flagged it in red.';else if(r.flags.includes('restated'))t='You’ve just repeated the question back to me. Nice try.';return t}
 function mark(){
  const q=cur,ans=$('#ans').value.trim();if(!ans){$('#ans').focus();say('Write something first. I can’t mark a blank page.');return}
- const r=MARKER.mark(q,ans,{levels:C().levels||undefined,subject:course,target:tgtFor(q)});
+ const r=MARKER.mark(q,ans,{knowledge:MARKER.knowledgeFor(q.topic,course==='it'?{cards:IT.cards,bank:IT.bank}:SUB[course]),levels:C().levels||undefined,subject:course,target:tgtFor(q)});
  $('#mark').disabled=true;$('#mark').textContent='Marked';$('#ans').readOnly=true;
  const p=r.score/q.marks;stats.n++;stats.got+=r.score;stats.out+=q.marks;stats.streak=p>=.6?stats.streak+1:0;LS.set('bj_stats',stats);showStats();
  $('#res').innerHTML=`<div class="res">${MARKER.ui.html(r,q,ring)}<div class="row"><button class="go" id="next">Next question</button><button class="ghost" id="retry">Edit and re-mark</button></div></div>`;

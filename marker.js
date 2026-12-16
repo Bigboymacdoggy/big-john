@@ -447,7 +447,7 @@ rivalry|competition with other powers|scramble for africa|german rivalry|french 
  function test(re,text){re.lastIndex=0;const r=re.test(text);re.lastIndex=0;return r}
 
  /* ---------- word meanings (GloVe vectors, loaded separately) ---------- */
- let VEC=null;let PART_ROUND=0.5,HARD_FRAC=0.5,T_SOFT=0.6,W_SOFT=1,SIM_UP=0.85,SIM_PART=2,SIM_SOFT=2;
+ let VEC=null;let KN_W=0.3,KN_BIG=14,KN_MID=10,EXTRA_ON=1,EXTRA_MIN=2,PART_ROUND=0.5,HARD_FRAC=0.5,T_SOFT=0.6,W_SOFT=1,SIM_UP=0.85,SIM_PART=2,SIM_SOFT=2;
  const OPP=[['increase','decrease'],['rise','fall'],['more','less'],['more','fewer'],['old','new'],['older','newer'],['high','low'],['higher','lower'],['before','after'],['positive','negative'],['true','false'],['accept','reject'],['accepting','rejecting'],['valid','invalid'],['larger','smaller'],['bigger','smaller'],['big','small'],['large','small'],['anterior','posterior'],['left','right'],['proactive','retroactive'],['validation','verification'],['lossy','lossless'],['internal','external'],['normative','informational'],['organised','disorganised'],['wired','wireless'],['upload','download'],['input','output'],['primary','secondary'],['short','long'],['fast','slow'],['cheap','expensive'],['legal','illegal'],['public','private'],['start','end'],['success','failure'],['strength','weakness'],['strengths','weaknesses'],['support','challenge'],['agree','disagree'],['inhibitory','excitatory'],['presynaptic','postsynaptic'],['sensory','motor'],['male','female'],['men','women'],['boys','girls'],['husband','wife'],['king','queen'],['win','lose'],['won','lost'],['gain','loss'],['increase','reduce'],['increases','reduces'],['first','last'],['early','late'],['cause','effect'],['benefit','cost'],['benefits','costs'],['advantage','disadvantage'],['advantages','disadvantages'],['secure','insecure'],['safe','unsafe'],['encrypt','decrypt'],['client','server'],['buy','sell'],['import','export'],['north','south'],['east','west'],['catholic','protestant'],['labour','conservative'],['communist','capitalist'],['liberal','conservative'],['love','hate'],['comedy','tragedy'],['nature','nurture'],['independent','dependent'],['qualitative','quantitative'],['null','alternative'],['type','token'],['stm','ltm'],['day','night'],['hot','cold'],['open','closed'],['above','below'],['top','bottom'],['maximum','minimum'],['majority','minority'],['obey','disobey'],['conform','rebel'],['acoustic','semantic'],['acoustically','semantically']];
  const OPPS=new Set(OPP.flatMap(([a,b])=>[a+'|'+b,b+'|'+a]));
  function useVectors(v){const map=new Map();v.words.forEach((w,i)=>map.set(w,i));VEC={map,dim:v.dim,data:v.data,n:v.words.length};}
@@ -560,6 +560,17 @@ rivalry|competition with other powers|scramble for africa|german rivalry|french 
  function guessSubject(q,opts){if(opts.subject)return opts.subject;const t=String(q.topic||'');if(/^[A-F]\d$/.test(t))return 'it';return 'gen'}
 
  /* ---------- main marking ---------- */
+ /* ---------- topic knowledge (notes, flashcards, mark schemes of the topic) ---------- */
+ const KCACHE=new Map();
+ function knowledge(text){
+  if(!text)return null;const key=(VEC?'v':'n')+text.length+':'+text.slice(0,80);if(KCACHE.has(key))return KCACHE.get(key);
+  const plain=String(text).replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&[a-z]+;/g,' ');
+  const terms=new Set();
+  for(const w of words(plain)){if(STOP.has(w)||w.length<4)continue;const id=vid(w);if(/^\d{4}$/.test(w)||(VEC?(id<0||id>2500):w.length>=7))terms.add(canon(w))}
+  (plain.match(/\b[A-Z][a-z]{2,}\b/g)||[]).forEach(n=>{const w=n.toLowerCase();if(!STOP.has(w))terms.add(canon(w))});
+  const k={terms};KCACHE.set(key,k);if(KCACHE.size>200)KCACHE.delete(KCACHE.keys().next().value);return k;
+ }
+ function topicHits(list,kn,qset){const hit=new Set();for(const t of list){if(t[0]==='§'||qset.has(t))continue;if(kn.terms.has(t))hit.add(t)}return hit}
  function mark(q,answer,opts){
   opts=opts||{};
   const text=String(answer||'').trim(),nw=(text.match(/\S+/g)||[]).length;
@@ -582,7 +593,7 @@ rivalry|competition with other powers|scramble for africa|german rivalry|french 
   const cps=scheme.map(p=>compile(p,qset,A,qcon));
   const TT=terms(q.question);
   const anchorOf=p=>{if(!TT)return -1;const pt=new Set(toks(p).concat(words(p).map(w=>ABBR[w]?toks(ABBR[w]):[]).flat()));const a=TT[0].some(t=>pt.has(t)),b=TT[1].some(t=>pt.has(t));return a&&!b?0:b&&!a?1:-1};
-  const tags=an.map(()=>[]);
+  const tags=an.map(()=>[]);const annot_tags=i=>tags[i].filter(x=>x.h>0||x.contra);
   const res=cps.map((cp,pi)=>{
    let best={h:0,m:0,at:[]};
    const labHere=!cp.alts&&cp.nLab&&an.some(a=>{for(let i=0;i<cp.nLab;i++)if(cp.groups[i].some(t=>a.set.has(t)||a.qc.has(t)))return true;return false});
@@ -606,6 +617,7 @@ rivalry|competition with other powers|scramble for africa|german rivalry|french 
   /* one sentence can't earn the same idea twice: if two points share a sentence and overlap heavily, keep both only if the sentence is long */
   const credited=res.filter(r=>r.h>=1).map(r=>r.p),partial=res.filter(r=>r.h>0&&r.h<1).map(r=>r.p),missed=res.filter(r=>r.h<1).map(r=>r.p),contras=res.filter(r=>r.contra).map(r=>r.p);
   const rel=content.filter(t=>qset.has(t)).length;
+  const KN=knowledge(opts.knowledge);const tHits=KN?topicHits(allList,KN,qset):new Set();const tUse=tHits.size;
   const offTopic=credited.length===0&&partial.length===0&&rel===0&&!an.some(a=>a.list.some(t=>t[0]==='§'&&cps.some(c=>(c.alts||[c]).some(x=>x.groups&&x.groups.some(g=>g.includes(t))))));
   /* writing features */
   const reasonN=count(REASON,text)+Math.round(count(ANAL,text)*.7),evalN=count(EVAL,text),judge=JUDGE.test(text),examples=test(EXAMPLE,text);
@@ -624,6 +636,8 @@ rivalry|competition with other powers|scramble for africa|german rivalry|french 
   let score,level='',strands=null,caps=[];
   if(marks<8){
    let pts=credited.length+partial.length*.5;
+   let extraValid=0;
+   if(KN&&EXTRA_ON&&marks>=3&&pts<marks&&credited.length>=1&&!stuffed){an.forEach((a,i)=>{if(extraValid>=1||a.dup)return;if(annot_tags(i).length)return;if(a.ws.length<8)return;const th=topicHits(a.list,KN,qset);if(th.size>=EXTRA_MIN&&(test(REASON,a.text)||test(EXAMPLE,a.text)))extraValid+=.5});pts+=extraValid}
    if((cmd==='explain'||cmd==='describe'||cmd==='extended')&&marks>=4&&credited.length>=marks/2){const dev=annot.filter(a=>a.cls==='hit'&&(a.extra.includes('reason')||a.extra.includes('example')||a.text.split(/\s+/).length>=16)).length;pts=Math.min(Math.max(pts,credited.length+dev*.5),marks)}
    if(cmd==='explain'&&reasonN===0&&marks>=2&&nw<marks*9&&credited.length<marks&&!/what is meant by|define|definition/i.test(q.question||'')){if(pts>Math.ceil(marks/2))caps.push('explain');pts=Math.min(pts,Math.ceil(marks/2))}
    if(/\bcompare\b/i.test(q.question||'')&&marks>=3&&!COMPARE.test(text)){if(pts>marks-1)caps.push('compare');pts=Math.min(pts,marks-1)}
@@ -640,7 +654,9 @@ rivalry|competition with other powers|scramble for africa|german rivalry|french 
    const descrQ=cmd!=='extended'&&!/\bcompar/i.test(q.question||'');
    const nS=Math.max(1,an.length),dens=(x,per)=>S(x/Math.max(2,nS*per));
    const props=(text.match(/(?:^|[^.!?]\s)([A-Z][a-z]{2,})/g)||[]).length;
-   const kn=descrQ?S(.85*S(cov*1.15)+.15*S(spec/3)):S(.7*S(cov*1.3)+.3*S(spec/(big?5:3)+(eng?quotes/(big?6:4):0)));
+   const kexp=big?KN_BIG:KN_MID;
+   let kn=descrQ?S(.85*S(cov*1.15)+.15*S(spec/3)):S(.7*S(cov*1.3)+.3*S(spec/(big?5:3)+(eng?quotes/(big?6:4):0)));
+   if(KN)kn=Math.max(kn,S((1-KN_W)*kn+KN_W*S(tUse/kexp)));
    const anl=S(.65*Math.max(S(reasonN/(big?8:5)),dens(reasonSents,.6))+.35*(eng?Math.max(S(tech/(big?6:4)),dens(tech+quotes,.3)):Math.max(S((spec+reasonSents)/(big?8:5)),dens(spec+reasonSents,.5))));
    const ev=S(.55*Math.max(S(evalN/(big?7:4)),dens(evalN,.35))+.45*(twoSided||psy&&evalN>=2?1:0));
    const js=S(.5*(endJudge?1:judge?.6:0)+.25*S(paras/(big?4:3))+.25*S(nw/tgt));
@@ -735,9 +751,10 @@ rivalry|competition with other powers|scramble for africa|german rivalry|french 
   const stems=[`Explain what is meant by "${term}".`,`Outline what is meant by "${term}".`,`What is meant by "${term}"? Give a clear definition.`];
   return{topic,marks,question:stems[Math.floor(Math.random()*stems.length)],scheme:parts,command:'Explain',generated:true};
  }
- function tune(o){if(o.T_SOFT)T_SOFT=o.T_SOFT;if(o.W_SOFT)W_SOFT=o.W_SOFT;if(o.SIM_UP)SIM_UP=o.SIM_UP;if(o.SIM_PART)SIM_PART=o.SIM_PART;if(o.SIM_SOFT)SIM_SOFT=o.SIM_SOFT;if(o.HARD_FRAC!==undefined)HARD_FRAC=o.HARD_FRAC;if(o.PART_ROUND!==undefined)PART_ROUND=o.PART_ROUND}
+ function tune(o){if(o.T_SOFT)T_SOFT=o.T_SOFT;if(o.W_SOFT)W_SOFT=o.W_SOFT;if(o.SIM_UP)SIM_UP=o.SIM_UP;if(o.SIM_PART)SIM_PART=o.SIM_PART;if(o.SIM_SOFT)SIM_SOFT=o.SIM_SOFT;if(o.HARD_FRAC!==undefined)HARD_FRAC=o.HARD_FRAC;if(o.PART_ROUND!==undefined)PART_ROUND=o.PART_ROUND;for(const k of ['KN_W','KN_BIG','KN_MID','EXTRA_ON','EXTRA_MIN'])if(o[k]!==undefined)eval(k+'=o[k]')}
  async function loadVectors(url){try{if(typeof DecompressionStream==='undefined')return false;const t=await (await fetch(url)).text();const a=t.indexOf('\n'),b=t.indexOf('\n',a+1);const h=JSON.parse(t.slice(0,a));const bin=Uint8Array.from(atob(t.slice(b+1)),c=>c.charCodeAt(0));const ds=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));const buf=await new Response(ds).arrayBuffer();useVectors({dim:h.dim,words:t.slice(a+1,b).split(' '),data:new Int8Array(buf)});return true}catch(e){return false}}
- return{mark,fromCard,hint,plan,cmdOf,useVectors,loadVectors,tune,hasVectors:()=>!!VEC,version:3};
+ function knowledgeFor(topic,{notes,cards,bank}={}){let t='';if(notes&&notes[topic])t+=notes[topic]+' ';(cards||[]).forEach(c=>{if(c[0]===topic)t+=c[1]+'. '+c[2]+' '});(bank||[]).forEach(b=>{if(b[0]===topic)t+=b[3].join('. ')+' '});return t}
+ return{mark,knowledgeFor,fromCard,hint,plan,cmdOf,useVectors,loadVectors,tune,hasVectors:()=>!!VEC,version:3};
 })();
 
 /* Results display shared by both sites */
@@ -793,8 +810,7 @@ MARKER.ui=(()=>{
 })();
 /* load the word-meaning file in the background; marking works without it until it arrives */
 if(typeof window!=='undefined'&&typeof document!=='undefined'&&window.fetch){
- const VURL=(()=>{try{const c=document.currentScript;return c&&c.src?new URL('vec.txt',c.src).href:'vec.txt'}catch(e){return 'vec.txt'}})();
- const go=()=>MARKER.loadVectors(VURL).then(ok=>{const m=document.getElementById('mode');if(ok&&m&&!/meaning/.test(m.textContent))m.textContent+=' Word-meaning engine: on.';document.documentElement.dataset.vectors=ok?'on':'off'});
+ const go=()=>MARKER.loadVectors('vec.txt').then(ok=>{const m=document.getElementById('mode');if(ok&&m&&!/meaning/.test(m.textContent))m.textContent+=' Word-meaning engine: on.';document.documentElement.dataset.vectors=ok?'on':'off'});
  if(document.readyState==='complete')setTimeout(go,800);else window.addEventListener('load',()=>setTimeout(go,800));
 }
 if(typeof module!=='undefined')module.exports=MARKER;

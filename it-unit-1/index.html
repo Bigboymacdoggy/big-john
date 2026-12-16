@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://bigboymacdoggy.github.io/big-john/it-unit-1/">
 <meta property="og:url" content="https://bigboymacdoggy.github.io/big-john/it-unit-1/">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../head-icon.png" type="image/png">
 <meta name="claude:search" content="A revision page and AI examiner called Big John for the Pearson BTEC Level 3 AAQ Information Technology Unit 1 exam, Information Technology Systems. The person picks a topic, gets an exam-style question, types an answer and receives a mark with feedback, while their scores build up per topic. Below sit in-depth revision notes for every topic from A1 to F2. Also known as a quiz, flashcard tester, mock exam or study guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -112,7 +112,7 @@ details summary{cursor:pointer;padding:6px 0}
 
   <div class="exam">
    <section class="panel" aria-label="AI examiner">
-    <h2 style="font-size:22px;margin-bottom:12px">Big John <span class="hint" style="font:600 13px Inter,sans-serif">· your AI examiner</span></h2>
+    <h2 style="font-size:22px;margin-bottom:12px"><img src="../head-icon.png" alt="" width="40" height="44" style="vertical-align:-11px;margin-right:8px;object-fit:contain">Big John <span class="hint" style="font:600 13px Inter,sans-serif">· your AI examiner</span></h2>
     <div class="tabs" role="tablist"><button role="tab" id="tab-q" data-p="q" aria-selected="true">Practice question</button><button role="tab" id="tab-mock" data-p="mock" aria-selected="false">Mock paper</button><button role="tab" id="tab-cards" data-p="cards" aria-selected="false">Flashcards</button><button role="tab" id="tab-miss" data-p="miss" aria-selected="false">Mistakes (0)</button></div>
     <div id="pane-q">
     <div class="ctl">
@@ -1046,7 +1046,7 @@ function newQLocal(){
 }
 function markLocal(){
  const q=cur,ans=$('#ans').value.trim();if(!ans){$('#ans').focus();return}
- const r=MARKER.mark(q,ans,{target:tgtFor(q),subject:'it'});
+ const r=MARKER.mark(q,ans,{knowledge:MARKER.knowledgeFor(q.topic,{cards:CARDS,bank:BANK}),target:tgtFor(q),subject:'it'});
  $('#mark').disabled=true;$('#mark').textContent='Marked';$('#ans').readOnly=true;
  const sc=r.score;record(q.topic,sc,q.marks);sc/q.marks<0.6?addMiss(q,sc):clearMiss(q);
  const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
@@ -1057,7 +1057,7 @@ function finishLocal(){
  if(busy||!mock)return;clearInterval(mt);
  const tas=[...document.querySelectorAll('#mbox textarea')],ans=tas.map(t=>t.value.trim());tas.forEach(t=>t.readOnly=true);$('#mfin').disabled=true;$('#mfin').textContent='Marked';
  const el=$('#mtime');if(el)el.textContent='Paper finished.';
- const res=mock.qs.map((q,i)=>{const r=MARKER.mark(q,ans[i],{target:tgtFor(q),subject:'it'});return{n:i+1,score:r.score,feedback:(r.level?r.level+'. ':'')+r.feedback+(r.nextStep?' Next step: '+r.nextStep:''),missed:r.missed}});
+ const res=mock.qs.map((q,i)=>{const r=MARKER.mark(q,ans[i],{knowledge:MARKER.knowledgeFor(q.topic,{cards:CARDS,bank:BANK}),target:tgtFor(q),subject:'it'});return{n:i+1,score:r.score,feedback:(r.level?r.level+'. ':'')+r.feedback+(r.nextStep?' Next step: '+r.nextStep:''),missed:r.missed}});
  const tot=res.reduce((a,r)=>a+r.score,0),pct=Math.round(tot/mock.total*100),blank=ans.filter(a=>!a).length;
  showMockRes(res,`You scored ${pct}% on this paper.${blank?` ${blank} question${blank>1?'s were':' was'} left blank, so attempt every question next time.`:''} Questions under 60% have gone into your mistakes log for retrying.`);
 }
@@ -1457,5 +1457,27 @@ new MutationObserver(decorate).observe($('.exam'),{childList:true,subtree:true})
 }
 </script>
 <p style="text-align:center;padding:18px 12px 28px;margin:0;font:600 15px Inter,system-ui,sans-serif"><a href="../" style="color:inherit">← Big John home</a> · <a href="../a-level/" style="color:inherit">A-level revision</a> · <a href="../it-unit-1/" style="color:inherit">BTEC IT Unit 1</a></p>
+<style id="mnav-css">
+.mnav{display:none}
+@media (max-width:700px){
+ body{padding-bottom:76px}
+ #a11y-btn{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;padding:0!important;border:0!important}
+ textarea,select,input{font-size:16px!important}
+ .mnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(18,10,14,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+ .mnav button{min-height:56px;background:none;border:0;color:#fff;font:700 12px/1.2 Inter,system-ui,sans-serif;display:grid;justify-items:center;align-content:center;gap:3px;border-radius:12px;cursor:pointer}
+ .mnav button:focus-visible{outline:3px solid #ffe14a}
+ .mnav img{width:26px;height:26px;object-fit:contain}
+ .mnav b{font-size:20px;line-height:1}
+}
+body:has(#picker:not([hidden])) .mnav{display:none}
+</style>
+<nav class="mnav" aria-label="Quick menu">
+ <button data-t="q" aria-label="Big John: practice question"><img src="../head-icon.png" alt="">Big John</button>
+ <button data-t="mock"><b aria-hidden="true">⏱</b>Mock</button>
+ <button data-t="cards"><b aria-hidden="true">🃏</b>Cards</button>
+ <button data-go="notes"><b aria-hidden="true">📖</b>Notes</button>
+ <button data-go="a11y"><b aria-hidden="true">⚙</b>Settings</button>
+</nav>
+<script>{const sec=document.querySelector('section[aria-label="AI examiner"]');document.querySelectorAll('.mnav button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t){const t=document.getElementById('tab-'+b.dataset.t);if(t)t.click();if(sec)sec.scrollIntoView({behavior:'smooth',block:'start'})}else if(b.dataset.go==='notes'){const n=document.getElementById('notes-start')||document.querySelector('nav.toc');if(n)n.scrollIntoView({behavior:'smooth',block:'start'})}else{const a=document.getElementById('a11y-btn');if(a)a.click()}}))}</script>
 </body>
 </html>

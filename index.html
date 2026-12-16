@@ -129,7 +129,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
     <button class="go" type="submit">Send</button>
    </form>
   </div>
-  <p class="cnote" id="c-note">Built-in brain: answers from the site’s notes, flashcards and 700 mark schemes, and never makes facts up. <b>⚡ Turbo</b> adds a real AI language model that runs on your own device for free-form chat (needs Chrome or Edge with WebGPU; best on a laptop).</p>
+  <p class="cnote" id="c-note">Big John’s brain is built into this page: nothing to install, works on any phone, and he only tells you facts from his revision knowledge. Optional <b>⚡ Turbo</b> downloads an extra AI model to your device for free-form chat, and only if you choose it.</p>
  </div>
 </section>
 
@@ -391,7 +391,11 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 }
 </script>
 <script src="itnotes.js?v=2"></script>
-<script src="chat.js?v=4"></script>
+<script src="kb_psy.js?v=1"></script>
+<script src="kb_hist.js?v=1"></script>
+<script src="kb_eng.js?v=1"></script>
+<script src="kb_it.js?v=1"></script>
+<script src="chat.js?v=5"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

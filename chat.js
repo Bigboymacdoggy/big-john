@@ -290,14 +290,32 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   if(!navigator.gpu)return{ok:false,why:'This browser doesn’t support WebGPU, which Turbo needs. Try Chrome or Edge on a laptop or desktop. The built-in brain still works here.'};
   try{const a=await navigator.gpu.requestAdapter();if(!a)return{ok:false,why:'Your browser can’t use this device’s graphics chip, which Turbo needs. The built-in brain still works.'};
    const f16=a.features.has('shader-f16');const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4);
-   const big=!mobile;return{ok:true,model:`Qwen2.5-${big?'1.5B':'0.5B'}-Instruct-${f16?'q4f16':'q4f32'}_1-MLC`,size:big?'about 1 GB':'about 400 MB',mobile}}
+   const big=!mobile;return{ok:true,model:`Qwen2.5-${big?'1.5B':'0.5B'}-Instruct-${f16?'q4f16':'q4f32'}_1-MLC`,size:big?'about 1 GB':'about 400 MB',ram:big?'about 2 GB':'about 1 GB',mobile}}
   catch(e){return{ok:false,why:'Turbo couldn’t start on this device. The built-in brain still works.'}}
  }
+ /* RAM-only storage: the model is downloaded into memory, never written to disk */
+ function memCaches(){const stores=new Map();const key=r=>typeof r==='string'?new URL(r,location.href).href:r.url;
+  const mk=()=>{const m=new Map();return{
+   match:async r=>{const v=m.get(key(r));return v?new Response(v.body,{status:200,headers:v.headers}):undefined},
+   add:async r=>{const req=typeof r==='string'?new Request(r):r;const res=await fetch(req);if(!res.ok)throw new Error('Download failed ('+res.status+')');m.set(req.url,{body:await res.arrayBuffer(),headers:[...res.headers]})},
+   put:async(r,res)=>{m.set(key(r),{body:await res.arrayBuffer(),headers:[...res.headers]})},
+   keys:async()=>[...m.keys()].map(u=>new Request(u)),
+   delete:async r=>m.delete(key(r)),matchAll:async()=>[]}};
+  return{open:async n=>{if(!stores.has(n))stores.set(n,mk());return stores.get(n)},has:async n=>stores.has(n),delete:async n=>stores.delete(n),keys:async()=>[...stores.keys()],
+   match:async r=>{for(const c of stores.values()){const x=await c.match(r);if(x)return x}},_clear:()=>stores.clear()}}
+ async function wipeDiskCopies(){try{const real=window.caches;if(!real)return;for(const n of await real.keys())if(/webllm|tvmjs/i.test(n))await real.delete(n)}catch(e){}
+  try{if(indexedDB.databases)for(const d of await indexedDB.databases())if(/webllm|tvmjs/i.test(d.name||''))indexedDB.deleteDatabase(d.name)}catch(e){}}
  async function turboLoad(model,onProg){
+  await wipeDiskCopies();
   const W=await import(BASE_WL||new URL('webllm/web-llm.js',SELF||location.href).href);
-  const eng=await W.CreateMLCEngine(model,{initProgressCallback:p=>onProg&&onProg(p)});
-  st.turbo={ready:true,eng,model};return true;
+  const mem=memCaches();const had=Object.getOwnPropertyDescriptor(window,'caches');
+  Object.defineProperty(window,'caches',{value:mem,configurable:true,writable:true});
+  try{const cfg={...W.prebuiltAppConfig,cacheBackend:'cache'};
+   const eng=await W.CreateMLCEngine(model,{appConfig:cfg,initProgressCallback:p=>onProg&&onProg(p)});
+   st.turbo={ready:true,eng,model};return true}
+  finally{mem._clear();if(had)Object.defineProperty(window,'caches',had);else delete window.caches}
  }
+ async function turboUnload(){if(st.turbo&&st.turbo.eng){try{await st.turbo.eng.unload()}catch(e){}}st.turbo=null}
  let BASE_WL=null;
  function setBase(u){BASE_WL=u}
  function turboPrompt(text){
@@ -317,6 +335,6 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
  }
  const isChat=t=>{const l=t.toLowerCase();return !(st.await||/\b(quiz|test) me\b|quick[- ]?fire|flashcard|multiple choice|^(hint|skip|next|another|stop|same topic|try again|show (a )?model answer|give me that question|quiz me on this|next quick)/.test(l))};
  function noteBot(t){st.hist.push(['bot',t.replace(/<[^>]+>/g,'')])}
- return{reply,state:st,search,build,turboCheck,turboLoad,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
+ return{reply,state:st,search,build,turboCheck,turboLoad,turboUnload,wipeDiskCopies,memCaches,turboReply,isChat,noteBot,setBase,SUBJ,setBoard:(s,b)=>{st.board[s]=b},setSubj:s=>{st.subj=s}};
 })();
 if(typeof module!=='undefined')module.exports=BJCHAT;

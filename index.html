@@ -129,7 +129,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
     <button class="go" type="submit">Send</button>
    </form>
   </div>
-  <p class="cnote" id="c-note">Big John’s brain is built into this page: nothing to install, works on any phone, and he only tells you facts from his revision knowledge. Optional <b>⚡ Turbo</b> downloads an extra AI model to your device for free-form chat, and only if you choose it.</p>
+  <p class="cnote" id="c-note">Big John’s brain is built into this page: nothing to install, works on any phone, and he only tells you facts from his revision knowledge. Optional <b>⚡ Turbo</b> loads an extra AI model into your device’s memory for free-form chat, only if you choose it, and never saves it to your disk.</p>
  </div>
 </section>
 
@@ -395,7 +395,7 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 <script src="kb_hist.js?v=1"></script>
 <script src="kb_eng.js?v=1"></script>
 <script src="kb_it.js?v=1"></script>
-<script src="chat.js?v=5"></script>
+<script src="chat.js?v=6"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -450,20 +450,20 @@ if(saved.length){saved.forEach(([w,h,q])=>add(w,h,{save:false,qc:!!q}));add('bot
 $('#c-clear').onclick=()=>{saved=[];save();log.innerHTML='';B.state.await=null;B.state.hist.length=0;greet()};
 /* Turbo */
 const st=$('#c-status'),tb=$('#c-turbo');
-async function turboAsk(){if(B.state.turbo&&B.state.turbo.ready){B.state.turbo.off=!B.state.turbo.off;const on=!B.state.turbo.off;B.state.turbo.ready=on;tb.setAttribute('aria-pressed',on);st.textContent=on?'⚡ Turbo AI · on':'Built-in brain · ready';st.classList.toggle('on',on);LS.set('bj_turbo',on?1:0);if(on)B.state.turbo.ready=true;return}
- if(B.state.turbo&&B.state.turbo.eng){B.state.turbo.ready=true;B.state.turbo.off=false;tb.setAttribute('aria-pressed','true');st.textContent='⚡ Turbo AI · on';LS.set('bj_turbo',1);return}
+async function turboAsk(){
+ if(B.state.turbo&&B.state.turbo.ready){await B.turboUnload();tb.setAttribute('aria-pressed','false');st.textContent='Built-in brain · ready';st.classList.remove('on');add('bot',md('Turbo is off and its memory has been freed. Nothing was saved to your device.'));return}
  const c=await B.turboCheck();if(!c.ok){add('bot',md('**Turbo can’t run here.** '+c.why));return}
- add('bot',md(`**⚡ Turbo** runs a real AI language model (Qwen 2.5) on your own device, so you can chat about anything in your own words. It’s a one-off download of ${c.size}, saved in your browser for next time. Use Wi-Fi.${c.mobile?' Phones can be slow with this.':''}\n\nBig John still uses his built-in brain for quizzes and marking, and Turbo checks your notes before it answers. Small AI models can still get facts wrong, so check anything important.`));setChips(['Turn on Turbo','Not now']);window.__bjModel=c.model}
+ add('bot',md(`**⚡ Turbo** runs a real AI language model (Qwen 2.5) in your device’s memory, so you can chat about anything in your own words.\n\n- **Nothing is saved to your device.** The model downloads straight into memory (${c.size}) and disappears when you close the tab or turn Turbo off.\n- Because it isn’t saved, it downloads again each time you switch it on, so use Wi-Fi.\n- It needs ${c.ram} of free memory. Close other tabs if it struggles.${c.mobile?'\n- Phones are usually too slow for this.':''}\n\nBig John still does quizzes and marking himself, and Turbo checks his knowledge before it answers. Small AI models can still get facts wrong.`));setChips(['Turn on Turbo','Not now']);window.__bjModel=c.model}
 async function turboGo(){const model=window.__bjModel||(await B.turboCheck()).model;if(!model)return;tb.disabled=true;
- const d=add('bot',md('Downloading Turbo… keep this tab open.')+'<div class="cprog"><i></i></div><small class="tp">Starting…</small>',{save:false});const bar=d.querySelector('.cprog i'),tp=d.querySelector('.tp');
+ const d=add('bot',md('Loading Turbo into memory… keep this tab open.')+'<div class="cprog"><i></i></div><small class="tp">Starting…</small>',{save:false});const bar=d.querySelector('.cprog i'),tp=d.querySelector('.tp');
  st.textContent='⚡ Turbo · loading…';
  try{await B.turboLoad(model,p=>{bar.style.width=Math.round((p.progress||0)*100)+'%';tp.textContent=String(p.text||'').replace(/\[[^\]]*\]\s*/,'').slice(0,140);st.textContent='⚡ Turbo · '+Math.round((p.progress||0)*100)+'%'});
-  B.state.turbo.off=false;tb.setAttribute('aria-pressed','true');st.textContent='⚡ Turbo AI · on';st.classList.add('on');LS.set('bj_turbo',1);
+  tb.setAttribute('aria-pressed','true');st.textContent='⚡ Turbo AI · on (in memory)';st.classList.add('on');
   d.querySelector('.b').innerHTML=md('**⚡ Turbo is on.** Chat to me like you would to any AI. I’ll still quiz and mark you with my built-in brain.');setChips(['Explain the causes of the Russian Revolution','Help me understand Othello','Why is HTTPS secure?'])}
  catch(e){console.error(e);st.textContent='Built-in brain · ready';d.querySelector('.b').innerHTML=md('Turbo couldn’t load on this device ('+E(String(e&&e.message||e).slice(0,120))+'). The built-in brain still works.')}
  tb.disabled=false}
 tb.onclick=turboAsk;
-if(LS.get('bj_turbo',0)){B.turboCheck().then(c=>{if(c.ok){window.__bjModel=c.model;turboGo()}})}
+try{localStorage.removeItem('bj_turbo')}catch(e){}B.wipeDiskCopies();
 }
 </script>
 

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bigboymacdoggy.github.io/big-john/sitemap.xml

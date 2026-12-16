@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big John | Free AI examiner for BTEC IT and A-level revision</title>
+<meta name="description" content="Big John is a free AI examiner that sets exam questions and marks your answers instantly: BTEC IT Unit 1 and A-level English Literature, History and Psychology, or paste in your own question and mark scheme.">
+<meta property="og:title" content="Big John | Free AI examiner for BTEC IT and A-level revision">
+<meta property="og:description" content="Big John is a free AI examiner that sets exam questions and marks your answers instantly: BTEC IT Unit 1 and A-level English Literature, History and Psychology, or paste in your own question and mark scheme.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bigboymacdoggy.github.io/big-john/">
+<meta property="og:url" content="https://bigboymacdoggy.github.io/big-john/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="claude:search" content="Big John is a built-in AI examiner website that sets and marks exam-style questions instantly in the browser. Students pick BTEC IT Unit 1 or A-level English Literature, History or Psychology with their exam board, answer questions, get hints and see their answer marked sentence by sentence. They can also paste in their own question and mark scheme to have any answer marked. Bold red marking-pen look with a marked exam script.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#c8102e,#ff5468);--redd:light-dark(#9e0b23,#ff7a8a);--hi:#ffe14a;--bg:light-dark(#fffdf7,#151012);--ink:light-dark(#1d1416,#f6eeee);--mut:light-dark(#6b5a5d,#c3b2b5);--line:light-dark(#ecdfd8,#3a2c2f);--card:light-dark(#fff3ec,#221a1c);--panel:light-dark(#ffffff,#1c1517);--acc:light-dark(#c8102e,#ff7a8a);--rule:light-dark(#dbe7f5,#26313d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Inter,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+button,select,input,textarea{font:inherit;font-size:16px}
+button{min-height:44px;cursor:pointer;border-radius:12px;padding:0 18px;font-weight:700}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--red);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:26px;background:repeating-linear-gradient(90deg,transparent 0 28px,rgba(255,255,255,.12) 28px 30px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:24px;align-items:center;padding-top:40px;padding-bottom:56px}
+.hero h1{font-size:clamp(56px,9vw,112px);letter-spacing:-.01em}
+.hero h1 span{display:inline-block;background:var(--hi);color:#1d1416;padding:0 .12em;transform:rotate(-2deg)}
+.hero p.lead{font-size:clamp(18px,2.2vw,21px);max-width:34em;margin:18px 0 22px;color:#fff}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.cta a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:14px;font-weight:800;text-decoration:none}
+.cta .p{background:#fff;color:#9e0b23}.cta .s{border:2px solid #fff;color:#fff}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-weight:700;font-size:15px}
+.facts b{font:400 26px "Archivo Black",Inter,sans-serif;display:block}
+.bjfig{position:relative}
+.bjfig svg{width:100%;height:auto;max-height:440px;display:block;margin-left:auto}
+.bubble{position:absolute;left:0;top:4%;background:#fff;color:#1d1416;border-radius:18px;padding:12px 16px;font-weight:800;max-width:15em;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.bubble::after{content:"";position:absolute;right:-12px;top:22px;border:12px solid transparent;border-left-color:#fff;border-right:0}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.bjfig{max-width:380px;margin:0 auto}.bubble{position:static;margin-bottom:8px}.bubble::after{display:none}}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <h1>Big <span>John</span></h1>
+   <p class="lead">The AI examiner who marks your answers the moment you finish. Exam questions for BTEC IT and A-level English Literature, History and Psychology, or paste in your own question and mark scheme.</p>
+   <div class="cta"><a class="p" href="#practise">Practise with Big John</a><a class="s" href="#own">Mark my own question</a></div>
+   <div class="facts"><span><b id="f-q">440</b>exam questions</span><span><b>41,085</b>words understood</span><span><b>0</b>accounts needed</span></div>
+  </div>
+  <div class="bjfig">
+   <div class="bubble" id="hero-say">Go on then. Show me what you know.</div>
+   <svg viewBox="0 0 400 420" role="img" aria-label="An exam answer marked in red: ticks down the margin and 10 out of 10 circled at the top">
+    <g transform="rotate(-5 200 220)">
+     <rect x="58" y="40" width="290" height="360" rx="14" fill="#fff"/>
+     <rect x="58" y="40" width="290" height="360" rx="14" fill="url(#rl)"/>
+     <line x1="104" y1="40" x2="104" y2="400" stroke="#f2a7b3" stroke-width="3"/>
+     <g fill="#d9cfd1"><rect x="120" y="120" width="190" height="10" rx="5"/><rect x="120" y="152" width="160" height="10" rx="5"/><rect x="120" y="184" width="200" height="10" rx="5"/><rect x="120" y="216" width="140" height="10" rx="5"/><rect x="120" y="248" width="185" height="10" rx="5"/><rect x="120" y="280" width="170" height="10" rx="5"/><rect x="120" y="312" width="120" height="10" rx="5"/><rect x="120" y="344" width="175" height="10" rx="5"/></g>
+     <g stroke="#c8102e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M70 126l8 8 14-16"/><path d="M70 190l8 8 14-16"/><path d="M70 254l8 8 14-16"/><path d="M70 318l8 8 14-16"/><path d="M70 350l8 8 14-16"/></g>
+     <path d="M122 292 q40 -14 80 0 t80 0" stroke="#c8102e" stroke-width="4" fill="none" stroke-linecap="round"/>
+     <ellipse cx="282" cy="78" rx="52" ry="30" fill="none" stroke="#c8102e" stroke-width="6"/>
+     <text x="282" y="90" text-anchor="middle" font-family="Archivo Black,Inter,sans-serif" font-size="32" fill="#c8102e">10/10</text>
+    </g>
+    <defs><pattern id="rl" width="10" height="32" patternUnits="userSpaceOnUse"><line x1="0" y1="31" x2="10" y2="31" stroke="#dbe7f5" stroke-width="2"/></pattern></defs>
+   </svg>
+  </div>
+ </div>
+</header>
+
+<style>
+.sec{padding:56px 0}
+.sec h2{font-size:clamp(32px,4.4vw,48px)}
+.sec .sub{color:var(--mut);max-width:46em;margin:10px 0 24px}
+.ctl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.ctl label{font-weight:700;font-size:14px;display:grid;gap:6px}
+select,input,textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);color:var(--ink);min-height:48px}
+textarea{min-height:170px;resize:vertical;line-height:1.55}
+.go{background:var(--red);color:#fff;border:0}
+.go:disabled{opacity:.55;cursor:default}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;margin-top:26px;align-items:start}
+.qcard{background:var(--card);border-left:6px solid var(--red);border-radius:0 18px 18px 0;padding:18px 20px;margin-bottom:16px}
+.qcard .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;margin-bottom:8px}
+.qcard .meta span{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.qcard .meta .mk{background:var(--hi);color:#1d1416;border:0}
+.qcard .txt{font-size:clamp(19px,2.2vw,22px);font-weight:700;line-height:1.35}
+.wc{font-size:13px;color:var(--mut);margin-top:6px}
+.side{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px;position:sticky;top:16px}
+.side h3{font-size:20px;margin-bottom:10px}
+.say{background:var(--card);border-radius:14px;padding:12px 14px;font-weight:700;min-height:64px}
+.say::before{content:"Big John: ";color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.stats b{display:block;font:400 26px "Archivo Black",Inter,sans-serif;color:var(--acc)}
+.stats span{font-size:12px;color:var(--mut);font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}
+.pick button{background:var(--panel);border:2px solid var(--line);color:var(--ink);text-align:left;padding:12px 14px;min-height:64px;display:grid}
+.pick button span{font-weight:500;font-size:13px;color:var(--mut)}
+.pick button:hover{border-color:var(--red)}
+.res{margin-top:18px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px}
+.rtop{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.rtop p{flex:1 1 220px;margin:0}
+.res ul{padding-left:0;list-style:none;margin:6px 0}
+.res ul li{position:relative;padding-left:28px;margin:6px 0}
+.res ul li::before{position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.res ul.ok li::before{content:"\2713";background:#0f8a5b}.res ul.no li::before{content:"\2715";background:#c62828}
+.res details{margin-top:12px}.res summary{cursor:pointer}
+.sring{display:block}
+@media(max-width:900px){.ctl{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{grid-template-columns:1fr}.side{position:static}}
+@media(max-width:480px){.ctl{grid-template-columns:1fr}}
+</style>
+<main>
+<section class="sec" id="practise" aria-labelledby="pr-h">
+ <div class="wrap">
+  <h2 id="pr-h">Practise with Big John</h2>
+  <p class="sub">Pick your course and exam board. Big John sets a question, gives up to three hints, then marks your answer sentence by sentence against the mark scheme.</p>
+  <div class="ctl">
+   <label>Course<select id="course"><option value="it">BTEC IT Unit 1 (Pearson)</option><option value="eng">A-level English Literature</option><option value="hist">A-level History</option><option value="psy">A-level Psychology</option></select></label>
+   <label>Exam board<select id="board"></select></label>
+   <label>Topic<select id="topic"></select></label>
+   <label>Question length<select id="len"><option value="any">Any length</option><option value="short">Short (1–7 marks)</option><option value="long">Long (8+ marks)</option></select></label>
+  </div>
+  <div class="row"><button class="go" id="newq">New question</button></div>
+  <div class="stage">
+   <div id="qarea"><p class="sub" style="margin:0">Press <b>New question</b> to start.</p></div>
+   <aside class="side" aria-label="Big John’s comments and your stats">
+    <h3>Big John says</h3>
+    <div class="say" id="say" aria-live="polite">Pick a course and press New question. I don’t bite.</div>
+    <div class="stats"><div><b id="s-n">0</b><span>marked</span></div><div><b id="s-a">–</b><span>average</span></div><div><b id="s-s">0</b><span>streak ≥60%</span></div></div>
+    <p class="wc" id="vec-st">Loading Big John’s word knowledge…</p>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<style>
+.own{background:var(--card);background-image:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px)}
+.owngrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.owngrid label{font-weight:700;font-size:14px;display:grid;gap:6px}
+.owngrid .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.owngrid{grid-template-columns:1fr}}
+</style>
+<section class="sec own" id="own" aria-labelledby="own-h">
+ <div class="wrap">
+  <h2 id="own-h">Mark my own question</h2>
+  <p class="sub">Got a question from class or a past paper? Paste it in with its mark scheme, one point per line, and Big John marks your answer the same way.</p>
+  <div class="owngrid">
+   <div style="display:grid;gap:12px">
+    <label>Question<textarea id="o-q" style="min-height:90px">Explain two advantages of cloud storage for a small business.</textarea></label>
+    <div class="two"><label>Marks<input id="o-m" type="number" min="1" max="40" value="4"></label><label>Subject<select id="o-s"><option value="gen">Any subject</option><option value="it">IT</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select></label></div>
+    <label>Mark scheme (one point per line)<textarea id="o-sc">Access files from anywhere with internet
+So staff can work remotely
+No need to buy or maintain servers
+Lower upfront costs / scalable storage</textarea></label>
+   </div>
+   <div style="display:grid;gap:12px;align-content:start">
+    <label>Your answer<textarea id="o-a" style="min-height:260px" placeholder="Write your answer here"></textarea></label>
+    <div class="row" style="margin:0"><button class="go" id="o-go">Mark my answer</button><button class="ghost" id="o-hint">Hint</button></div>
+   </div>
+  </div>
+  <div id="o-hintbox" aria-live="polite"></div>
+  <div id="o-res"></div>
+ </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:22px 0 34px;counter-reset:s}
+.steps div{border-top:6px solid var(--red);padding-top:12px}
+.steps b{display:block;font:400 19px "Archivo Black",Inter,sans-serif;margin-bottom:6px}
+.steps b::before{counter-increment:s;content:counter(s)" ";color:var(--acc)}
+.acc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start}
+.bars{display:grid;gap:14px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-weight:700}
+.bar i{height:22px;border-radius:6px;background:var(--line);overflow:hidden;display:block}
+.bar i s{display:block;height:100%;background:var(--mut)}
+.bar.bj i s{background:var(--red)}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.nums div{background:var(--card);border-radius:14px;padding:14px}
+.nums b{display:block;font:400 30px "Archivo Black",Inter,sans-serif;color:var(--acc)}
+.note{font-size:14px;color:var(--mut);margin-top:14px;max-width:46em}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.acc{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="how" aria-labelledby="how-h">
+ <div class="wrap">
+  <h2 id="how-h">How Big John marks</h2>
+  <div class="steps">
+   <div><b>Reads</b>Splits your answer into sentences and clauses, and ignores anything you just copied from the question.</div>
+   <div><b>Understands</b>Matches meaning, not just words: 313 exam concepts in 1,635 phrasings, plus 41,085 everyday words.</div>
+   <div><b>Checks</b>Spots wrong facts, swapped definitions, opposite words like “accept” for “reject”, and points reversed by “not”.</div>
+   <div><b>Applies the rules</b>Explain needs reasons, essays need a judgement, English needs textual evidence, levels capped like a real examiner.</div>
+   <div><b>Coaches</b>Marks each sentence, shows the points you missed, gives one next step and a skills breakdown for essays.</div>
+  </div>
+  <div class="acc">
+   <div>
+    <h3 style="font-size:24px;margin-bottom:14px">Fair marks on 121 test answers</h3>
+    <div class="bars">
+     <div class="bar"><span>Original examiner</span><i><s style="width:43%"></s></i><span>52 / 121</span></div>
+     <div class="bar bj"><span>Big John</span><i><s style="width:86%"></s></i><span>104 / 121</span></div>
+    </div>
+    <p class="note">Each test answer had a fair mark range set before marking. Average error: 17% of the marks for the original examiner, under 3% for Big John. Many of these answers were also used to train Big John. On brand-new answers written in very unusual wording it does less well, so treat its marks as a guide and check with your teacher.</p>
+   </div>
+   <div class="nums">
+    <div><b id="n-q">440</b>exam questions with mark schemes</div>
+    <div><b>24</b>common misconceptions it catches</div>
+    <div><b>&lt;30 ms</b>to mark a full essay</div>
+    <div><b>100%</b>in your browser, nothing sent anywhere</div>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<style>
+footer{background:var(--red);color:#fff;padding:32px 0}
+footer a{color:#fff;font-weight:700}
+footer .wrap{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center}
+footer h2{font-size:26px}
+</style>
+<footer>
+ <div class="wrap">
+  <h2>Big John lives here too</h2>
+  <a href="a-level/">Amazing AI A-level Revision Website</a>
+  <a href="it-unit-1/">BTEC IT Unit 1 revision</a>
+ </div>
+</footer>
+
+<script src="it.js"></script>
+<script src="eng.js"></script>
+<script src="hist.js"></script>
+<script src="psy.js"></script>
+<script src="more.js"></script>
+<script src="marker.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SUB=window.SUBJECTS||{},IT=window.ITDATA||{topics:[],bank:[],cards:[]};
+const COURSES={it:{name:'BTEC IT Unit 1',topics:IT.topics.map(t=>[t[0],t[1].replace(/^[A-F]\d\s/,'')]),bank:IT.bank,cards:IT.cards,boards:null,levels:null}};
+for(const k of ['eng','hist','psy'])if(SUB[k])COURSES[k]={name:SUB[k].name,topics:SUB[k].topics,bank:SUB[k].bank,cards:SUB[k].cards||[],boards:SUB[k].boards,levels:SUB[k].levels};
+const total=Object.values(COURSES).reduce((a,c)=>a+c.bank.length,0);$('#f-q').textContent=total;$('#n-q').textContent=total;
+
+let course=LS.get('bj_course','it');if(!COURSES[course])course='it';
+let boards=LS.get('bj_board',{});
+let cur=null,recent=[];
+const stats=LS.get('bj_stats',{n:0,got:0,out:0,streak:0});
+function showStats(){$('#s-n').textContent=stats.n;$('#s-a').textContent=stats.out?Math.round(stats.got/stats.out*100)+'%':'–';$('#s-s').textContent=stats.streak}
+showStats();
+
+const C=()=>COURSES[course],board=()=>boards[course]||'';
+const bm=tok=>{const b=board();return tok===b||b.startsWith(tok+'-')};
+const boardName=k=>{const b=C().boards[k]||{};return (b.group?b.group+' '+(b.sub||''):k)+(b.code?' ('+b.code+')':'')};
+const visTopics=()=>C().boards?C().topics.filter(t=>!t[2]||Object.keys(t[2]).some(bm)):C().topics;
+function fillControls(){
+ $('#course').value=course;
+ const bs=$('#board');
+ if(C().boards){bs.disabled=false;bs.innerHTML='<option value="">Choose your board…</option>'+Object.keys(C().boards).map(k=>`<option value="${esc(k)}">${esc(boardName(k))}</option>`).join('');bs.value=board()}
+ else{bs.disabled=true;bs.innerHTML='<option>Pearson BTEC</option>'}
+ const ts=visTopics();$('#topic').innerHTML='<option value="">All topics</option>'+ts.map(t=>`<option value="${esc(t[0])}">${esc(t[1])}</option>`).join('');
+}
+fillControls();
+
+function needBoard(){
+ const ks=Object.keys(C().boards);
+ $('#qarea').innerHTML=`<div class="qcard"><div class="txt">Which exam board do you take for ${esc(C().name)}?</div><p style="margin:6px 0 0">Big John only asks questions on your board’s specification.</p><div class="pick">${ks.map(k=>`<button data-b="${esc(k)}"><b>${esc(boardName(k))}</b><span>${esc((C().boards[k].desc||'').slice(0,90))}</span></button>`).join('')}</div></div>`;
+ document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{boards[course]=b.dataset.b;LS.set('bj_board',boards);fillControls();newQ()});
+ say('Board first, then questions. That’s how real exams work.');
+}
+function say(t){$('#say').textContent=t}
+const tgtFor=q=>q.marks<=2?q.marks*15:q.marks*30;
+
+function newQ(){
+ if(C().boards&&!board()){needBoard();return}
+ const ids=new Set(visTopics().map(t=>t[0])),tp=$('#topic').value,len=$('#len').value;
+ const okB=b=>ids.has(b[0])&&(!tp||b[0]===tp)&&(!C().boards||!b[4]||b[4].some(bm))&&(len==='any'||(len==='short'?b[1]<8:b[1]>=8));
+ let pool=C().bank.filter(okB);
+ const cards=(C().cards||[]).filter(c=>ids.has(c[0])&&(!tp||c[0]===tp)&&(!C().boards||!c[3]||c[3].some(bm)));
+ if(len!=='long'&&cards.length&&(Math.random()<.25||!pool.length)){const c=cards[Math.floor(Math.random()*cards.length)];cur=MARKER.fromCard(c)}
+ else{if(!pool.length){$('#qarea').innerHTML='<p class="sub">No questions match those choices. Try another topic or length.</p>';return}
+  const fresh=pool.filter(b=>!recent.includes(b[2]));if(fresh.length)pool=fresh;const b=pool[Math.floor(Math.random()*pool.length)];
+  cur={topic:b[0],marks:b[1],question:b[2],scheme:b[3]};recent.push(b[2]);recent=recent.slice(-25)}
+ showQ();
+}
+function showQ(){
+ const q=cur,tn=(C().topics.find(t=>t[0]===q.topic)||[,q.topic])[1];
+ const cmd=MARKER.cmdOf(q.question),cmdName={state:'State / identify',describe:'Describe / outline',explain:'Explain',compare:'Compare',extended:'Extended answer'}[cmd];
+ $('#qarea').innerHTML=`<div class="qcard"><div class="meta"><span>${esc(tn)}</span><span>${esc(cmdName)}</span><span class="mk">${q.marks} mark${q.marks>1?'s':''}</span></div><div class="txt">${esc(q.question)}</div></div>
+ <label for="ans" style="font-weight:700;font-size:14px">Your answer</label><textarea id="ans" placeholder="Write your answer in full sentences"></textarea><div class="wc" id="wc">0 words · aim for about ${tgtFor(q)}</div>
+ <div id="hintbox" aria-live="polite"></div>
+ <div class="row"><button class="go" id="mark">Mark my answer</button><button class="ghost" id="hint">Hint</button><button class="ghost" id="skip">Skip</button></div><div id="res"></div>`;
+ $('#ans').oninput=()=>{const n=($('#ans').value.match(/\S+/g)||[]).length;$('#wc').textContent=`${n} word${n===1?'':'s'} · aim for about ${tgtFor(q)}`};
+ $('#mark').onclick=mark;$('#skip').onclick=newQ;MARKER.ui.hintBtn(q,$('#hint'),$('#hintbox'));
+ say(q.marks>=8?`Long one. Plan first: ${MARKER.plan(q).split(':')[1]||'argue, evidence, judge.'}`.slice(0,180):'Short and sharp. Every sentence should earn something.');
+ $('#ans').focus({preventScroll:true});
+}
+function ring(g,o){const p=o?g/o:0,C=2*Math.PI*44,col=p>=.7?'#0f8a5b':p>=.4?'#d4a000':'#c62828';
+ return `<svg class="sring" width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="${g} out of ${o} marks"><circle cx="52" cy="52" r="44" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="52" cy="52" r="44" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 52 52)"/><text x="52" y="50" text-anchor="middle" font-family="Archivo Black,Inter,sans-serif" font-size="22" fill="currentColor">${g}/${o}</text><text x="52" y="70" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${Math.round(p*100)}%</text></svg>`}
+const LINES=[[.85,['Cracking answer. That’s top-band stuff.','Now that’s how you do it. Full marks territory.','I’d frame that one.']],[.6,['Solid. A couple of tweaks and it’s top marks.','Good stuff. Check my next step and push it higher.']],[.35,['Decent start, but the examiner wants more.','You’re on the right track. Add the missing points.']],[0,['Not there yet. Read my notes and have another go.','Tough one. Use a hint next time, it’s what they’re for.']]];
+function react(p,r){const set=LINES.find(l=>p>=l[0])[1];let t=set[Math.floor(Math.random()*set.length)];if(r.flags.includes('misconception'))t='Careful: there’s a factual error in there. I’ve flagged it in red.';else if(r.flags.includes('restated'))t='You’ve just repeated the question back to me. Nice try.';return t}
+function mark(){
+ const q=cur,ans=$('#ans').value.trim();if(!ans){$('#ans').focus();say('Write something first. I can’t mark a blank page.');return}
+ const r=MARKER.mark(q,ans,{levels:C().levels||undefined,subject:course,target:tgtFor(q)});
+ $('#mark').disabled=true;$('#mark').textContent='Marked';$('#ans').readOnly=true;
+ const p=r.score/q.marks;stats.n++;stats.got+=r.score;stats.out+=q.marks;stats.streak=p>=.6?stats.streak+1:0;LS.set('bj_stats',stats);showStats();
+ $('#res').innerHTML=`<div class="res">${MARKER.ui.html(r,q,ring)}<div class="row"><button class="go" id="next">Next question</button><button class="ghost" id="retry">Edit and re-mark</button></div></div>`;
+ $('#next').onclick=newQ;$('#retry').onclick=()=>{$('#ans').readOnly=false;$('#mark').disabled=false;$('#mark').textContent='Mark my answer';$('#res').innerHTML='';$('#ans').focus()};
+ say(react(p,r));$('#res').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#newq').onclick=newQ;
+$('#course').onchange=e=>{course=e.target.value;LS.set('bj_course',course);fillControls();$('#qarea').innerHTML='<p class="sub" style="margin:0">Press <b>New question</b> to start.</p>';if(C().boards&&!board())needBoard();else say(`${C().name}. Good choice. Press New question.`)};
+$('#board').onchange=e=>{if(!e.target.value)return;boards[course]=e.target.value;LS.set('bj_board',boards);fillControls();say(`${boardName(board())} it is.`)};
+
+/* mark your own question */
+const ownQ=()=>{const m=Math.max(1,Math.min(40,parseInt($('#o-m').value,10)||1));return{topic:'',marks:m,question:$('#o-q').value.trim(),scheme:$('#o-sc').value.split('\n').map(s=>s.replace(/^\s*[-•*\d.)]+\s*/,'').trim()).filter(Boolean)}};
+$('#o-go').onclick=()=>{const q=ownQ(),ans=$('#o-a').value.trim();
+ if(!q.question||!q.scheme.length){$('#o-res').innerHTML='<p class="sub">Add the question and at least one mark-scheme point first.</p>';return}
+ if(!ans){$('#o-a').focus();return}
+ const s=$('#o-s').value;const r=MARKER.mark(q,ans,{subject:s==='gen'?undefined:s,levels:SUB[s]&&SUB[s].levels||undefined,target:tgtFor(q)});
+ $('#o-res').innerHTML=`<div class="res">${MARKER.ui.html(r,q,ring)}</div>`;$('#o-res').scrollIntoView({behavior:'smooth',block:'start'})};
+let oh=0;$('#o-hint').onclick=()=>{const q=ownQ();if(!q.scheme.length)return;oh=Math.min(3,oh+1);$('#o-hintbox').innerHTML=`<div class="mk-hint"><b>Hint ${oh} of 3.</b> ${esc(MARKER.hint(q,oh))}</div>`};
+['#o-q','#o-sc'].forEach(s=>$(s).addEventListener('input',()=>{oh=0;$('#o-hintbox').innerHTML=''}));
+
+/* word knowledge status */
+let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v){$('#vec-st').textContent=v==='on'?'Word knowledge loaded: 41,085 words.':'Word knowledge unavailable on this browser; marking still works.';return}if(++tries<60)setTimeout(vs,500);else $('#vec-st').textContent='Marking works now; extra word knowledge is still loading.'};vs();
+}
+</script>
+</body>
+</html>

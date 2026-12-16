@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTEC IT Unit 1 Revision with Big John | Information Technology Systems</title>
+<meta name="description" content="Free revision for the Pearson BTEC Level 3 AAQ IT Unit 1 exam: notes for A1 to F2, mock papers, flashcards and Big John, an AI examiner that marks your answers instantly.">
+<meta property="og:title" content="BTEC IT Unit 1 Revision with Big John | Information Technology Systems">
+<meta property="og:description" content="Free revision for the Pearson BTEC Level 3 AAQ IT Unit 1 exam: notes for A1 to F2, mock papers, flashcards and Big John, an AI examiner that marks your answers instantly.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bigboymacdoggy.github.io/big-john/it-unit-1/">
+<meta property="og:url" content="https://bigboymacdoggy.github.io/big-john/it-unit-1/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="claude:search" content="A revision page and AI examiner called Big John for the Pearson BTEC Level 3 AAQ Information Technology Unit 1 exam, Information Technology Systems. The person picks a topic, gets an exam-style question, types an answer and receives a mark with feedback, while their scores build up per topic. Below sit in-depth revision notes for every topic from A1 to F2. Also known as a quiz, flashcard tester, mock exam or study guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#ffffff,#0d1715);--ink:light-dark(#10201d,#e8efec);--mut:light-dark(#4c605b,#9fb3ad);--line:light-dark(#dbe4e1,#24332f);--card:light-dark(#f4f8f6,#14211e);--acc:light-dark(#00463c,#bfe88a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+button,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:0;padding:0 18px;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#notes-start">Skip to revision notes</a>
+
+<style>
+.hero{--bg:#041f1a;--ink:#e6f2ed;--mut:#9cc2b7;--line:#1f4f45;--card:#0b3029;--acc:#c6f26b;color-scheme:dark;color:var(--ink);padding:30px 0 40px;background:radial-gradient(900px 420px at 85% -10%,rgba(198,242,107,.16),transparent 60%),radial-gradient(700px 400px at -10% 30%,rgba(255,111,89,.10),transparent 60%),linear-gradient(rgba(198,242,107,.05) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(198,242,107,.05) 1px,transparent 1px) 0 0/32px 32px,#041f1a}
+.hero h1{font-size:clamp(34px,5.4vw,56px);color:#fff;letter-spacing:-.02em}.hero h1 em{font-style:normal;color:#c6f26b;text-shadow:0 0 24px rgba(198,242,107,.45)}
+.hero p.sub{color:var(--lime);max-width:62ch;margin:10px 0 18px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;color:#e6f5c8;border-top:1px solid #2c6b60;padding-top:14px;margin-bottom:22px}
+.facts b{color:#fff;font-size:20px;font-family:"Inter Tight",Inter,sans-serif;margin-right:4px}
+.exam{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px}
+@media(max-width:860px){.exam{grid-template-columns:minmax(0,1fr)}}
+.panel{background:linear-gradient(180deg,#0c3a32,#072822);color:var(--ink);border:1px solid #1f5a4e;border-radius:18px;padding:20px;box-shadow:0 0 0 1px rgba(198,242,107,.06),0 24px 60px rgba(0,0,0,.35)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.ctl label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mut);flex:1 1 180px}
+select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
+.go{background:#ff6f59;color:#2b0b05}
+.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
+.q{border-left:4px solid #ff6f59;padding:4px 0 4px 14px;margin:10px 0 14px}
+.q .meta{font-size:13px;color:var(--mut);font-weight:600}
+.q .scen{font-style:italic;margin:6px 0;color:var(--mut)}
+.q .txt{font-size:18px;font-weight:600}
+textarea{min-height:170px;resize:vertical}
+.res{margin-top:16px;padding:16px;border-radius:12px;background:var(--card)}
+.res .sc{font:700 34px "Inter Tight";color:var(--acc)}
+.res ul{margin:6px 0 10px;padding-left:20px}
+.hint{font-size:13px;color:var(--mut)}
+.side h3{font-size:18px;margin-bottom:8px}
+.bar{display:grid;grid-template-columns:42px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i s{display:block;height:100%;background:#00463c}
+:root[data-theme=dark] .bar i s{background:#bfe88a}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ms label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.ms input{width:20px;height:20px;margin-top:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.tabs button{background:transparent;color:inherit;border:1px solid var(--line)}
+.tabs button[aria-selected=true]{background:#c6f26b;color:#0b2a1a;border-color:#c6f26b;box-shadow:0 0 16px rgba(198,242,107,.35)}
+.timer{position:sticky;top:0;background:#00463c;color:#e6f5c8;padding:10px 14px;border-radius:10px;font-weight:600;z-index:2}
+.scen-box{background:var(--card);border-radius:10px;padding:12px 14px;margin:18px 0 6px;font-style:italic}
+#mbox textarea{min-height:110px}
+.card{background:var(--card);border-radius:14px;padding:26px 20px;min-height:190px;display:grid;gap:12px;align-content:center;text-align:center}
+.card .term{font:700 clamp(22px,3vw,28px)/1.2 "Inter Tight",sans-serif}
+.card .def{font-size:17px;max-width:60ch;margin:0 auto}
+.mi{border-bottom:1px solid var(--line);padding:10px 0}
+.meta{font-size:13px;color:var(--mut);font-weight:600}
+.rec{display:flex;gap:10px;align-items:center;margin:6px 0;font-size:14px;line-height:1.3}.rec button{min-width:60px;flex:none}.rec small{color:var(--mut)}
+details summary{cursor:pointer;padding:6px 0}
+.load{display:grid;gap:14px;margin-top:6px}
+.sk{display:grid;gap:10px;border-left:4px solid var(--line);padding:4px 0 4px 14px}
+.sk i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--card) 25%,var(--line) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+.sk i:first-child{width:35%;height:10px}
+@keyframes sh{to{background-position:-200% 0}}
+.lrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:#ff6f59;border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.steps{display:flex;gap:6px;flex:1 1 100%}
+.steps b{flex:1;height:4px;border-radius:2px;background:var(--line);transition:background .4s}
+.steps b.on{background:#ff6f59}
+.lt{color:var(--mut);font-size:13px;font-weight:500}
+.lcancel{margin-left:auto;min-height:36px}
+.wait{background:var(--card);border-radius:10px;padding:12px 14px;display:grid;gap:4px}
+.wait .wshow{justify-self:start;min-height:36px;margin-top:4px}
+.fade{animation:fi .35s ease-out}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}}
+.go:disabled{opacity:.6;cursor:wait}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div class="htop">
+   <div>
+    <h1>Unit 1: <em>Information Technology Systems</em></h1>
+    <p class="sub">Pearson BTEC Level 3 AAQ in IT. Get tested by Big John, the AI examiner, on any topic, earn XP, light up the board, then revise everything from A1 to F2 below.</p>
+  <div class="facts"><span><b>90</b>marks</span><span><b>2 h</b>written exam</span><span><b>A–F</b>six content areas</span><span><b>AO1–3</b>know, apply, evaluate</span><span><b>Jan / May–Jun</b>sittings</span></div>
+   </div>
+   <div class="player" id="player" aria-live="polite"></div>
+  </div>
+  <section class="board" aria-labelledby="board-h">
+   <div class="bhead"><h2 id="board-h">Topic board</h2><p class="hint">Each node is a spec topic. Answer questions to light it up. Select a node to practise it.</p></div>
+   <div class="mapwrap"><svg id="map" role="group" aria-label="Topic board: select a topic to practise"></svg></div>
+   <div class="key" aria-hidden="true"><span><i class="k0"></i>Not tried</span><span><i class="k1"></i>Under 40%</span><span><i class="k2"></i>40–69%</span><span><i class="k3"></i>70%+</span></div>
+  </section>
+
+  <div class="exam">
+   <section class="panel" aria-label="AI examiner">
+    <h2 style="font-size:22px;margin-bottom:12px">Big John <span class="hint" style="font:600 13px Inter,sans-serif">· your AI examiner</span></h2>
+    <div class="tabs" role="tablist"><button role="tab" id="tab-q" data-p="q" aria-selected="true">Practice question</button><button role="tab" id="tab-mock" data-p="mock" aria-selected="false">Mock paper</button><button role="tab" id="tab-cards" data-p="cards" aria-selected="false">Flashcards</button><button role="tab" id="tab-miss" data-p="miss" aria-selected="false">Mistakes (0)</button></div>
+    <div id="pane-q">
+    <div class="ctl">
+     <label>Topic<select id="topic"></select></label>
+     <label>Question type<select id="qtype">
+      <option value="short">Short answer (1–4 marks)</option>
+      <option value="explain">Explain (4–6 marks)</option>
+      <option value="long">Extended: discuss / evaluate (8–12 marks)</option>
+      <option value="mcq">Quick-fire multiple choice</option>
+     </select></label>
+     <button class="go" id="newq">New question</button>
+    </div>
+    <p class="hint" id="mode">Big John, your built-in AI examiner, sets questions and marks your answers instantly, right here in your browser. No account needed.</p>
+    <div id="qbox"></div>
+    </div>
+    <div id="pane-mock" hidden>
+     <div class="ctl"><label>Paper length<select id="mlen"><option value="30">Mini mock: 30 marks, 40 minutes</option><option value="45">Half paper: 45 marks, 60 minutes</option><option value="90">Full paper: 90 marks, 2 hours</option></select></label><button class="go" id="mstart">Start mock</button></div>
+     <div id="mbox"><p class="hint">Questions mix all topics A–F, with scenario-based long answers like the real paper. A timer runs while you write, and nothing is marked until you finish.</p></div>
+    </div>
+    <div id="pane-cards" hidden>
+     <div class="ctl"><label>Deck<select id="ctopic"></select></label></div>
+     <p class="hint" id="cstat"></p>
+     <div id="cbox"></div>
+    </div>
+    <div id="pane-miss" hidden>
+     <p class="hint" id="mstat"></p>
+     <div id="mlist"></div>
+    </div>
+   </section>
+   <aside class="panel side" aria-label="Progress">
+    <h3>Revise next</h3>
+    <p class="hint">Ranked by your scores, your mistakes and how often a topic carries big marks.</p>
+    <div id="recs"></div>
+    <div class="row"><button class="ghost" id="weak">Test my weakest topic</button></div>
+    <h3 style="margin-top:22px">Badges <span class="hint" id="bcount"></span></h3>
+    <div id="badges" class="badges"></div>
+    <details style="margin-top:16px"><summary><b>Scores table</b></summary>
+     <p class="hint" id="tot">No answers marked yet.</p>
+     <div id="bars"></div>
+     <div class="row"><button class="ghost" id="reset">Reset scores</button></div>
+    </details>
+   </aside>
+  </div>
+ </div>
+</header>
+
+<style>
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px 0;white-space:nowrap}
+nav.toc a{padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+nav.toc a:hover{background:var(--card)}
+@media(max-width:900px){nav.toc{position:static}}
+.area{padding:36px 0 8px;border-bottom:1px solid var(--line)}
+.area>h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:6px}
+.area>p.lead{color:var(--mut);max-width:70ch;margin:0 0 18px}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px 34px}
+.t h3{font-size:20px;margin:6px 0 8px;color:var(--acc)}
+.t h3 span{color:var(--coral);margin-right:6px}
+.t ul{margin:0 0 10px;padding-left:20px}.t li{margin:3px 0}
+.t p{margin:6px 0}
+.tip{background:var(--card);border-radius:10px;padding:10px 14px;font-size:15px;margin:8px 0 14px}
+.tip b{color:var(--coral)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 12px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut)}
+.quiz-me{font-size:13px;min-height:36px;padding:0 12px;background:var(--card);color:var(--ink);margin-bottom:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<nav class="toc"><div class="wrap scroll">
+ <a href="#priorities">What to revise</a><a href="#exam-technique">Exam technique</a><a href="#area-a">A Devices &amp; software</a><a href="#area-b">B Transmitting data</a><a href="#area-c">C Operating online</a><a href="#area-d">D Protecting data</a><a href="#area-e">E Impact of IT</a><a href="#area-f">F Issues</a>
+</div></nav>
+
+<main class="wrap" id="notes-start" tabindex="-1">
+
+<section class="area" id="priorities">
+ <h2>Where to spend your revision time</h2>
+ <p class="lead">A suggested order, based on which topics lend themselves to the big 8–12 mark discuss/evaluate questions and which are quick marks you shouldn't drop. It's a guide, not a prediction of the paper. Every topic can come up, so don't skip any. The "Revise next" panel at the top adjusts as you answer.</p>
+ <div class="topics">
+  <div class="t">
+   <h3><span>1</span>Highest priority: long-answer magnets</h3>
+   <ul>
+    <li><b>D1 + D2 Threats and protection.</b> Perfect for scenario "evaluate how this organisation should protect its data" questions. Know at least six threats, six protection methods, backups and the parts of a disaster recovery plan.</li>
+    <li><b>F2 Legal issues.</b> The Computer Misuse Act offences, the GDPR/DPA 2018 principles and rights, copyright and DSE duties. Name each Act and its year exactly; vague "data laws" scores little.</li>
+    <li><b>C1 Cloud and remote working.</b> Public vs private vs hybrid, IaaS/PaaS/SaaS, and the factors for choosing them. A classic "should this business move to the cloud?" evaluate question.</li>
+    <li><b>F1 Ethics.</b> Privacy, monitoring staff, the environment, the digital divide. Practise writing balanced arguments with a conclusion.</li>
+   </ul>
+  </div>
+  <div class="t">
+   <h3><span>2</span>High priority: frequent short and explain marks</h3>
+   <ul>
+    <li><b>B2 Networks and B3 transmission.</b> Topology pros and cons, PAN/LAN/WAN/VPN, protocols (HTTP, HTTPS, SMTP), bandwidth vs latency, lossy vs lossless compression.</li>
+    <li><b>A3 Software.</b> OS types and functions, interface types, open source vs proprietary, file formats.</li>
+    <li><b>A1 Flowcharts and network diagrams.</b> Drawing questions are marks you can bank with practice. Draw at least five on paper.</li>
+    <li><b>E2 Data.</b> Validation vs verification (a very common mix-up), primary vs secondary data, reliability and bias.</li>
+   </ul>
+  </div>
+  <div class="t">
+   <h3><span>3</span>Then: make sure you're solid</h3>
+   <ul>
+    <li><b>A2</b> Peripherals, assistive tech, storage comparisons.</li>
+    <li><b>A4</b> Factors for choosing systems, plus automation.</li>
+    <li><b>A5</b> Emerging tech: be able to give one benefit, one drawback and one use for each.</li>
+    <li><b>B1</b> Connection methods compared.</li>
+    <li><b>C2 + E1</b> Online communities, online services, remote working impacts.</li>
+   </ul>
+   <div class="tip"><b>A weekly routine that works:</b> flashcards for 10 minutes a day; two practice questions on a weak topic; clear your mistakes log; one mini mock each week, and a full 2-hour mock in the last fortnight before the exam.</div>
+  </div>
+ </div>
+</section>
+
+<section class="area" id="exam-technique">
+ <h2>How the paper is marked</h2>
+ <p class="lead">Questions are often set around a scenario (a business, school, charity or individual). Marks come from applying what you know to that scenario, not from writing everything you know.</p>
+ <div class="topics">
+  <div class="t">
+   <h3>Command words</h3>
+   <table class="stack"><thead><tr><th>Word</th><th>What to do</th><th>Typical marks</th></tr></thead><tbody>
+    <tr><td>State / Give / Identify / Name</td><td>Recall a fact. One word or short phrase, no reasons needed.</td><td>1 each</td></tr>
+    <tr><td>Describe</td><td>Say what something is or does with linked detail. No justification needed.</td><td>2–4</td></tr>
+    <tr><td>Explain</td><td>Give a point plus a reason/expansion ("…because…", "…so that…"). Each point + reason ≈ 2 marks.</td><td>2–6</td></tr>
+    <tr><td>Draw / Produce</td><td>Create a flowchart or network diagram with correct symbols and labels.</td><td>3–6</td></tr>
+    <tr><td>Discuss</td><td>Explore different aspects and how they interrelate. Both sides, linked to the scenario.</td><td>6–9</td></tr>
+    <tr><td>Evaluate / Assess</td><td>Weigh strengths and weaknesses against the scenario and reach a supported conclusion/judgement.</td><td>8–12</td></tr>
+   </tbody></table>
+  </div>
+  <div class="t">
+   <h3>Assessment objectives</h3>
+   <ul>
+    <li><b>AO1</b> – demonstrate knowledge and understanding of IT systems, terms and concepts.</li>
+    <li><b>AO2</b> – apply that knowledge to a given context (use the scenario's names, data and needs).</li>
+    <li><b>AO3</b> – analyse and evaluate: weigh up options, consider impacts, justify a decision.</li>
+   </ul>
+   <div class="tip"><b>Extended answers are level-marked.</b> Top band needs: accurate, wide-ranging knowledge; every point tied to the scenario; balanced discussion (pros and cons); a conclusion that follows from your points. Plan 30 seconds: 3 advantages, 3 disadvantages, conclusion.</div>
+   <div class="tip"><b>Timing:</b> 90 marks in 120 minutes ≈ 1.3 minutes per mark. A 12-mark evaluate deserves about 15 minutes.</div>
+  </div>
+ </div>
+</section>
+
+<section class="area" id="area-a">
+ <h2>A: Digital devices, software and choosing IT systems</h2>
+ <p class="lead">What IT systems are made of, how they are designed and documented, the software that runs them, and how organisations pick them.</p>
+ <div class="topics">
+  <div class="t">
+   <h3><span>A1</span>Digital devices</h3>
+   <button class="quiz-me" data-t="A1">Test me on A1</button>
+   <ul>
+    <li><b>Personal computers</b> – desktops (powerful, upgradable, not portable) and laptops (portable, battery, less upgradable).</li>
+    <li><b>Mobile devices</b> – smartphones, tablets, wearables (smartwatches, fitness trackers). Touch input, GPS, cameras, mobile OS, limited storage.</li>
+    <li><b>Servers</b> – provide services to clients: file, web, email, database, print, application servers. High reliability (RAID, redundant PSUs), run 24/7, rack-mounted.</li>
+    <li><b>Multifunctional devices</b> – one device doing several jobs, e.g. printer/scanner/copier/fax; smartphones are also multifunctional.</li>
+    <li><b>Entertainment systems</b> – games consoles, smart TVs, streaming boxes, home cinema.</li>
+    <li><b>Digital cameras</b> – compact, DSLR, mirrorless, action cams; image sensors, storage cards, RAW/JPEG.</li>
+    <li><b>Navigation systems</b> – GPS/sat-nav receiving satellite signals to calculate position, often with live traffic data.</li>
+    <li><b>Communication devices</b> – phones, routers, modems, hubs/switches, network interface cards.</li>
+    <li><b>Embedded systems / data capture</b> – a computer built into a larger device for one dedicated function (washing machine, car ECU, smart thermostat, barcode/RFID readers, EPOS tills, card readers).</li>
+   </ul>
+   <p><b>Uses across sectors:</b> retail (EPOS, stock control, online shopping), healthcare (patient records, monitoring, telemedicine), education (VLEs, interactive whiteboards), manufacturing (CAD/CAM, robots), finance (online banking, ATMs), home (smart devices, entertainment).</p>
+  </div>
+  <div class="t">
+   <h3><span>A1</span>Design notation: flowcharts and network diagrams</h3>
+   <table class="stack"><thead><tr><th>Flowchart symbol</th><th>Meaning</th></tr></thead><tbody>
+    <tr><td>Rounded rectangle (terminator)</td><td>Start / End</td></tr>
+    <tr><td>Rectangle</td><td>Process / action</td></tr>
+    <tr><td>Parallelogram</td><td>Input / Output</td></tr>
+    <tr><td>Diamond</td><td>Decision (Yes/No branches, both labelled)</td></tr>
+    <tr><td>Arrow</td><td>Flow of control</td></tr>
+    <tr><td>Rectangle with side bars</td><td>Predefined process / subroutine</td></tr>
+    <tr><td>Cylinder / document shape</td><td>Stored data / document</td></tr>
+   </tbody></table>
+   <p><b>Good practice:</b> one start and one end; arrows never cross where avoidable; every decision has two labelled exits; consistent direction (top to bottom, left to right); concise text in each box.</p>
+   <p><b>Network diagrams</b> show devices (PCs, servers, printers, switch, router, firewall, WAP, internet cloud) and the links between them, labelled with connection type (Ethernet, Wi-Fi, fibre). The current spec (issue 5) uses network diagrams where earlier issues said "system diagrams". Use them to show topology, where security sits (firewall between router and LAN) and data flow.</p>
+   <div class="tip"><b>Exam tip:</b> in a "draw" question, marks are for correct symbols, correct logic, labelled decision branches and a start/end. Practise drawing login checks, stock reorder processes and validation loops.</div>
+  </div>
+
+  <div class="t">
+   <h3><span>A2</span>Peripherals and assistive technology</h3>
+   <button class="quiz-me" data-t="A2">Test me on A2</button>
+   <ul>
+    <li><b>Input:</b> keyboard, mouse, touchscreen, microphone, webcam, scanner, barcode reader, RFID/NFC reader, biometric scanner (fingerprint, facial), graphics tablet, sensors (temperature, light, motion), game controllers.</li>
+    <li><b>Output:</b> monitor, projector, printer (inkjet, laser, 3D), speakers/headphones, actuators/motors, haptic feedback.</li>
+    <li><b>Storage:</b> HDD, SSD, USB flash drive, memory card, optical disc, magnetic tape, NAS, cloud.</li>
+    <li><b>Assistive technologies:</b> screen readers (read text aloud for blind users), screen magnifiers, text-to-speech and speech-to-text (voice recognition), adaptive/large-key/one-handed keyboards, braille displays and embossers, eye-tracking, sip-and-puff switches, trackballs, closed captions, high-contrast themes.</li>
+   </ul>
+   <p><b>Manual vs automatic data processing:</b> manual = people collect and process data by hand (paper forms, manual stock counts): cheap to start, flexible, but slow, error-prone and hard to search. Automatic = computers capture and process data (barcode scanning, sensors, online forms with validation): fast, accurate, consistent, runs 24/7, but costly to set up, needs maintenance and can fail if the system is down.</p>
+  </div>
+  <div class="t">
+   <h3><span>A2</span>Storage characteristics</h3>
+   <table class="stack"><thead><tr><th>Media</th><th>Capacity</th><th>Speed</th><th>Cost / GB</th><th>Notes</th></tr></thead><tbody>
+    <tr><td>HDD (magnetic)</td><td>Very high (TBs)</td><td>Medium</td><td>Low</td><td>Moving parts, damaged by knocks; good bulk storage</td></tr>
+    <tr><td>SSD (solid state)</td><td>High</td><td>Very fast</td><td>Higher</td><td>No moving parts, silent, robust, fast boot</td></tr>
+    <tr><td>USB flash / SD card</td><td>Low–medium</td><td>Medium</td><td>Medium</td><td>Very portable, easily lost or stolen</td></tr>
+    <tr><td>Optical (CD/DVD/Blu-ray)</td><td>Low</td><td>Slow</td><td>Low</td><td>Scratches; mostly distribution/archiving</td></tr>
+    <tr><td>Magnetic tape</td><td>Huge</td><td>Slow (sequential)</td><td>Very low</td><td>Long-term backup/archive in data centres</td></tr>
+    <tr><td>Cloud</td><td>Scalable</td><td>Depends on internet</td><td>Subscription</td><td>Access anywhere, off-site backup; needs connection, trust in provider</td></tr>
+   </tbody></table>
+   <p>Judge storage by <b>capacity, speed (read/write, access time), cost, portability, durability/robustness, reliability and compatibility</b> (interfaces such as USB-C, SATA, NVMe; file systems such as NTFS, exFAT, APFS).</p>
+  </div>
+
+  <div class="t">
+   <h3><span>A3</span>Operating systems</h3>
+   <button class="quiz-me" data-t="A3">Test me on A3</button>
+   <ul>
+    <li><b>Batch</b> – jobs grouped and run without user interaction (payroll, bill runs overnight).</li>
+    <li><b>Real-time</b> – responds within guaranteed time limits (aircraft control, ABS brakes, medical monitors).</li>
+    <li><b>Single-user single-task</b> – one user, one program at a time (simple embedded devices).</li>
+    <li><b>Single-user multitasking</b> – one user running many programs (Windows, macOS on a PC).</li>
+    <li><b>Multi-user</b> – many users share resources at once (mainframes, Linux servers).</li>
+    <li><b>Network OS</b> – manages shared resources and users across a network (Windows Server).</li>
+    <li><b>Distributed</b> – many computers appear to work as one system, sharing processing.</li>
+    <li><b>Mobile</b> – Android, iOS: touch, power management, app stores, sandboxing.</li>
+   </ul>
+   <p><b>OS roles:</b> networking (protocols, connections), security (logins, permissions, updates), memory management (allocating RAM, virtual memory, paging), multitasking/scheduling (sharing CPU time), managing hardware through <b>device drivers</b>, file management, user accounts and providing a user interface.</p>
+  </div>
+  <div class="t">
+   <h3><span>A3</span>Interfaces, software types and file formats</h3>
+   <ul>
+    <li><b>Command line (CLI)</b> – typed commands; powerful, low resources, scriptable; hard to learn.</li>
+    <li><b>Menu-driven</b> – choose from lists (ATMs, phone menus); easy, but limited options.</li>
+    <li><b>GUI (WIMP)</b> – windows, icons, menus, pointer; intuitive, needs more resources.</li>
+    <li><b>Touchscreen GUI</b> – gestures (tap, pinch, swipe); natural on mobile; less precise.</li>
+    <li>Also: <b>voice / natural language</b> interfaces (smart speakers).</li>
+   </ul>
+   <p><b>Open source</b> (source code available, free, modifiable, community support, e.g. Linux, LibreOffice) vs <b>proprietary</b> (closed code, paid licence, official support and updates, e.g. Windows, Microsoft 365). Consider cost, support, security, customisation, compatibility and training.</p>
+   <p><b>Software types:</b> system software (OS, utilities: antivirus, defrag, backup, compression), application software (office, web browsers, specialist), off-the-shelf vs bespoke.</p>
+   <table class="stack"><thead><tr><th>Type</th><th>Formats</th></tr></thead><tbody>
+    <tr><td>Image</td><td>JPEG (lossy, photos), PNG (lossless, transparency), GIF (256 colours, animation), BMP/TIFF (large, uncompressed), SVG (vector, scalable), RAW</td></tr>
+    <tr><td>Audio</td><td>MP3, AAC (lossy); WAV (uncompressed); FLAC (lossless)</td></tr>
+    <tr><td>Video</td><td>MP4 (H.264/H.265), MOV, AVI, WebM</td></tr>
+    <tr><td>Application</td><td>DOCX, XLSX, PPTX, PDF (fixed layout, cross-platform), CSV, TXT, ODT, HTML</td></tr>
+   </tbody></table>
+   <p>Proprietary formats need the right software; open/standard formats (PDF, CSV, PNG) improve compatibility. Converting formats can lose quality, formatting or features.</p>
+  </div>
+
+  <div class="t">
+   <h3><span>A4</span>Choosing IT systems</h3>
+   <button class="quiz-me" data-t="A4">Test me on A4</button>
+   <ul>
+    <li><b>User needs and experience:</b> ease of use, accessibility, skill level, performance, availability.</li>
+    <li><b>Specification:</b> processor, RAM, storage, screen, battery, connectivity.</li>
+    <li><b>Compatibility:</b> with existing hardware, software, file formats and OS.</li>
+    <li><b>Cost:</b> purchase, licences, installation, training, maintenance, running and upgrade costs (total cost of ownership).</li>
+    <li><b>Efficiency and productivity:</b> speed, automation, time saved.</li>
+    <li><b>Implementation:</b> timescales, testing, data migration, downtime, staff training.</li>
+    <li><b>Security, support, scalability, reliability.</b></li>
+   </ul>
+   <p>Different users prioritise different factors: an office worker needs compatibility and productivity tools; a designer needs powerful GPU and colour-accurate screens; a home user wants low cost and ease of use; a business needs security and support.</p>
+   <p><b>Automation</b> increases speed, accuracy and 24/7 operation and cuts repetitive work, but can cause job losses or role changes, needs retraining, has high setup costs and creates dependence on the system.</p>
+  </div>
+  <div class="t">
+   <h3><span>A5</span>Emerging technologies</h3>
+   <button class="quiz-me" data-t="A5">Test me on A5</button>
+   <ul>
+    <li><b>Artificial intelligence &amp; machine learning</b> – chatbots, recommendation engines, image recognition, predictive analytics. Benefits: automation, insights, 24/7 service. Issues: bias, accuracy/hallucination, job impact, data privacy, explainability.</li>
+    <li><b>Internet of Things (IoT)</b> – connected sensors/devices (smart homes, smart meters, industrial monitoring). Benefits: remote monitoring, efficiency. Issues: security of weak devices, privacy, network load, compatibility.</li>
+    <li><b>Blockchain</b> – distributed, tamper-evident ledger (cryptocurrency, supply-chain tracking, smart contracts). Benefits: transparency, no single point of failure. Issues: energy use, scalability, regulation.</li>
+    <li><b>Virtual / augmented / mixed reality</b> – training simulations, gaming, retail try-ons, remote maintenance. Issues: cost, motion sickness, hardware needs.</li>
+    <li>Also: 5G, edge computing, quantum computing, robotics, wearables.</li>
+   </ul>
+   <p><b>Implementing them:</b> cost–benefit analysis, pilot schemes, staff training, infrastructure upgrades (bandwidth, storage, processing power), security planning, legal and ethical checks. Consider the effect on system performance and efficiency.</p>
+  </div>
+ </div>
+</section>
+
+<section class="area" id="area-b">
+ <h2>B: Transmitting data</h2>
+ <p class="lead">How devices connect, how networks are arranged, and what affects how data moves between them.</p>
+ <div class="topics">
+  <div class="t">
+   <h3><span>B1</span>Connection methods</h3>
+   <button class="quiz-me" data-t="B1">Test me on B1</button>
+   <table class="stack"><thead><tr><th>Method</th><th>Strengths</th><th>Weaknesses</th><th>Typical use</th></tr></thead><tbody>
+    <tr><td>Ethernet (wired)</td><td>Fast, stable, low latency, more secure</td><td>Cables limit movement, installation cost</td><td>Office desktops, servers</td></tr>
+    <tr><td>Fibre optic</td><td>Very high bandwidth, long distance, no interference</td><td>Expensive, fragile</td><td>Backbones, broadband</td></tr>
+    <tr><td>Wi-Fi</td><td>Mobility, easy to add devices</td><td>Slower, interference, range, easier to intercept</td><td>Homes, cafés, offices</td></tr>
+    <tr><td>Bluetooth</td><td>Low power, easy pairing</td><td>Short range (~10 m), low bandwidth</td><td>Headphones, keyboards, wearables</td></tr>
+    <tr><td>USB</td><td>Simple, provides power, fast (USB 3/4, USB-C)</td><td>Cable length limited</td><td>Peripherals, charging, storage</td></tr>
+    <tr><td>Mobile (4G/5G)</td><td>Wide coverage, mobility</td><td>Data costs, signal varies</td><td>Phones, remote workers</td></tr>
+    <tr><td>NFC / Infrared</td><td>Very short range, quick</td><td>Few cm range / line of sight</td><td>Contactless payment / remotes</td></tr>
+   </tbody></table>
+  </div>
+  <div class="t">
+   <h3><span>B2</span>Networks</h3>
+   <button class="quiz-me" data-t="B2">Test me on B2</button>
+   <p><b>Types:</b> <b>PAN</b> (personal, a few metres, e.g. phone + earbuds), <b>LAN</b> (one site, owned by the organisation), <b>WAN</b> (large area, e.g. the internet or links between branches, uses third-party infrastructure), <b>VPN</b> (encrypted tunnel over a public network to reach a private network securely).</p>
+   <p><b>Topologies:</b></p>
+   <ul>
+    <li><b>Star</b> – every device to a central switch. Easy to add devices, one cable failure affects one device, good performance; but the switch is a single point of failure and more cable is needed.</li>
+    <li><b>Bus</b> – all devices on one backbone cable with terminators. Cheap and simple; but collisions slow it down, a backbone break takes everything down, hard to troubleshoot.</li>
+    <li><b>Ring</b> – each device connects to two others in a loop; data travels one way (token passing). No collisions, predictable performance; but one break can stop the ring, adding devices disrupts it.</li>
+    <li><b>Mesh</b> (useful to know) – many redundant links; very reliable, expensive.</li>
+   </ul>
+   <p><b>Effects of network choices</b> on performance (speed, congestion), productivity (sharing files, printers, collaboration), downtime (single points of failure, redundancy) and security (who can connect, segmentation). Other concepts: client–server vs peer-to-peer, IP and MAC addresses, switches, routers, WAPs.</p>
+  </div>
+  <div class="t">
+   <h3><span>B3</span>Protocols and transmission issues</h3>
+   <button class="quiz-me" data-t="B3">Test me on B3</button>
+   <ul>
+    <li><b>Protocol</b> = agreed set of rules for communication (format, timing, error checking).</li>
+    <li><b>HTTP</b> – transfers web pages. <b>HTTPS</b> – HTTP encrypted with TLS; padlock, protects logins and payments.</li>
+    <li><b>SMTP</b> – sends email between servers; <b>POP3</b> downloads and usually deletes from server; <b>IMAP</b> syncs mail across devices.</li>
+    <li><b>FTP/SFTP</b> – file transfer; <b>TCP/IP</b> – breaks data into packets and routes them; <b>DNS</b> – turns domain names into IP addresses.</li>
+   </ul>
+   <p><b>Bandwidth</b> = maximum data per second (Mbps). <b>Latency</b> = delay before data arrives (ms); matters for video calls and gaming. <b>Jitter</b> = variation in latency. Bandwidth is shared, so more users = slower per user.</p>
+   <p><b>Security in transmission:</b> encryption (TLS, WPA3 on Wi-Fi), VPNs, interception risk on public Wi-Fi.</p>
+  </div>
+  <div class="t">
+   <h3><span>B3</span>Compression and codecs</h3>
+   <p><b>Compression</b> reduces file size so files transmit faster, use less bandwidth and storage.</p>
+   <ul>
+    <li><b>Lossy</b> – permanently removes data people are unlikely to notice (JPEG, MP3, MP4/H.264). Much smaller files; quality drops, cannot restore the original. Good for streaming, web images.</li>
+    <li><b>Lossless</b> – no data lost; original fully restored (PNG, FLAC, ZIP). Smaller saving; needed for text, code, medical images, archives.</li>
+   </ul>
+   <p>A <b>codec</b> (coder–decoder) encodes and decodes audio/video streams (H.264, H.265/HEVC, VP9, AV1, AAC). Both sender and receiver need a compatible codec. Higher compression lowers bandwidth needs but may lower quality and needs more processing.</p>
+   <div class="tip"><b>Exam tip:</b> when asked which compression to use, link it to the scenario: an online clothes shop's product photos = lossy (fast page loads); a hospital's X-ray scans = lossless (detail matters).</div>
+  </div>
+ </div>
+</section>
+
+<section class="area" id="area-c">
+ <h2>C: Operating online</h2>
+ <p class="lead">Cloud computing, remote working and online communities, and how to choose between them.</p>
+ <div class="topics">
+  <div class="t">
+   <h3><span>C1</span>Cloud and online systems</h3>
+   <button class="quiz-me" data-t="C1">Test me on C1</button>
+   <p><b>Deployment models:</b></p>
+   <ul>
+    <li><b>Public cloud</b> – shared infrastructure run by a provider (AWS, Azure, Google). Cheap, scalable, no hardware to manage; less control, data held by a third party.</li>
+    <li><b>Private cloud</b> – dedicated to one organisation, on-site or hosted. More control and security; more expensive, needs expertise.</li>
+    <li><b>Hybrid cloud</b> – mix: sensitive data private, everything else public. Flexible but complex to manage.</li>
+    <li>(Community cloud – shared by organisations with common needs.)</li>
+   </ul>
+   <p><b>Service models:</b> <b>SaaS</b> – complete software over the web (Microsoft 365, Google Workspace). <b>PaaS</b> – platform to build/run your own apps (Azure App Service). <b>IaaS</b> – rented virtual servers, storage, networking (AWS EC2). Moving from SaaS to IaaS = more control and more responsibility.</p>
+   <p><b>Remote working technology:</b> VPNs, remote desktop, cloud storage and sync, video conferencing, collaboration tools, shared calendars.</p>
+   <p><b>Choosing online systems:</b> security, cost (subscription vs upfront), ease of use, features, connectivity/internet reliance, scalability, availability/uptime, data location and compliance with law, vendor lock-in. Ethical/cultural: not everyone has fast internet or devices (digital divide).</p>
+  </div>
+  <div class="t">
+   <h3><span>C2</span>Online communities</h3>
+   <button class="quiz-me" data-t="C2">Test me on C2</button>
+   <ul>
+    <li><b>Social media</b> – sharing, networking, marketing; huge reach, but reputational risk.</li>
+    <li><b>Blogs / vlogs</b> – one author (or a few) publishing, readers comment.</li>
+    <li><b>Wikis</b> – collaboratively edited pages; good for knowledge bases; accuracy varies.</li>
+    <li><b>Forums</b> – threaded discussions, searchable, good for support.</li>
+    <li><b>Chatrooms and instant messaging</b> – real-time text; fast but easily lost.</li>
+    <li><b>Podcasts</b> – audio/video episodes, subscribable.</li>
+   </ul>
+   <p><b>For organisations:</b> customer engagement, marketing, support, internal collaboration. Risks: negative publicity, time-wasting, data leaks, moderation needs.</p>
+   <p><b>User experience:</b> ease of use, performance, availability, accessibility. <b>Privacy and security:</b> personal data sharing, account hijacking, cyberbullying, trolling, catfishing. <b>Costs:</b> subscriptions, training, moderation staff, integrating with existing systems.</p>
+  </div>
+ </div>
+</section>
+
+<section class="area" id="area-d">
+ <h2>D: Protecting data and information</h2>
+ <p class="lead">What threatens data, what that costs, and the layered defences that reduce the risk.</p>
+ <div class="topics">
+  <div class="t">
+   <h3><span>D1</span>Threats and their impact</h3>
+   <button class="quiz-me" data-t="D1">Test me on D1</button>
+   <ul>
+    <li><b>Malware:</b> virus (attaches to files, spreads when run), worm (self-replicates across networks), trojan (disguised as legitimate software), ransomware (encrypts files, demands payment), spyware/keyloggers, adware, rootkits.</li>
+    <li><b>Hacking:</b> unauthorised access; black/white/grey hat; brute-force and dictionary attacks on passwords; exploiting unpatched software.</li>
+    <li><b>Social engineering:</b> phishing emails, spear phishing, smishing (SMS), vishing (phone), pretexting, baiting, shoulder surfing, tailgating.</li>
+    <li><b>Denial of service (DoS / DDoS):</b> flooding a server with traffic to stop real users.</li>
+    <li><b>Data breaches and interception:</b> man-in-the-middle on public Wi-Fi.</li>
+    <li><b>Internal threats:</b> disgruntled or careless staff, accidental deletion, lost devices, weak passwords, sharing logins.</li>
+    <li><b>Physical / natural:</b> fire, flood, power cuts, hardware failure, theft.</li>
+   </ul>
+   <p><b>Impacts:</b> financial loss (ransom, fines, lost sales, recovery costs), legal action and fines under data protection law, reputational damage and loss of customer trust, downtime and lost productivity, identity theft and distress for individuals.</p>
+   <p><b>Security policies</b> must balance security against usability: too strict (complex passwords changed weekly) and staff write them down or find workarounds; too loose and data is at risk.</p>
+  </div>
+  <div class="t">
+   <h3><span>D2</span>Protection methods</h3>
+   <button class="quiz-me" data-t="D2">Test me on D2</button>
+   <ul>
+    <li><b>Access control and file permissions:</b> user accounts, read/write/execute/full-control rights, principle of least privilege, user groups.</li>
+    <li><b>Authentication:</b> strong passwords and password policies, <b>multi-factor authentication</b> (something you know, have, are), biometrics, CAPTCHAs.</li>
+    <li><b>Encryption:</b> scrambles data with a key so it is unreadable if stolen. At rest (BitLocker, encrypted drives) and in transit (HTTPS/TLS, VPNs, WPA3). Symmetric (one shared key) vs asymmetric (public/private keys).</li>
+    <li><b>Anti-virus / anti-malware:</b> signature-based and heuristic detection, real-time scanning, quarantine; must be updated. Free vs paid: paid adds support, extra features (firewall, phishing protection, central management), licensing for business.</li>
+    <li><b>Firewalls:</b> hardware or software; filter traffic by rules (ports, IP addresses, protocols).</li>
+    <li><b>Updates and patching</b> close known vulnerabilities.</li>
+    <li><b>Physical security:</b> locks, swipe cards, CCTV, secure server rooms.</li>
+    <li><b>Staff training</b> to spot phishing; acceptable use policies.</li>
+    <li><b>Backups:</b> full, incremental, differential; 3-2-1 rule (3 copies, 2 media, 1 off-site); scheduled and tested.</li>
+    <li><b>Disaster recovery plan:</b> identify risks, backup strategy, alternative site/equipment, roles and responsibilities, recovery steps and priorities, testing the plan.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="area" id="area-e">
+ <h2>E: Impact of using IT systems</h2>
+ <p class="lead">How online services change how organisations and people work, and how data is gathered and checked.</p>
+ <div class="topics">
+  <div class="t">
+   <h3><span>E1</span>Online services</h3>
+   <button class="quiz-me" data-t="E1">Test me on E1</button>
+   <ul>
+    <li><b>Online retail:</b> 24/7 trading, global reach, lower premises costs, product reviews and ratings, recommendations, returns policies, secure payments, delivery tracking. Downsides: delivery costs, fraud, no physical try-on, high-street decline.</li>
+    <li><b>Online banking and finance:</b> convenience, instant transfers, app alerts; fraud and phishing risk.</li>
+    <li><b>Online education:</b> VLEs, video lessons, online tests, flexible learning; needs devices and self-discipline.</li>
+    <li><b>Collaborative and remote working:</b> shared documents with real-time editing, version control, video meetings, cloud storage. Benefits: no commuting, flexible hours, wider recruitment, lower office costs. Drawbacks: isolation, security of home networks, blurred work–life balance, dependence on internet.</li>
+    <li><b>Transactional data</b> (what, when, where, how much people buy) is collected and analysed for targeted marketing, personalised offers, stock planning and loyalty schemes, raising privacy concerns.</li>
+   </ul>
+  </div>
+  <div class="t">
+   <h3><span>E2</span>Using and manipulating data</h3>
+   <button class="quiz-me" data-t="E2">Test me on E2</button>
+   <p><b>Primary data</b> – collected first-hand for your purpose: interviews, surveys, questionnaires, focus groups, observation, sensors. Specific and up to date, you know how it was collected; but time-consuming and costly.</p>
+   <p><b>Secondary data</b> – collected by someone else: research papers, online databases, government statistics, websites. Quick and cheap; may be out of date, biased or not quite relevant.</p>
+   <p><b>Reliability:</b> check the source's authority, date, purpose/bias, sample size, corroboration with other sources.</p>
+   <p><b>Accuracy techniques:</b></p>
+   <ul>
+    <li><b>Validation</b> (automatic, checks data is sensible): presence, range, type, length, format (e.g. postcode pattern), lookup/list, check digit.</li>
+    <li><b>Verification</b> (checks data was entered/copied correctly): double entry (e.g. type email twice), visual/proof-reading check against source.</li>
+    <li>Validation cannot prove data is correct, only reasonable (a valid but wrong date of birth passes).</li>
+   </ul>
+   <p><b>Data collection interface design:</b> clear instructions, logical layout, drop-downs and radio buttons to limit errors, sensible defaults, inline error messages, accessibility (contrast, labels, screen-reader friendly), mobile-friendly.</p>
+  </div>
+ </div>
+</section>
+
+<section class="area" id="area-f">
+ <h2>F: Moral, ethical and legal issues</h2>
+ <p class="lead">What organisations should do, and what the law says they must do.</p>
+ <div class="topics">
+  <div class="t">
+   <h3><span>F1</span>Moral and ethical issues</h3>
+   <button class="quiz-me" data-t="F1">Test me on F1</button>
+   <ul>
+    <li><b>Privacy:</b> collection and sale of personal data, tracking cookies, informed consent, data used beyond its stated purpose.</li>
+    <li><b>Surveillance and monitoring:</b> CCTV, facial recognition, employers monitoring emails/keystrokes, location tracking; balancing safety against freedom.</li>
+    <li><b>Environmental:</b> e-waste and safe recycling, energy use of data centres and devices, planned obsolescence, mining raw materials; positives such as less travel thanks to remote working.</li>
+    <li><b>Unequal access (digital divide):</b> by income, age, location (rural broadband), disability; access to assistive technology and accessible design.</li>
+    <li><b>Online behaviour:</b> netiquette, cyberbullying, trolling, fake news, digital footprint.</li>
+    <li><b>Globalisation and culture:</b> language, censorship, different laws across countries.</li>
+    <li><b>Acceptable use policies (AUPs):</b> rules for using an organisation's IT – what is allowed, monitoring, consequences for misuse.</li>
+    <li><b>AI ethics:</b> bias, accountability, transparency, job displacement.</li>
+   </ul>
+  </div>
+  <div class="t">
+   <h3><span>F2</span>Legal issues</h3>
+   <button class="quiz-me" data-t="F2">Test me on F2</button>
+   <p><b>Computer Misuse Act 1990</b> – offences: (1) unauthorised access to computer material; (2) unauthorised access with intent to commit or facilitate further crimes; (3) unauthorised acts intended to impair a computer's operation (e.g. spreading malware, DoS); (3A) making, supplying or obtaining tools for these offences.</p>
+   <p><b>Data protection: UK GDPR and Data Protection Act 2018.</b> Principles: lawful, fair and transparent; purpose limitation; data minimisation; accuracy; storage limitation; integrity and confidentiality (security); accountability. Rights of data subjects: be informed, access (subject access request), rectification, erasure ("right to be forgotten"), restrict processing, data portability, object, rights around automated decision-making. Breaches must be reported to the <b>ICO</b> within 72 hours where there is risk; fines up to £17.5 million or 4% of global turnover.</p>
+   <p><b>Copyright, Designs and Patents Act 1988</b> – protects original work (software, music, images, text) automatically; computer programs are protected as literary works. Illegal to copy, distribute or modify without permission; software licences set terms (single-user, site, open-source licences such as GPL). Creative Commons offers flexible permissions.</p>
+   <p><b>Health and safety – Display Screen Equipment Regulations 1992:</b> employers must assess workstations, provide adjustable chairs and screens, plan breaks, and pay for eye tests for DSE users. Ergonomic risks: RSI, eye strain, back problems, stress. Also general Health and Safety at Work Act 1974 (trailing cables, overheating equipment).</p>
+   <p>Also useful: Equality Act 2010 (accessibility), Privacy and Electronic Communications Regulations (cookies, marketing emails), Freedom of Information Act 2000 (public bodies).</p>
+  </div>
+ </div>
+</section>
+
+<p class="hint" style="padding:24px 0 40px">Topic list follows Pearson's Unit 1 specification and teaching guide (2025 AAQ). Check your own spec issue for exact wording. The examiner writes and marks practice questions; treat its marks as a guide, not an official grade.</p>
+</main>
+
+
+<style>
+.skip{position:absolute;left:8px;top:-60px;z-index:100;background:#ff6f59;color:#2b0b05;padding:10px 14px;border-radius:8px;font-weight:600}
+.skip:focus{top:8px}
+#a11y-btn{position:fixed;right:16px;bottom:16px;z-index:40;background:#00463c;color:#fff;border:2px solid #e6f5c8;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#a11y{position:fixed;inset:0 0 0 auto;width:min(400px,100%);z-index:45;background:var(--bg);color:var(--ink);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.2);overflow-y:auto;padding:20px}
+#a11y h2{font-size:24px}
+#a11y .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#a11y fieldset{border:0;padding:0;margin:18px 0 0}
+#a11y legend{font-weight:600;margin-bottom:6px}
+#a11y .seg{display:flex;flex-wrap:wrap;gap:6px}
+#a11y .seg label{position:relative}
+#a11y .seg input{position:absolute;opacity:0;width:1px;height:1px}
+#a11y .seg span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+#a11y .seg input:checked+span{background:#00463c;color:#fff;border-color:#00463c}
+#a11y .seg input:focus-visible+span{outline:3px solid #ff6f59;outline-offset:2px}
+#a11y .tog{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer}
+#a11y .tog input{width:22px;height:22px;margin-top:1px;flex:none}
+#a11y .tog small{display:block;color:var(--mut)}
+#a11y input[type=range]{width:100%;min-height:44px}
+#a11y kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font:13px Inter,sans-serif}
+.say,.mic{min-height:36px;font-size:14px;padding:0 12px;margin:4px 6px 4px 0}
+.mic.on{background:#ff6f59;color:#2b0b05;border-color:#ff6f59}
+.partial{font-size:14px;color:var(--mut);font-style:italic;min-height:1em}
+/* settings */
+html.a-rm *,html.a-rm *::before,html.a-rm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.a-wide body{letter-spacing:.035em;word-spacing:.12em}
+html.a-wide p,html.a-wide li,html.a-wide td,html.a-wide textarea,html.a-wide .txt,html.a-wide .def{line-height:1.9}
+html.a-read *{font-family:"Atkinson Hyperlegible",Verdana,sans-serif!important}
+html.a-lex *{font-family:Lexend,Verdana,sans-serif!important}
+html.a-hc{--bg:#000;--ink:#fff;--mut:#fff;--line:#fff;--card:#111;--acc:#ffef00}
+html.a-hc .hero,html.a-hc .timer,html.a-hc #a11y-btn{background:#000!important;color:#fff!important}
+html.a-hc .hero p.sub,html.a-hc .facts{color:#fff}
+html.a-hc .panel{background:#000!important;color:#fff!important;border:2px solid #fff}
+html.a-hc .go,html.a-hc .tabs button[aria-selected=true],html.a-hc #a11y .seg input:checked+span,html.a-hc .mic.on{background:#ffef00!important;color:#000!important;border-color:#ffef00!important}
+html.a-hc .ghost,html.a-hc .tabs button,html.a-hc select,html.a-hc textarea{border:2px solid #fff}
+html.a-hc a{color:#ffef00;text-decoration:underline}
+html.a-hc .t h3,html.a-hc .res .sc,html.a-hc .tip b,html.a-hc .t h3 span{color:#ffef00}
+html.a-hc .bar i{background:#333}html.a-hc .bar i s,html.a-hc .steps b.on{background:#ffef00!important}
+html.a-hc :focus-visible{outline:4px solid #ffef00!important;outline-offset:3px}
+html.a-hc .q{border-left-color:#ffef00}
+html.a-focus :focus-visible{outline-width:5px!important;outline-offset:4px!important}
+html.a-links a{text-decoration:underline}
+</style>
+
+<style>
+.htop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;align-items:start}
+@media(max-width:860px){.htop{grid-template-columns:minmax(0,1fr)}}
+.player{background:linear-gradient(160deg,#0f4a3f,#06261f);border:1px solid #2a6a5c;border-radius:18px;padding:18px;box-shadow:0 0 40px rgba(198,242,107,.10)}
+.player .lv{font-size:13px;color:var(--mut);font-weight:600}
+.player .title{font:700 24px/1.1 "Inter Tight",sans-serif;color:#fff;margin:2px 0 10px}
+.player .xpbar{height:12px;border-radius:6px;background:#0a2d26;border:1px solid #2a6a5c;overflow:hidden}
+.player .xpbar s{display:block;height:100%;background:linear-gradient(90deg,#8fd14f,#c6f26b);box-shadow:0 0 12px rgba(198,242,107,.7);transition:width .8s cubic-bezier(.2,.9,.3,1)}
+.player .xpline{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.player .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.player .stats div{background:rgba(0,0,0,.2);border-radius:10px;padding:8px;text-align:center}
+.player .stats b{display:block;font:700 22px "Inter Tight",sans-serif;color:#c6f26b}
+.player .stats span{font-size:12px;color:var(--mut)}
+.bump{display:inline-block;color:#c6f26b;font-weight:700;animation:bump 1.4s ease-out forwards}
+@keyframes bump{0%{opacity:0;transform:translateY(6px)}20%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.board{margin:26px 0 22px}
+.bhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.bhead h2{font-size:22px;color:#fff}
+.mapwrap{background:rgba(0,0,0,.18);border:1px solid #1f4f45;border-radius:18px;padding:8px;margin-top:8px}
+#map{display:block;width:100%;height:auto}
+#map .bus{stroke:#2a6a5c;stroke-width:3;fill:none}
+#map .flow{stroke:#c6f26b;stroke-width:3;fill:none;stroke-dasharray:6 18;animation:flow 1.6s linear infinite;opacity:.7}
+@keyframes flow{to{stroke-dashoffset:-48}}
+#map .link{stroke:#2a6a5c;stroke-width:2}
+#map .hub circle{fill:#0b3029;stroke:#c6f26b;stroke-width:2}
+#map .hub text{fill:#c6f26b;font:700 20px "Inter Tight",sans-serif}
+#map .hub .an{fill:#9cc2b7;font:500 12px Inter,sans-serif}
+#map .node{cursor:pointer;outline:none}
+#map .node circle.ring{fill:#0b3029;stroke:#3c7a6c;stroke-width:2.5;transition:transform .2s}
+#map .node circle.glow{fill:none;stroke-width:8;opacity:.25}
+#map .node text{fill:#e6f2ed;font:700 15px "Inter Tight",sans-serif;pointer-events:none}
+#map .node text.p{font:500 11px Inter,sans-serif;fill:#9cc2b7}
+#map .node:hover circle.ring,#map .node:focus-visible circle.ring{stroke:#fff;stroke-width:3.5}
+#map .node:focus-visible circle.glow{stroke:#ff6f59;opacity:.9}
+#map .s1 circle.ring{stroke:#ff6f59;fill:#3a1a14}#map .s1 circle.glow{stroke:#ff6f59}
+#map .s2 circle.ring{stroke:#ffc857;fill:#3a3012}#map .s2 circle.glow{stroke:#ffc857}
+#map .s3 circle.ring{stroke:#c6f26b;fill:#24401a}#map .s3 circle.glow{stroke:#c6f26b;opacity:.45;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.1}}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid}
+.key .k0{border-color:#3c7a6c}.key .k1{border-color:#ff6f59;background:#3a1a14}.key .k2{border-color:#ffc857;background:#3a3012}.key .k3{border-color:#c6f26b;background:#24401a}
+.qcard{background:rgba(0,0,0,.2);border:1px solid var(--line);border-left:4px solid #ff6f59;border-radius:14px;padding:16px 16px 14px!important}
+.qhead{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:13px;font-size:13px;font-weight:600;background:#123f36;color:var(--ink);border:1px solid var(--line)}
+.chip.topic{background:#c6f26b;color:#0b2a1a;border-color:#c6f26b}
+.chip.marks{background:#ff6f59;color:#2b0b05;border-color:#ff6f59}
+.cmd{position:relative;cursor:help;text-decoration:underline dotted}
+.cmd .pop{position:absolute;left:0;top:calc(100% + 6px);z-index:5;width:min(260px,70vw);background:#fff;color:#10201d;padding:8px 10px;border-radius:8px;font-weight:500;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .15s}
+.cmd:hover .pop,.cmd:focus .pop{opacity:1}
+.qcard .txt{font-size:19px;line-height:1.4}
+.wc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--mut);margin:6px 0 2px}
+.wc i{flex:0 0 120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.wc s{display:block;height:100%;width:0;background:#ffc857;transition:width .3s}
+.wc.done s{background:#c6f26b}
+.rtop{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.rtop p{flex:1 1 220px;margin:0}
+.sring{flex:none;width:104px;height:104px;position:relative}
+.sring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.sring circle{fill:none;stroke-width:10}
+.sring .bg{stroke:var(--line)}
+.sring .fg{stroke-linecap:round;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.9,.3,1)}
+.sring b{position:absolute;inset:0;display:grid;place-items:center;font:700 22px/1 "Inter Tight",sans-serif;text-align:center}
+.sring b small{display:block;font:500 12px Inter,sans-serif;color:var(--mut);margin-top:2px}
+.res ul.ok,.res ul.no{list-style:none;padding-left:0}
+.res ul.ok li,.res ul.no li{position:relative;padding-left:28px;margin:6px 0;animation:slide .4s ease-out both}
+.res ul li:nth-child(2){animation-delay:.08s}.res ul li:nth-child(3){animation-delay:.16s}.res ul li:nth-child(4){animation-delay:.24s}.res ul li:nth-child(5){animation-delay:.32s}.res ul li:nth-child(n+6){animation-delay:.4s}
+.res ul.ok li::before,.res ul.no li::before{position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+.res ul.ok li::before{content:"\2713";background:#c6f26b;color:#0b2a1a}
+.res ul.no li::before{content:"\2715";background:#ff6f59;color:#2b0b05}
+@keyframes slide{from{opacity:0;transform:translateX(-10px)}}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.badge{display:grid;justify-items:center;gap:4px;text-align:center;font-size:11px;line-height:1.2;color:var(--mut)}
+.badge svg{width:48px;height:48px}
+.badge.on{color:var(--ink)}
+.badge:not(.on) svg{opacity:.3;filter:grayscale(1)}
+.toasts{position:fixed;top:16px;right:16px;z-index:70;display:grid;gap:8px;width:min(340px,calc(100% - 32px))}
+.toast{background:#041f1a;color:#e6f2ed;border:1px solid #c6f26b;border-radius:14px;padding:12px 14px;box-shadow:0 10px 40px rgba(0,0,0,.4),0 0 24px rgba(198,242,107,.25);display:flex;gap:12px;align-items:center;animation:tin .45s cubic-bezier(.2,1.4,.4,1)}
+.toast svg{width:40px;height:40px;flex:none}
+.toast b{display:block;color:#c6f26b}
+.toast.out{animation:tout .35s ease-in forwards}
+@keyframes tin{from{opacity:0;transform:translateX(40px) scale(.9)}}
+@keyframes tout{to{opacity:0;transform:translateX(40px)}}
+.area>h2{display:flex;align-items:center;gap:14px}
+.area>h2::before{content:attr(data-l);flex:none;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:14px;background:#041f1a;color:#c6f26b;font-size:1.1em;box-shadow:0 0 0 2px #c6f26b inset}
+.t h3 span{display:inline-block;background:#ff6f59;color:#2b0b05;border-radius:8px;padding:0 8px;margin-right:8px;font-size:15px;vertical-align:2px}
+nav.toc{backdrop-filter:blur(8px);background:color-mix(in srgb,var(--bg) 88%,transparent)}
+html.a-hc .hero{--bg:#000;--ink:#fff;--mut:#fff;--line:#fff;--card:#111;--acc:#ffef00;background:#000}
+html.a-hc .player,html.a-hc .mapwrap,html.a-hc .qcard{background:#000;border:2px solid #fff;box-shadow:none}
+html.a-hc .player .stats b,html.a-hc .hero h1 em{color:#ffef00;text-shadow:none}
+html.a-hc .chip.topic,html.a-hc .chip.marks{background:#ffef00;color:#000;border-color:#ffef00}
+html.a-hc .area>h2::before{background:#000;color:#ffef00;box-shadow:0 0 0 2px #ffef00 inset}
+html.a-hc .t h3 span{background:#ffef00;color:#000}
+</style>
+<button id="a11y-btn" aria-haspopup="dialog" aria-controls="a11y" aria-expanded="false">Accessibility</button>
+<div id="a11y" role="dialog" aria-labelledby="a11y-h" hidden>
+ <div class="top"><h2 id="a11y-h">Accessibility</h2><button class="ghost" id="a11y-x">Close</button></div>
+ <p class="hint">Settings are saved in this browser.</p>
+ <fieldset><legend>Text size</legend><div class="seg" data-k="size">
+  <label><input type="radio" name="a-size" value="1"><span>Normal</span></label>
+  <label><input type="radio" name="a-size" value="1.15"><span>Large</span></label>
+  <label><input type="radio" name="a-size" value="1.3"><span>Larger</span></label>
+  <label><input type="radio" name="a-size" value="1.5"><span>Largest</span></label></div></fieldset>
+ <fieldset><legend>Font</legend><div class="seg" data-k="font">
+  <label><input type="radio" name="a-font" value=""><span>Default</span></label>
+  <label><input type="radio" name="a-font" value="read"><span>Easy to read</span></label>
+  <label><input type="radio" name="a-font" value="lex"><span>Dyslexia-friendly</span></label></div></fieldset>
+ <fieldset><legend>Colours</legend><div class="seg" data-k="theme">
+  <label><input type="radio" name="a-theme" value=""><span>Match device</span></label>
+  <label><input type="radio" name="a-theme" value="light"><span>Light</span></label>
+  <label><input type="radio" name="a-theme" value="dark"><span>Dark</span></label>
+  <label><input type="radio" name="a-theme" value="hc"><span>High contrast</span></label></div></fieldset>
+ <fieldset><legend>Reading and motion</legend>
+  <label class="tog"><input type="checkbox" data-k="wide"><span>Wider spacing<small>More space between lines, letters and words.</small></span></label>
+  <label class="tog"><input type="checkbox" data-k="rm"><span>Reduce motion<small>Turns off shimmer, spinners and slide-ins.</small></span></label>
+  <label class="tog"><input type="checkbox" data-k="focus"><span>Bigger focus outline<small>Easier to see where you are when using the keyboard.</small></span></label>
+  <label class="tog"><input type="checkbox" data-k="links"><span>Underline links</span></label>
+ </fieldset>
+ <fieldset><legend>Listening and speaking</legend>
+  <label class="tog"><input type="checkbox" data-k="say"><span>Read-aloud buttons<small>Adds Read aloud to questions, feedback and flashcards.</small></span></label>
+  <label class="tog"><input type="checkbox" data-k="auto"><span>Read new questions automatically</span></label>
+  <label for="a-rate"><b>Reading speed</b> <span id="a-rate-v"></span></label>
+  <input type="range" id="a-rate" min="0.7" max="1.5" step="0.1">
+  <p class="hint" id="a-voice"></p>
+ </fieldset>
+ <fieldset><legend>Exam arrangements</legend>
+  <label class="tog"><input type="checkbox" data-k="extra"><span>25% extra time in mock papers<small>For students with an access arrangement. Applies to the next mock you start.</small></span></label>
+ </fieldset>
+ <fieldset><legend>Keyboard shortcuts</legend>
+  <p class="hint" style="margin:0"><kbd>Alt</kbd> + <kbd>N</kbd> new question · <kbd>Ctrl</kbd> + <kbd>Enter</kbd> mark your answer · <kbd>Esc</kbd> close this panel</p>
+ </fieldset>
+ <div class="row" style="margin-top:20px"><button class="ghost" id="a11y-reset">Reset to defaults</button></div>
+</div>
+<script>
+const A11Y=(()=>{
+ const DEF={size:'1',font:'',theme:'',wide:false,rm:false,focus:false,links:false,say:true,auto:false,rate:1,extra:false};
+ let s={...DEF};try{s={...DEF,...JSON.parse(localStorage.getItem('u1a11y')||'{}')}}catch(e){}
+ const root=document.documentElement,orig=root.getAttribute('data-theme'),fonts={};
+ const save=()=>{try{localStorage.setItem('u1a11y',JSON.stringify(s))}catch(e){}};
+ function loadFont(k){const fam={read:'Atkinson+Hyperlegible:wght@400;700',lex:'Lexend:wght@400;600'}[k];if(!fam||fonts[k])return;fonts[k]=1;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+fam+'&display=swap';document.head.appendChild(l)}
+ function apply(){
+  document.body.style.zoom=s.size==='1'?'':s.size;
+  root.classList.toggle('a-read',s.font==='read');root.classList.toggle('a-lex',s.font==='lex');loadFont(s.font);
+  root.classList.toggle('a-hc',s.theme==='hc');
+  if(s.theme==='light'||s.theme==='dark')root.setAttribute('data-theme',s.theme);else if(s.theme==='hc')root.setAttribute('data-theme','dark');else if(orig)root.setAttribute('data-theme',orig);else root.removeAttribute('data-theme');
+  ['wide','rm','focus','links'].forEach(k=>root.classList.toggle('a-'+k,!!s[k]));
+  document.querySelectorAll('.say').forEach(b=>b.hidden=!s.say);
+  const r=document.getElementById('a-rate'),rv=document.getElementById('a-rate-v');if(r){r.value=s.rate;rv.textContent=Number(s.rate).toFixed(1)+'×'}
+ }
+ function sync(){
+  document.querySelectorAll('#a11y .seg').forEach(g=>g.querySelectorAll('input').forEach(i=>i.checked=String(s[g.dataset.k])===i.value));
+  document.querySelectorAll('#a11y .tog input').forEach(i=>i.checked=!!s[i.dataset.k]);
+ }
+ apply();
+ return{get:()=>s,set:(k,v)=>{s[k]=v;save();apply()},reset:()=>{s={...DEF};save();apply();sync()},sync,apply};
+})();
+</script>
+<script src="more_it.js"></script>
+<script src="../marker.js"></script>
+<script>
+{
+const TOPICS=[
+ ['ALL','Any topic (mixed)'],
+ ['A1','A1 Digital devices & design notation (flowcharts, network diagrams)'],
+ ['A2','A2 Peripherals, assistive tech, storage, manual vs automatic processing'],
+ ['A3','A3 Operating systems, OS functions, user interfaces, open source vs proprietary, file formats'],
+ ['A4','A4 Choosing IT systems, user needs, compatibility, automation'],
+ ['A5','A5 Emerging technologies (AI, IoT, blockchain, VR/AR)'],
+ ['B1','B1 Connection methods (Ethernet, Wi-Fi, Bluetooth, USB, fibre, mobile)'],
+ ['B2','B2 Networks: PAN, LAN, WAN, VPN; star, bus, ring topologies'],
+ ['B3','B3 Protocols (HTTP, HTTPS, SMTP), bandwidth, latency, compression, codecs'],
+ ['C1','C1 Cloud (public/private/hybrid; IaaS/PaaS/SaaS), remote working, choosing online systems'],
+ ['C2','C2 Online communities (social media, blogs, wikis, forums, IM, podcasts)'],
+ ['D1','D1 Threats (malware, hacking, social engineering, internal, natural) and impacts'],
+ ['D2','D2 Protection (permissions, MFA, encryption, antivirus, firewalls, backups, disaster recovery)'],
+ ['E1','E1 Online services (retail, education, collaborative/remote working, transactional data)'],
+ ['E2','E2 Primary/secondary data, reliability, bias, validation, verification, interface design'],
+ ['F1','F1 Moral & ethical issues (privacy, surveillance, environment, digital divide, AUPs)'],
+ ['F2','F2 Legal: Computer Misuse Act, GDPR/DPA 2018, Copyright Act, DSE health & safety']
+];
+const ids=TOPICS.slice(1).map(t=>t[0]);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('#topic').innerHTML=TOPICS.map(t=>`<option value="${t[0]}">${esc(t[1])}</option>`).join('');
+
+let store={};try{store=JSON.parse(localStorage.getItem('u1scores')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('u1scores',JSON.stringify(store))}catch(e){}};
+function bars(){
+ let got=0,out=0;
+ $('#bars').innerHTML=ids.map(id=>{const s=store[id];if(s){got+=s.g;out+=s.o}const p=s&&s.o?Math.round(s.g/s.o*100):0;
+  return `<div class="bar"><span>${id}</span><i><s style="width:${p}%"></s></i><span>${s?p+'%':'–'}</span></div>`}).join('');
+ $('#tot').textContent=out?`Total: ${got} / ${out} marks (${Math.round(got/out*100)}%)`:'No answers marked yet.';
+ if(typeof drawMap==='function')drawMap();
+}
+function record(id,g,o){if(!ids.includes(id))return;const s=store[id]||{g:0,o:0};s.g+=g;s.o+=o;store[id]=s;save();bars();recs();GAME.marks(id,g,o)}
+let miss=[];try{miss=JSON.parse(localStorage.getItem('u1miss')||'[]')}catch(e){}
+const saveMiss=()=>{try{localStorage.setItem('u1miss',JSON.stringify(miss.slice(-100)))}catch(e){}};
+const KEEP=['topic','question','scenario','command','marks','scheme','mcq','options','answer','explain'];
+function addMiss(q,g){const m={};KEEP.forEach(k=>{if(q[k]!==undefined)m[k]=q[k]});m.got=g;m.at=new Date().toLocaleDateString('en-GB');miss=miss.filter(x=>x.question!==q.question);miss.push(m);saveMiss();renderMiss();recs();if(typeof GAME!=='undefined')GAME.noteMiss(miss.length)}
+function clearMiss(q){const n=miss.length;miss=miss.filter(x=>x.question!==q.question);if(n!==miss.length){saveMiss();renderMiss();recs();if(!miss.length)GAME.cleared()}}
+
+// Offline bank used when the AI examiner is unavailable
+const BANK=[
+ ['A1',3,'Identify three symbols used in a flowchart and state what each represents.',['Terminator (rounded rectangle) – start/end','Process (rectangle) – an action','Decision (diamond) – yes/no question','Input/output (parallelogram) – data in or out']],
+ ['A1',4,'Explain two reasons why a supermarket uses embedded systems in its self-service checkouts.',['Dedicated function so reliable/fast','Low cost/low power per unit','Barcode/weighing scales capture data automatically','Reduces staff needed / faster for customers']],
+ ['A2',4,'Explain two assistive technologies that could help a visually impaired employee use a computer.',['Screen reader reads on-screen text aloud','So user can navigate without seeing screen','Screen magnifier enlarges part of screen','So low-vision users can read text / braille display / text-to-speech']],
+ ['A2',4,'Compare SSD and HDD storage for a laptop used by a travelling sales rep.',['SSD no moving parts so more robust when moved','SSD faster boot/load','HDD cheaper per GB / more capacity','SSD lower power so better battery life']],
+ ['A3',2,'State two functions of an operating system.',['Memory management','Managing hardware via device drivers','Security / user accounts','Multitasking / scheduling','Networking','File management']],
+ ['A3',4,'Explain one advantage and one disadvantage of a command line interface for a network technician.',['Advantage: powerful/fast commands','Can script/automate tasks / uses few resources','Disadvantage: must remember exact commands','Steep learning curve / errors from typos']],
+ ['A3',6,'Discuss whether a small charity should use open-source or proprietary office software.',['Open source free – saves charity money','Can be customised','Less official support / may need technical skill','Proprietary has official support and updates','Better compatibility with partners’ files','Licence cost; reasoned conclusion linked to charity']],
+ ['A4',6,'Explain three factors a design company should consider when choosing new computers for its staff.',['Specification – powerful CPU/GPU/RAM','Because design software is demanding','Compatibility with existing software/files','So work continues without conversion','Cost/budget incl. training and maintenance','So total cost of ownership is affordable']],
+ ['A5',6,'Discuss the benefits and drawbacks of a retailer using an AI chatbot for customer service.',['Available 24/7','Handles many customers at once / reduces staff costs','Consistent fast answers','May misunderstand / give wrong answers','Customers may prefer humans / frustration','Data privacy and setup/training cost; conclusion']],
+ ['B1',4,'Explain why an office might use Ethernet for desktops but Wi-Fi for laptops.',['Ethernet faster/more stable','Desktops do not move so cable is fine','Wi-Fi gives mobility','Laptops move between meeting rooms']],
+ ['B2',6,'A school is setting up a new network. Explain two advantages and one disadvantage of a star topology.',['Cable fault only affects one device','So rest of network keeps working','Easy to add new devices','Good performance / fewer collisions','Central switch is single point of failure','If switch fails whole network down']],
+ ['B2',2,'State the difference between a LAN and a WAN.',['LAN covers small area / one site','WAN covers large geographical area / uses third-party links']],
+ ['B3',4,'Explain the difference between lossy and lossless compression, giving an example of when each is suitable.',['Lossy permanently removes data','e.g. streaming video/JPEG photos online','Lossless can restore original exactly','e.g. text documents/medical images/code']],
+ ['B3',4,'Explain why an online shop must use HTTPS rather than HTTP.',['HTTPS encrypts data in transit','So card details/passwords cannot be read if intercepted','Shows padlock/authenticates site','Builds customer trust / needed for payment compliance']],
+ ['C1',6,'Explain the differences between SaaS, PaaS and IaaS.',['SaaS – complete software via web','e.g. Microsoft 365','PaaS – platform to develop/run own apps','IaaS – rented virtual servers/storage/networking','Customer manages more with IaaS','Provider manages more with SaaS']],
+ ['C1',9,'Evaluate whether a small accountancy firm should move its files to a public cloud.',['Access from anywhere / supports remote working','Lower upfront cost, no server to maintain','Automatic backups / scalability','Security and confidentiality of client financial data','Reliance on internet connection','GDPR/data location; subscription costs; supported conclusion']],
+ ['C2',4,'Explain two ways a business could use online communities to support its customers.',['Forum where customers help each other','Reduces support costs / searchable answers','Social media to post updates/respond','Quick communication builds loyalty']],
+ ['D1',4,'Describe what is meant by phishing and explain one way staff can avoid falling for it.',['Fake email/message pretending to be trusted organisation','Tricks user into giving details or clicking link','Check sender address / hover over links','Training / never enter details from email links']],
+ ['D1',6,'Explain three impacts on a company of a data breach.',['Financial loss','Fines from ICO / compensation','Reputational damage','Customers lose trust and leave','Legal action','Downtime/recovery costs']],
+ ['D2',6,'Explain three methods a hospital could use to protect patient records.',['Access permissions / least privilege','Only relevant staff see records','Encryption','Data unreadable if stolen','MFA / strong authentication','Stops access with stolen password; backups for recovery']],
+ ['D2',4,'Explain the purpose of a disaster recovery plan.',['Sets out how to restore systems/data after an incident','Reduces downtime','Defines roles and priorities','Includes backups/alternative site and testing']],
+ ['E1',6,'Discuss the impact on employees of a company introducing permanent remote working.',['No commute saves time/money','Flexible hours / work–life balance','Isolation / less team bonding','Blurred boundaries / overworking','Need reliable internet/equipment','Security of home networks; conclusion']],
+ ['E2',4,'Explain the difference between validation and verification, with an example of each.',['Validation checks data is sensible/reasonable','e.g. range check age 0–120','Verification checks data entered matches source','e.g. double entry of email address']],
+ ['E2',4,'Explain one advantage and one disadvantage of using secondary data for market research.',['Quick and cheap to obtain','Large datasets available','May be out of date or biased','Not collected for your exact purpose']],
+ ['F1',6,'Discuss the ethical issues of an employer monitoring staff emails and keystrokes.',['Protects company data / detects misuse','Ensures productivity / compliance','Invasion of privacy','Damages trust and morale','Must be transparent / in AUP / consent','Proportionality; conclusion']],
+ ['F1',4,'Explain two environmental impacts of IT systems.',['E-waste from discarded devices','Toxic materials/landfill unless recycled','Energy use of data centres/devices','Carbon emissions; or positive – less travel through remote working']],
+ ['F2',3,'State three offences under the Computer Misuse Act 1990.',['Unauthorised access to computer material','Unauthorised access with intent to commit further offences','Unauthorised acts to impair operation (malware/DoS)','Making/supplying tools for misuse']],
+ ['F2',6,'Explain three principles of data protection legislation a website must follow when collecting customer data.',['Lawful, fair, transparent','Tell customers why data is collected','Data minimisation','Only collect what is needed','Security / integrity and confidentiality','Storage limitation / accuracy']],
+ ['F2',4,'Explain two duties of an employer under the Display Screen Equipment Regulations.',['Assess workstations','To reduce risk of RSI/back pain','Plan breaks/changes of activity','Provide eye tests for DSE users / adjustable equipment']]
+];
+if(window.MORE_BANK)BANK.push(...window.MORE_BANK);
+const MCQ=[
+ ['B3','Which protocol is used to send email between mail servers?',['SMTP','HTTP','IMAP','FTP'],0],
+ ['B2','Which topology has every device connected to a central switch?',['Bus','Ring','Star','Mesh'],2],
+ ['C1','Microsoft 365 accessed in a browser is an example of…',['IaaS','PaaS','SaaS','Private cloud'],2],
+ ['B3','Which file format uses lossless compression?',['JPEG','MP3','PNG','MP4'],2],
+ ['A3','Which OS type must respond within guaranteed time limits?',['Batch','Real-time','Multi-user','Distributed'],1],
+ ['E2','Typing your email address twice on a form is an example of…',['Range check','Verification','Presence check','Encryption'],1],
+ ['F2','Spreading ransomware is an offence under which Act?',['Copyright, Designs and Patents Act','Computer Misuse Act 1990','Equality Act 2010','Freedom of Information Act'],1],
+ ['D1','A phone call pretending to be the bank to get a PIN is…',['Vishing','Smishing','Worm','DDoS'],0],
+ ['B2','Which network creates an encrypted tunnel over the internet?',['PAN','LAN','VPN','Bus'],2],
+ ['D2','Something you know + something you have is…',['Encryption','Multi-factor authentication','A firewall','Least privilege'],1],
+ ['A2','Which storage media is most often used for long-term archive backups in data centres?',['Optical disc','USB flash drive','Magnetic tape','SD card'],2],
+ ['F2','Under UK GDPR, notifiable breaches must be reported to the ICO within…',['24 hours','72 hours','7 days','30 days'],1]
+];
+
+BANK.push(
+ ['A1',2,'State two features of an embedded system.',['Dedicated to a single/specific task','Built into a larger device','Low power / small','Often real-time / little or no user interface']],
+ ['A1',4,'Describe the role of a file server and a web server on a company network.',['File server stores shared files centrally','Controls access/permissions and backups','Web server stores and delivers web pages','Responds to HTTP/HTTPS requests from browsers']],
+ ['A1',6,'Explain why a network diagram is useful when a school plans to upgrade its network.',['Shows all devices and how they connect','So technicians can plan changes/cabling','Identifies single points of failure','So redundancy can be added','Shows where security devices (firewall) sit','Useful documentation for troubleshooting/communicating with others']],
+ ['A1',4,'A flowchart for a login system has a decision box with only one exit arrow. Explain why this is poor practice and how to fix it.',['A decision has two possible outcomes','The other outcome has no path so the process is incomplete/ambiguous','Add a second labelled arrow (Yes/No)','e.g. "No" loops back to re-enter password / counts attempts']],
+ ['A1',8,'A cinema chain is replacing paper tickets with a system of online booking, self-service kiosks and handheld scanners at screen doors. Evaluate the use of these digital devices for the cinema.',['Kiosks/online booking available 24/7, reduce queues','Fewer box office staff needed, lower costs','Scanners speed up entry and record attendance data automatically','Data helps plan screenings/marketing','High setup and maintenance cost','Failure/downtime stops sales or entry; needs backup plan','Some customers (elderly, no smartphone) may struggle – accessibility','Supported conclusion weighing benefits against costs/risks']],
+ ['A2',2,'Give two examples of input devices used in a supermarket.',['Barcode scanner','Weighing scales','Chip and PIN/contactless card reader','Touchscreen','RFID reader / camera']],
+ ['A2',4,'Explain two benefits of speech-to-text software for a user with limited hand movement.',['Can enter text without typing','So they can work independently/at a reasonable speed','Can control the computer with voice commands','Reduces pain/fatigue from using a keyboard']],
+ ['A2',6,'A photographer needs storage for thousands of large RAW images. Explain three characteristics of storage media she should consider.',['Capacity','RAW files are large so needs TBs','Speed/transfer rate','Faster copying and editing of large files','Durability/portability','Takes drives on location so robustness matters (SSD)','Cost per GB / reliability for backups']],
+ ['A2',4,'Describe the difference between manual and automatic data processing, using a library as an example.',['Manual: done by people by hand','e.g. librarian writing loans on cards','Automatic: done by computer','e.g. scanning barcodes of books and library cards']],
+ ['A2',9,'A small bakery currently records all orders and stock on paper. Discuss whether it should move to automatic data processing.',['Faster processing of orders','Fewer errors / validation','Easier to search and analyse sales data','Automatic stock alerts / reordering','Setup cost of hardware/software','Staff training needed','Risk of system failure / need backups','Data protection responsibilities','Conclusion linked to size of the bakery']],
+ ['A3',2,'Identify two types of user interface.',['Command line','Menu-driven','Graphical user interface (GUI)','Touchscreen GUI','Voice/natural language']],
+ ['A3',4,'Explain why a hospital patient monitor uses a real-time operating system.',['Must respond to inputs immediately/within a guaranteed time','Delays could put a patient’s life at risk','Continuously processes sensor data','Triggers alarms instantly when readings are abnormal']],
+ ['A3',4,'Explain two functions of an operating system that support multitasking.',['Scheduling/process management','Shares CPU time between programs so they appear to run at once','Memory management','Allocates separate RAM to each program / uses virtual memory']],
+ ['A3',4,'A student saves an essay as .docx and the teacher cannot open it. Explain why and suggest a solution.',['.docx is a proprietary format needing compatible software','Teacher may not have Word / has incompatible software','Save/export in an open or universal format','e.g. PDF or .odt / use cloud software that opens it']],
+ ['A3',6,'Explain the differences between a GUI and a menu-driven interface, giving a suitable use for each.',['GUI uses windows, icons, menus, pointer','Intuitive, suits general computer users/multitasking','Needs more processing power/memory','Menu-driven offers limited list of options','Simple, suits public devices e.g. ATM/ticket machine','Restricts users to set tasks']],
+ ['A4',2,'State two costs, other than purchase price, of a new IT system.',['Installation','Training','Maintenance/support','Licences/subscriptions','Upgrades','Data migration']],
+ ['A4',4,'Explain how automation could affect the working practices of staff in a warehouse.',['Robots/scanners take over repetitive tasks','So fewer staff needed / job losses','Staff need training for new roles e.g. maintaining systems','Faster, more accurate picking changes targets/shift patterns']],
+ ['A4',12,'A secondary school is deciding whether to give every student a tablet or a laptop. Evaluate the factors the school should consider before choosing.',['User needs: typing essays favours laptops','Tablets lighter, longer battery, touch/stylus','Compatibility with school software/network','Cost per device across many students, insurance, repairs','Durability/damage risk','Security and management of devices','Accessibility features','Training for staff and students','Supported judgement']],
+ ['A5',2,'Give two examples of Internet of Things devices.',['Smart thermostat','Smart speaker','Smart meter','Fitness tracker/smartwatch','Connected security camera','Industrial sensors']],
+ ['A5',4,'Explain two risks of a home owner using IoT devices.',['Weak security / default passwords','Hackers could take control or access the network','Privacy','Devices collect data on daily habits which may be shared/sold']],
+ ['A5',6,'Explain how virtual reality could be used for training employees and one limitation.',['Simulates dangerous/expensive situations safely','e.g. surgeons, pilots, fire drills','Repeatable practice without real equipment','Consistent training wherever staff are','Limitation: cost of headsets/software development','Motion sickness / not fully realistic']],
+ ['A5',9,'A logistics company is considering using AI to plan delivery routes. Discuss the benefits and challenges of this.',['Optimised routes save fuel/time','Adapts to live traffic data','Reduces planning workload','Better customer delivery estimates','High development/implementation cost','Needs large amounts of good-quality data','Errors/unexpected situations need human oversight','Staff concerns about jobs / need training','Conclusion']],
+ ['B1',2,'State two advantages of wired connections over wireless.',['Faster/higher bandwidth','More stable/reliable','Lower latency','More secure – harder to intercept','Less interference']],
+ ['B1',4,'Explain why Bluetooth is suitable for wireless headphones.',['Low power use','So headphone battery lasts longer','Short range is fine because phone is nearby','Easy pairing / no network needed']],
+ ['B1',6,'A café wants to offer internet to customers. Explain the advantages and disadvantages of providing Wi-Fi.',['Attracts customers / they stay longer','Customers can use own devices without cables','Easy to add many users','Bandwidth shared so may be slow when busy','Security risks – must separate from business network','Range/interference; legal responsibility for misuse']],
+ ['B2',2,'Give one advantage and one disadvantage of a bus topology.',['Advantage: cheap/less cable/easy to set up','Disadvantage: backbone failure stops whole network','Collisions slow performance as traffic grows']],
+ ['B2',4,'Explain how a VPN allows an employee to work securely from home.',['Creates an encrypted tunnel over the internet','So data cannot be read if intercepted','Connects to the company’s private network','So they can access internal files/systems as if in the office']],
+ ['B2',4,'Explain two ways a poorly designed network could increase downtime for a business.',['Single point of failure e.g. one switch','If it fails everyone loses access','No redundant links/backup internet connection','Faults take longer to find/fix without documentation']],
+ ['B2',9,'A dental practice with 12 staff is setting up its first network. Discuss whether it should use a client–server or peer-to-peer network.',['Client–server centralises patient records','Central backups and security/permissions','Easier to manage users','Needs a server and IT expertise – cost','Peer-to-peer cheap and simple for small offices','But security and backups harder, data spread across PCs','Patient data is sensitive – GDPR considerations','Conclusion']],
+ ['B3',2,'State the difference between bandwidth and latency.',['Bandwidth: amount of data that can be sent per second','Latency: delay before data arrives']],
+ ['B3',4,'Explain why latency matters more than bandwidth for online gaming.',['Games send small amounts of data frequently','Delay causes lag/actions arrive late','Players need fast reactions/real-time updates','High bandwidth doesn’t help if responses are delayed']],
+ ['B3',4,'Explain why a video streaming service uses codecs.',['Codecs compress video','Reduces file size/bandwidth so it streams smoothly','Decodes on the viewer’s device for playback','Allows quality to adjust to connection speed']],
+ ['B3',6,'Explain three factors that affect how quickly a file is transmitted over a network.',['Bandwidth','Higher bandwidth means more data per second','File size/type','Compressed files transmit faster','Network traffic/number of users','Congestion shares bandwidth; latency/distance/interference']],
+ ['C1',2,'State two features of a public cloud.',['Run by third-party provider','Shared infrastructure','Pay-as-you-go/subscription','Scalable','Accessed over the internet']],
+ ['C1',4,'Explain why a bank might choose a private cloud instead of a public cloud.',['More control over data and security','Customer financial data is highly sensitive','Easier to meet regulations/compliance','Can customise to its own needs']],
+ ['C1',6,'Explain how remote desktop software helps an IT support team.',['Technician can control a user’s computer from elsewhere','Fixes problems without travelling','Faster support / less downtime','Can see exactly what the user sees','Supports staff working from home','Must be secured to stop unauthorised access']],
+ ['C1',12,'An online clothing retailer is deciding whether to move its website and stock database to a hybrid cloud. Evaluate this decision.',['Scalability for busy periods e.g. Black Friday','Sensitive customer/payment data kept in private part','Public part reduces cost','Less in-house hardware to maintain','Complexity of managing two environments','Integration and data transfer between them','Reliance on provider/internet, downtime risk','Ongoing costs, staff skills, GDPR compliance','Justified conclusion']],
+ ['C2',2,'Give two features of a wiki.',['Pages can be edited by users','Collaborative','Revision history','Links between pages','Searchable']],
+ ['C2',4,'Explain two risks to a company of having an official social media account.',['Negative comments/posts can go viral','Damaging reputation','Staff may post inappropriate or confidential content','Account hacked/data leaks']],
+ ['C2',6,'Discuss whether a youth football club should use a group chat app or a website forum to communicate with parents.',['Group chat instant, most parents already have the app','Good for urgent changes e.g. cancelled matches','Messages get lost, notifications annoying','Forum organised, searchable, permanent','Parents must log in so may not check it','Privacy/safeguarding of children’s details; moderation; conclusion']],
+ ['D1',2,'State two types of malware.',['Virus','Worm','Trojan','Ransomware','Spyware/keylogger','Adware','Rootkit']],
+ ['D1',4,'Explain two internal threats to an organisation’s data.',['Disgruntled employee deliberately steals/deletes data','Could sell data or sabotage systems','Accidental actions e.g. deleting files, sending email to wrong person','Lost unencrypted laptops/USB drives; weak passwords']],
+ ['D1',4,'Explain how a DDoS attack affects an online business.',['Website flooded with traffic from many devices','Real customers cannot access it','Lost sales during downtime','Reputational damage / cost of mitigation']],
+ ['D1',6,'Explain what social engineering is and give two examples.',['Manipulating people rather than hacking technology','To gain access to data or systems','Phishing – fake emails asking for details','Pretexting/vishing – pretending to be IT support on phone','Shoulder surfing/tailgating','Relies on trust, urgency or fear']],
+ ['D1',12,'A university has suffered a ransomware attack that encrypted student records. Evaluate the impact on the university and the students.',['Teaching/admin disrupted, downtime','Financial cost: recovery, possible ransom, investigation','Fines from ICO if personal data breached','Reputational damage – fewer applicants','Students’ personal data possibly leaked – identity theft, distress','Delays to grades/funding','Paying ransom doesn’t guarantee recovery','Impact reduced if backups and plan existed','Justified conclusion']],
+ ['D2',2,'Give two examples of biometric authentication.',['Fingerprint','Facial recognition','Iris/retina scan','Voice recognition']],
+ ['D2',4,'Explain the difference between a full backup and an incremental backup.',['Full backup copies all data each time','Slow and uses lots of storage but quick to restore','Incremental copies only data changed since last backup','Faster/smaller but restoring needs the full backup plus every increment']],
+ ['D2',4,'Explain why a business should pay for antivirus software rather than use a free version.',['Paid versions include extra features','e.g. firewall, phishing protection, central management','Official support and guaranteed updates','Licensed for commercial use']],
+ ['D2',6,'Explain how file permissions protect data in a school network.',['Users only access files they need (least privilege)','Students cannot see staff/exam files','Different levels: read, write, modify, full control','Stops accidental deletion/changes','Groups make management easier','Reduces impact if an account is compromised']],
+ ['D2',12,'A small online business has never had a security policy. Evaluate the measures it should include to protect its data while keeping systems easy for staff to use.',['Strong password policy / MFA','Balance – too strict leads to workarounds','Encryption of customer data and HTTPS','Firewall and antivirus kept updated','Regular tested backups, off-site/cloud','Staff training on phishing','Access levels by role','Cost relative to small business budget','Justified conclusion on priorities']],
+ ['E1',2,'State two features of an online shopping website that help customers make decisions.',['Product reviews/ratings','Recommendations','Detailed descriptions/images','Size guides','Comparison tools','Returns policy']],
+ ['E1',4,'Explain how supermarkets use transactional data from loyalty cards.',['Records what, when and where customers buy','Sends targeted offers/vouchers','Plans stock and promotions','Raises privacy concerns about profiling']],
+ ['E1',9,'Discuss the impact of online learning platforms on college students.',['Learn anytime/anywhere, flexible','Resources available for revision','Supports students who are ill or live far away','Interactive quizzes/instant feedback','Needs a device and reliable internet – digital divide','Less face-to-face interaction/motivation','Screen time and self-discipline issues','Conclusion']],
+ ['E2',2,'Give two examples of primary data collection methods.',['Questionnaire/survey','Interview','Focus group','Observation','Experiment/sensor readings']],
+ ['E2',4,'Explain two ways to check whether a website is a reliable source of data.',['Check author/organisation authority','e.g. government, university, recognised body','Check date it was published/updated','Cross-reference with other sources / check for bias or funding']],
+ ['E2',6,'Explain three validation checks that could be used on an online sign-up form.',['Presence check','Ensures required fields e.g. email aren’t blank','Format check','e.g. email contains @ / postcode pattern','Range check','e.g. age between 13 and 120; length/type checks']],
+ ['E2',6,'Explain how the design of an online survey can improve the accuracy of the data collected.',['Drop-down lists/radio buttons limit invalid answers','Clear instructions and simple wording','Required fields stop missing data','Validation with helpful error messages','Avoid leading questions to reduce bias','Accessible/mobile-friendly so more people complete it properly']],
+ ['F1',2,'State two ways that IT can have a positive environmental impact.',['Less travel through remote working/video calls','Less paper','Smart systems reduce energy use','Better monitoring of environment']],
+ ['F1',4,'Explain why an organisation should have an acceptable use policy.',['Sets clear rules for using IT systems','So staff know what is allowed and the consequences','Protects the organisation legally/security','Explains monitoring so staff are informed']],
+ ['F1',9,'Discuss the moral and ethical issues of police using facial recognition cameras in city centres.',['Helps identify suspects/missing people quickly','Could deter crime and improve public safety','Invasion of privacy – people scanned without consent','Risk of misidentification/bias against some groups','Data storage and who can access it','Chilling effect on freedom','Need for regulation/transparency','Conclusion']],
+ ['F1',6,'Explain three causes of the digital divide.',['Income','Can’t afford devices or broadband','Location','Rural areas have poor connectivity','Age/skills','Older people may lack confidence; disability without assistive tech']],
+ ['F2',2,'Name two pieces of UK legislation relevant to IT systems.',['Computer Misuse Act 1990','Data Protection Act 2018 / UK GDPR','Copyright, Designs and Patents Act 1988','Health and Safety (Display Screen Equipment) Regulations 1992','Equality Act 2010']],
+ ['F2',4,'Explain two rights individuals have under data protection legislation.',['Right of access – subject access request','To see what data is held about them','Right to erasure – right to be forgotten','To have data deleted when no longer needed; rectification/object']],
+ ['F2',4,'A student downloads a paid game from a file-sharing site. Explain which law they have broken and why.',['Copyright, Designs and Patents Act 1988','Software is protected as a literary work','Copying/downloading without permission or licence','Owner loses income; could face legal action']],
+ ['F2',6,'An employee guesses a colleague’s password and reads their emails, then deletes some files. Explain which offences under the Computer Misuse Act this involves.',['Unauthorised access to computer material (Section 1)','Logging in with someone else’s password without permission','Unauthorised acts impairing operation/modifying data (Section 3)','Deleting files without authorisation','If done to commit a further crime it is Section 2','Consequences: fines/imprisonment, dismissal']],
+ ['F2',12,'A gym chain collects members’ personal data, fitness tracker data and payment details. Evaluate how it should meet its legal responsibilities under data protection law.',['Lawful basis and consent, clear privacy notice','Data minimisation – only collect what is needed','Health-related data is special category – extra care','Secure storage: encryption, access control','Keep data accurate and delete when membership ends','Respond to subject access/erasure requests','Report breaches to ICO within 72 hours','Staff training; cost vs fines/reputation','Justified conclusion']]
+);
+MCQ.push(
+ ['A1','A device that does one dedicated job inside a washing machine is…',['A server','An embedded system','A multifunctional device','A mainframe'],1],
+ ['A1','Which flowchart symbol represents an input or output?',['Diamond','Rectangle','Parallelogram','Oval'],2],
+ ['A1','Which device provides web pages to browsers across a network?',['File server','Print server','Web server','Router'],2],
+ ['A2','Which assistive technology reads on-screen text aloud?',['Screen magnifier','Screen reader','Braille embosser','Trackball'],1],
+ ['A2','Which storage is fastest for loading an operating system?',['Magnetic tape','DVD','SSD','HDD'],2],
+ ['A2','Which is an output device?',['Scanner','Microphone','Actuator','Barcode reader'],2],
+ ['A3','Which software type has freely available source code?',['Proprietary','Bespoke','Open source','Shareware'],2],
+ ['A3','Which OS processes payroll overnight with no user interaction?',['Real-time','Batch','Mobile','Multi-user'],1],
+ ['A3','Software that lets the OS communicate with a printer is a…',['Utility','Device driver','Codec','Compiler'],1],
+ ['A3','Which image format supports transparency and is lossless?',['JPEG','PNG','MP3','BMP'],1],
+ ['A3','ATMs typically use which interface?',['Command line','Menu-driven','Voice','WIMP desktop'],1],
+ ['A4','"Will it work with our existing software?" is a question about…',['Scalability','Compatibility','Latency','Ergonomics'],1],
+ ['A5','A tamper-evident ledger shared across many computers is…',['Cloud storage','Blockchain','A VPN','IoT'],1],
+ ['A5','A fridge that reorders milk over the internet is an example of…',['Blockchain','Virtual reality','Internet of Things','Batch processing'],2],
+ ['B1','Which connection is best for a wireless mouse with low power use?',['Ethernet','Bluetooth','Fibre','4G'],1],
+ ['B1','Which cable carries data as pulses of light?',['Ethernet copper','Coaxial','Fibre optic','USB'],2],
+ ['B2','A network linking a company’s offices in London and Leeds is a…',['PAN','LAN','WAN','Bus'],2],
+ ['B2','In which topology does one backbone cable break stop the whole network?',['Star','Bus','Mesh','Tree'],1],
+ ['B2','A smartwatch connected to a phone forms a…',['WAN','LAN','PAN','VPN'],2],
+ ['B3','Which protocol encrypts web traffic?',['HTTP','HTTPS','SMTP','FTP'],1],
+ ['B3','Which email protocol keeps mail synced across devices?',['SMTP','POP3','IMAP','HTTP'],2],
+ ['B3','The delay before data arrives is called…',['Bandwidth','Latency','Jitter','Throughput'],1],
+ ['B3','Which file type uses lossless compression?',['MP3','JPEG','FLAC','MP4'],2],
+ ['B3','DNS is used to…',['Encrypt data','Turn domain names into IP addresses','Send email','Compress video'],1],
+ ['C1','Renting virtual servers from AWS is an example of…',['SaaS','PaaS','IaaS','Private cloud'],2],
+ ['C1','A platform for developers to build and run apps without managing servers is…',['IaaS','PaaS','SaaS','LAN'],1],
+ ['C1','Keeping sensitive data on a private cloud and the rest on a public cloud is…',['Hybrid cloud','Community cloud','Peer-to-peer','A VPN'],0],
+ ['C2','A website that many users can edit collaboratively is a…',['Blog','Podcast','Wiki','Chatroom'],2],
+ ['D1','Malware that encrypts files and demands payment is…',['Spyware','Adware','Ransomware','A worm'],2],
+ ['D1','Malware that spreads across networks by itself is a…',['Trojan','Worm','Keylogger','Rootkit'],1],
+ ['D1','Following an employee through a secure door is…',['Phishing','Tailgating','Pharming','Smishing'],1],
+ ['D1','A phishing attack sent by text message is…',['Vishing','Smishing','Spoofing','Baiting'],1],
+ ['D2','Giving users only the access they need is the principle of…',['Least privilege','Data minimisation','Encryption','Redundancy'],0],
+ ['D2','A backup of only data changed since the last backup is…',['Full','Differential','Incremental','Mirror'],2],
+ ['D2','A device that filters network traffic by rules is a…',['Switch','Firewall','Codec','Hub'],1],
+ ['D2','The 3-2-1 backup rule means…',['3 backups a day, 2 weeks kept, 1 test','3 copies, 2 media types, 1 off-site','3 passwords, 2 factors, 1 admin','3 servers, 2 sites, 1 cloud'],1],
+ ['E1','Data about what customers buy and when is…',['Primary data','Transactional data','Metadata','Biometric data'],1],
+ ['E2','A focus group is an example of…',['Secondary data','Primary data','Validation','Verification'],1],
+ ['E2','Checking an age is between 13 and 120 is a…',['Presence check','Format check','Range check','Double entry'],2],
+ ['E2','Government statistics used in your report are…',['Primary data','Secondary data','Validated data','Transactional data'],1],
+ ['F1','The gap between people with and without access to technology is…',['Netiquette','The digital divide','E-waste','Globalisation'],1],
+ ['F1','Rules telling staff how they may use company IT are an…',['SLA','AUP','NDA','API'],1],
+ ['F2','Copying software without a licence breaks the…',['Computer Misuse Act','Copyright, Designs and Patents Act','Equality Act','Freedom of Information Act'],1],
+ ['F2','Requesting a copy of the data a company holds about you is a…',['Freedom of information request','Subject access request','Right to erasure','Privacy notice'],1],
+ ['F2','Which law requires employers to assess computer workstations?',['Data Protection Act 2018','DSE Regulations 1992','Computer Misuse Act 1990','Copyright Act 1988'],1],
+ ['F2','Collecting only the personal data you actually need is…',['Storage limitation','Data minimisation','Accuracy','Accountability'],1]
+);
+const cmdOf=t=>{const m=String(t).match(/\b(State|Give|Identify|Name|Describe|Explain|Discuss|Evaluate|Assess|Compare|Analyse|Justify|Draw|Produce)\b/i);return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():''};
+let sample=null,cur=null,busy=false;
+const STEPS={q:['Choosing a fresh angle','Writing the scenario','Drafting the mark scheme','Checking it against the spec'],
+ mark:['Reading your answer','Comparing with the mark scheme','Deciding your mark','Writing feedback'],
+ mock:['Planning the paper','Writing the scenarios','Setting the questions','Building mark schemes'],
+ mockmark:['Reading your answers','Marking each question','Totalling by topic','Writing your summary']};
+function loading(el,kind){
+ const st=STEPS[kind],c=CARDS[Math.floor(Math.random()*CARDS.length)],ac=new AbortController(),t0=Date.now();
+ el.innerHTML=`<div class="load fade" role="status" aria-live="polite"><div class="sk" aria-hidden="true"><i></i><i></i><i></i><i style="width:60%"></i></div>
+ <div class="lrow"><span class="spin" aria-hidden="true"></span><span class="lmsg">Big John: ${st[0].toLowerCase()}…</span><span class="lt">0s</span><button class="ghost lcancel">Cancel</button><div class="steps" aria-hidden="true">${st.map((_,i)=>`<b${i?'':' class="on"'}></b>`).join('')}</div></div>
+ <div class="wait"><div class="meta">While you wait · ${esc(c[0])} flashcard</div><b>${esc(c[1])}</b><span class="wdef" hidden>${esc(c[2])}</span><button class="ghost wshow">Show answer</button></div></div>`;
+ const q=s=>el.querySelector(s);
+ q('.lcancel').onclick=()=>ac.abort();
+ q('.wshow').onclick=()=>{q('.wdef').hidden=false;q('.wshow').remove()};
+ const per=kind.startsWith('mock')?10:4,who='Examiner: ';
+ const iv=setInterval(()=>{if(!q('.load')){clearInterval(iv);return}const s=Math.floor((Date.now()-t0)/1000),i=Math.min(st.length-1,Math.floor(s/per));
+  q('.lt').textContent=s+'s';q('.lmsg').textContent=who+st[i].toLowerCase()+'…';el.querySelectorAll('.steps b').forEach((b,j)=>b.classList.toggle('on',j<=i))},500);
+ return{signal:ac.signal,stop:()=>clearInterval(iv)};
+}
+function setBusy(b,btn,label){busy=b;if(btn){btn.disabled=b;if(label)btn.textContent=label}}
+const pickTopic=()=>{const v=$('#topic').value;return v==='ALL'?ids[Math.floor(Math.random()*ids.length)]:v};
+const topicName=id=>(TOPICS.find(t=>t[0]===id)||[,id])[1];
+const typeSpec={short:'a short-answer question worth 1 to 4 marks using command words state, identify, give or describe',explain:'an "explain" question worth 4 to 6 marks, set in a short realistic scenario',long:'an extended-response question worth 8 to 12 marks using discuss or evaluate, set in a realistic organisational scenario (business, school, charity or healthcare) with a few specific details',mcq:''};
+
+function showQ(){
+ const q=cur;const box=$('#qbox');
+ if(q.mcq){
+  box.innerHTML=`<div class="q qcard fade"><div class="qhead"><span class="chip topic">${esc(q.topic)}</span><span class="chip">Multiple choice</span><span class="chip marks">1 mark</span></div><div class="txt">${esc(q.question)}</div></div><div class="row" id="opts">${q.options.map((o,i)=>`<button class="ghost" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="res"></div>`;
+  box.querySelectorAll('#opts button').forEach(b=>b.onclick=()=>{
+   if(q.done)return;q.done=true;const i=+b.dataset.i,ok=i===q.answer;record(q.topic,ok?1:0,1);ok?clearMiss(q):addMiss(q,0);
+   box.querySelectorAll('#opts button')[q.answer].style.background='#e6f5c8';box.querySelectorAll('#opts button')[q.answer].style.color='#10201d';
+   if(!ok){b.style.background='#ff6f59';b.style.color='#2b0b05'}
+   $('#res').innerHTML=`<div class="res"><b>${ok?'Correct.':'Not quite.'}</b> ${esc(q.explain||'')}</div>`;
+  });
+  return;
+ }
+ box.innerHTML=`<div class="q qcard fade"><div class="qhead"><span class="chip topic">${esc(q.topic)}</span>${cmdChip(q.command)}<span class="chip marks">${q.marks} mark${q.marks>1?'s':''}</span></div>${q.scenario?`<div class="scen">${esc(q.scenario)}</div>`:''}<div class="txt">${esc(q.question)}</div></div>
+ <label class="hint" for="ans">Your answer</label><textarea id="ans" placeholder="Write as you would in the exam…"></textarea><div class="wc" aria-live="polite"><i><s></s></i><span></span></div>
+ <div id="hintbox" aria-live="polite"></div><div class="row"><button class="go" id="mark">Mark my answer</button><button class="ghost" id="hint">Hint</button><button class="ghost" id="skip">Skip</button></div><div id="res"></div>`;
+ $('#skip').onclick=newQ;$('#mark').onclick=markLocal;if($('#hint'))MARKER.ui.hintBtn(q,$('#hint'),$('#hintbox'));
+ const tgt=q.marks<=2?q.marks*15:q.marks*30,wc=()=>{const n=($('#ans').value.match(/\S+/g)||[]).length,p=Math.min(100,Math.round(n/tgt*100));$('.wc s').style.width=p+'%';$('.wc').classList.toggle('done',p>=100);$('.wc span').textContent=`${n} word${n===1?'':'s'} · aim for about ${tgt} for ${q.marks} mark${q.marks>1?'s':''} (rough guide)`};
+ $('#ans').addEventListener('input',wc);wc();
+}
+function selfMark(){
+ const q=cur;
+ $('#res').innerHTML=`<div class="res ms"><b>Mark scheme – tick each point you made (max ${q.marks}):</b>${q.scheme.map((p,i)=>`<label><input type="checkbox" data-i="${i}"><span>${esc(p)}</span></label>`).join('')}<div class="row"><button class="go" id="sv">Save my score</button></div></div>`;
+ $('#sv').onclick=()=>{const n=Math.min(q.marks,document.querySelectorAll('#res .ms input:checked').length);record(q.topic,n,q.marks);n/q.marks<0.6?addMiss(q,n):clearMiss(q);$('#sv').replaceWith(Object.assign(document.createElement('b'),{textContent:`Saved: ${n} / ${q.marks}`}))};
+}
+function offlineQ(tp,type){
+ if(type==='mcq'){let pool=MCQ.filter(m=>m[0]===tp);if(!pool.length)pool=MCQ;const m=pool[Math.floor(Math.random()*pool.length)];return{mcq:true,topic:m[0],question:m[1],options:m[2],answer:m[3]}}
+ let pool=BANK.filter(b=>b[0]===tp);if(!pool.length)pool=BANK;const b=pool[Math.floor(Math.random()*pool.length)];
+ return{topic:b[0],marks:b[1],question:b[2],scheme:b[3],command:cmdOf(b[2])};
+}
+async function newQ(){return newQLocal()}
+const SHORT=new Set(['short','explain']);
+const tgtFor=q=>q.marks<=2?q.marks*15:q.marks*30;
+function newQLocal(){
+ if(busy)return;const tp=pickTopic(),type=$('#qtype').value;
+ if(type==='mcq'){cur=offlineQ(tp,type);showQ();return}
+ if(SHORT.has(type)&&Math.random()<.35){const cs=CARDS.filter(c=>c[0]===tp);if(cs.length){cur=MARKER.fromCard(cs[Math.floor(Math.random()*cs.length)]);showQ();return}}
+ const fits=b=>type==='short'?b[1]<=4:type==='explain'?b[1]>=3&&b[1]<=6:b[1]>=6;
+ let pool=BANK.filter(b=>b[0]===tp&&fits(b));if(!pool.length)pool=BANK.filter(b=>b[0]===tp);if(!pool.length)pool=BANK.filter(fits);
+ const b=pool[Math.floor(Math.random()*pool.length)];cur={topic:b[0],marks:b[1],question:b[2],scheme:b[3],command:cmdOf(b[2])};showQ();
+}
+function markLocal(){
+ const q=cur,ans=$('#ans').value.trim();if(!ans){$('#ans').focus();return}
+ const r=MARKER.mark(q,ans,{target:tgtFor(q),subject:'it'});
+ $('#mark').disabled=true;$('#mark').textContent='Marked';$('#ans').readOnly=true;
+ const sc=r.score;record(q.topic,sc,q.marks);sc/q.marks<0.6?addMiss(q,sc):clearMiss(q);
+ const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+ $('#res').innerHTML=`<div class="res">${MARKER.ui.html(r,q,ring)}<div class="row"><button class="go" id="next">Next question</button><button class="ghost" id="retry">Edit and re-mark</button></div></div>`;
+ $('#next').onclick=newQ;$('#retry').onclick=()=>{$('#ans').readOnly=false;$('#mark').disabled=false;$('#mark').textContent='Mark my answer';$('#res').innerHTML='';$('#ans').focus()};
+}
+function finishLocal(){
+ if(busy||!mock)return;clearInterval(mt);
+ const tas=[...document.querySelectorAll('#mbox textarea')],ans=tas.map(t=>t.value.trim());tas.forEach(t=>t.readOnly=true);$('#mfin').disabled=true;$('#mfin').textContent='Marked';
+ const el=$('#mtime');if(el)el.textContent='Paper finished.';
+ const res=mock.qs.map((q,i)=>{const r=MARKER.mark(q,ans[i],{target:tgtFor(q),subject:'it'});return{n:i+1,score:r.score,feedback:(r.level?r.level+'. ':'')+r.feedback+(r.nextStep?' Next step: '+r.nextStep:''),missed:r.missed}});
+ const tot=res.reduce((a,r)=>a+r.score,0),pct=Math.round(tot/mock.total*100),blank=ans.filter(a=>!a).length;
+ showMockRes(res,`You scored ${pct}% on this paper.${blank?` ${blank} question${blank>1?'s were':' was'} left blank, so attempt every question next time.`:''} Questions under 60% have gone into your mistakes log for retrying.`);
+}
+async function newQOld(){
+ if(busy)return;const tp=pickTopic(),type=$('#qtype').value;
+ if(!sample){cur=offlineQ(tp,type);showQ();return}
+ setBusy(true,$('#newq'),'Writing…');const L=loading($('#qbox'),'q');
+ const name=topicName(tp);
+ const prompt=type==='mcq'
+  ?`You are a Pearson BTEC Level 3 AAQ Information Technology examiner for Unit 1: Information Technology Systems (UK, 2025 specification). Write ONE multiple-choice question testing topic ${name}. Make it exam-accurate, with four plausible options and exactly one correct. Vary the angle; avoid trivial questions. Return JSON only: {"question":string,"options":[4 strings],"answer":index 0-3,"explain":"one or two sentences explaining the right answer"}`
+  :`You are a Pearson BTEC Level 3 AAQ Information Technology examiner for Unit 1: Information Technology Systems (UK, 2025 specification, 90-mark written exam, AO1 knowledge, AO2 application, AO3 analysis/evaluation). Write ONE exam question on topic ${name}. It must be ${typeSpec[type]}. Use UK English and terminology from the specification (e.g. UK GDPR, Data Protection Act 2018, Computer Misuse Act 1990). Pick a fresh angle each time. Return JSON only: {"scenario":"short scenario text or empty string","question":string,"command":"the command word","marks":integer,"markScheme":["indicative content points an examiner would credit, at least marks+2 points"],"levelBased":boolean (true for 6+ mark discuss/evaluate)}`;
+ try{
+  const r=await sample.json(prompt,{modelTier:'default',signal:L.signal});
+  cur=type==='mcq'?{mcq:true,topic:tp,question:r.question,options:(r.options||[]).slice(0,4),answer:+r.answer,explain:r.explain}
+   :{topic:tp,scenario:r.scenario,question:r.question,command:r.command,marks:Math.max(1,+r.marks||4),scheme:r.markScheme||[],level:!!r.levelBased};
+ }catch(e){
+  L.stop();setBusy(false,$('#newq'),'New question');
+  if(L.signal.aborted){$('#qbox').innerHTML='<p class="hint fade">Cancelled. Press New question when you’re ready.</p>';return}
+  if(e&&e.code==='not_granted'){sample=null;$('#mode').textContent='The examiner isn\u2019t available here, so you\u2019re using the built-in question bank with self-marking.'}
+  cur=offlineQ(tp,type);
+ }
+ L.stop();setBusy(false,$('#newq'),'New question');showQ();
+}
+async function markAI(){
+ const q=cur,ans=$('#ans').value.trim();if(!ans){$('#ans').focus();return}
+ if(busy)return;setBusy(true,$('#mark'),'Marking…');$('#ans').readOnly=true;const L=loading($('#res'),'mark');
+ const prompt=`You are a strict but fair Pearson BTEC Level 3 AAQ IT examiner marking Unit 1: Information Technology Systems. Mark the student's answer as a real examiner would: credit only correct, relevant points; for "explain" each point needs an expansion/reason; for discuss/evaluate use level-based marking (top band needs balanced, scenario-applied points and a supported conclusion). Do not reward vague or generic answers that ignore the scenario. Address the student as "you".
+SCENARIO: ${q.scenario||'(none)'}
+QUESTION (${q.marks} marks, command word: ${q.command||''}): ${q.question}
+INDICATIVE CONTENT: ${JSON.stringify(q.scheme)}
+STUDENT ANSWER: """${ans.slice(0,6000)}"""
+Return JSON only: {"score":integer 0-${q.marks},"feedback":"2-3 sentences: overall judgement and the single biggest way to gain marks","credited":["points you gave marks for"],"missed":["specific points or skills that would have earned more marks"],"modelAnswer":"a concise full-mark answer written as a strong student would"}`;
+ try{
+  const r=await sample.json(prompt,{modelTier:'default',signal:L.signal});L.stop();$('#mark').textContent='Marked';
+  const sc=Math.max(0,Math.min(q.marks,Math.round(+r.score||0)));record(q.topic,sc,q.marks);sc/q.marks<0.6?addMiss(q,sc):clearMiss(q);
+  const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  $('#res').innerHTML=`<div class="res"><div class="rtop">${ring(sc,q.marks)}<p>${esc(r.feedback)}</p></div>${(r.credited||[]).length?`<b>Credited</b><ul class="ok">${li(r.credited)}</ul>`:''}${(r.missed||[]).length?`<b>To gain more marks</b><ul class="no">${li(r.missed)}</ul>`:''}<details><summary><b>Model answer</b></summary><p>${esc(r.modelAnswer)}</p></details><div class="row"><button class="go" id="next">Next question</button></div></div>`;
+  $('#next').onclick=newQ;
+ }catch(e){
+  L.stop();setBusy(false,$('#mark'),'Mark my answer');$('#ans').readOnly=false;
+  if(L.signal.aborted){$('#res').innerHTML='';return}
+  $('#res').innerHTML=`<p class="hint">${e&&e.code==='rate_limited'?'The examiner is busy. Wait a moment, then try again.':'Marking failed. Showing the mark scheme instead.'}</p>`;
+  if(!(e&&e.code==='rate_limited'))selfMark();
+  return;
+ }
+ busy=false;
+}
+
+// ---------- tabs ----------
+const PANES=['q','mock','cards','miss'];
+function tab(n){PANES.forEach(p=>{$('#pane-'+p).hidden=p!==n;$('#tab-'+p).setAttribute('aria-selected',String(p===n))});if(n==='cards'&&card===null)showCard();if(n==='miss')renderMiss()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.p));
+
+// ---------- mock paper ----------
+let mock=null,mt=null;
+function bankPaper(total){const pool=[...BANK].sort(()=>Math.random()-.5),out=[];let m=0;
+ for(const b of pool){if(m+b[1]>total)continue;out.push({topic:b[0],marks:b[1],question:b[2],scheme:b[3],command:cmdOf(b[2])});m+=b[1];if(m>=total)break}
+ return out.sort((a,b)=>a.topic<b.topic?-1:1)}
+function fitPaper(qs,total){const out=[];let m=0;for(const q of qs){if(m+q.marks<=total){out.push(q);m+=q.marks}}
+ for(const b of [...BANK].sort(()=>Math.random()-.5)){if(m>=total)break;if(m+b[1]<=total&&!out.some(q=>q.question===b[2])){out.push({topic:b[0],marks:b[1],question:b[2],scheme:b[3],command:cmdOf(b[2]),scenario:''});m+=b[1]}}
+ return out}
+async function startMock(){
+ if(busy)return;const sb=$('#mstart');
+ if(mock&&!sb.dataset.c){sb.dataset.c=1;sb.textContent='Tap again to replace this paper';setTimeout(()=>{if(sb.dataset.c){delete sb.dataset.c;sb.textContent='Start mock'}},4000);return}
+ delete sb.dataset.c;const total=+$('#mlen').value,xt=A11Y.get().extra?1.25:1;let qs=null;
+ if(false){setBusy(true,$('#mstart'),'Setting paper…');const L=loading($('#mbox'),'mock');
+  const p=`You are a Pearson BTEC Level 3 AAQ Information Technology examiner setting a practice paper for Unit 1: Information Technology Systems (UK, 2025 specification). Topic codes: ${ids.map(topicName).join('; ')}. Write a paper worth exactly ${total} marks in total (add up every question's marks before answering; the sum must be ${total}, no more and no less), mixing topics across A to F. Include short questions (1-4 marks: state, identify, describe), explain questions (4-6 marks) and ${total>=60?'two or three':'one'} extended questions (8-12 marks: discuss or evaluate). Group questions into ${total>=60?'3 to 4':'2'} sections, each opening with its own short realistic organisational scenario that its questions refer to. UK English, specification terminology. Return JSON only: {"sections":[{"scenario":string,"questions":[{"topic":"topic code such as B2","command":string,"marks":integer,"question":string,"markScheme":["at least marks+2 indicative content points"]}]}]}`;
+  try{const r=await sample.json(p,{modelTier:'default',signal:L.signal});qs=[];(r.sections||[]).forEach(s=>(s.questions||[]).forEach(q=>qs.push({topic:ids.includes(q.topic)?q.topic:'A1',scenario:s.scenario||'',question:q.question,command:q.command,marks:Math.max(1,Math.round(+q.marks)||2),scheme:q.markScheme||[]})));if(!qs.length)qs=null}catch(e){qs=null}
+  L.stop();setBusy(false,$('#mstart'),'Start mock');
+  if(L.signal.aborted){$('#mbox').innerHTML='<p class="hint fade">Cancelled. Press Start mock when you’re ready.</p>';return}}
+ qs=qs?fitPaper(qs,total):bankPaper(total);if(!qs.length)qs=bankPaper(total);
+ const tm=qs.reduce((a,q)=>a+q.marks,0);mock={qs,end:Date.now()+Math.round(tm*4/3*xt)*60000,total:tm};renderMock();
+}
+function renderMock(){
+ let last='';
+ $('#mbox').innerHTML='<div class="timer" id="mtime"></div>'+mock.qs.map((q,i)=>{const sc=q.scenario&&q.scenario!==last?(last=q.scenario,`<div class="scen-box">${esc(q.scenario)}</div>`):'';
+  return sc+`<div class="q"><div class="meta">Q${i+1} · ${esc(q.topic)} · ${q.marks} mark${q.marks>1?'s':''}</div><div class="txt">${esc(q.question)}</div></div><textarea data-i="${i}" aria-label="Answer to question ${i+1}" placeholder="Your answer"></textarea>`}).join('')+'<div class="row"><button class="go" id="mfin">Finish and mark</button></div><div id="mres"></div>';
+ $('#mfin').onclick=finishLocal;clearInterval(mt);mt=setInterval(tick,1000);tick();
+}
+function tick(){if(!mock)return;const s=Math.max(0,Math.round((mock.end-Date.now())/1000)),el=$('#mtime');
+ if(el)el.textContent=s?`Time left ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${mock.total} marks`:'Time is up. Finish your sentence, then press Finish and mark.';if(!s)clearInterval(mt)}
+async function finishMock(){
+ if(busy||!mock)return;clearInterval(mt);
+ const tas=[...document.querySelectorAll('#mbox textarea')],ans=tas.map(t=>t.value.trim());tas.forEach(t=>t.readOnly=true);$('#mfin').disabled=true;
+ const el=$('#mtime');if(el)el.textContent='Paper finished.';
+ if(!sample){mockSelf();return}
+ setBusy(true,$('#mfin'),'Marking…');const L=loading($('#mres'),'mockmark');
+ const items=mock.qs.map((q,i)=>({n:i+1,scenario:q.scenario||'',question:q.question,marks:q.marks,command:q.command,indicative:q.scheme,answer:(ans[i]||'').slice(0,4000)}));
+ const p=`You are a strict but fair Pearson BTEC Level 3 AAQ IT examiner marking a Unit 1: Information Technology Systems practice paper. Mark each answer as a real examiner would: credit only correct, relevant points; "explain" points need an expansion; discuss/evaluate answers are level-marked (top band needs balanced, scenario-applied points and a supported conclusion). Blank answers score 0. Address the student as "you".
+PAPER: ${JSON.stringify(items)}
+Return JSON only: {"results":[{"n":integer,"score":integer,"feedback":"one or two sentences","missed":["key missing points"]}],"overall":"3-4 sentences on strengths, weaknesses and which topics to revise next"}`;
+ try{const r=await sample.json(p,{modelTier:'default',signal:L.signal});L.stop();busy=false;$('#mfin').textContent='Marked';showMockRes(r.results||[],r.overall)}
+ catch(e){L.stop();setBusy(false,$('#mfin'),'Finish and mark');
+  if(L.signal.aborted){$('#mres').innerHTML='<p class="hint fade">Marking cancelled. Your answers are kept: press Finish and mark to try again.</p>';return}
+  $('#mres').innerHTML='';mockSelf()}}
+function scoreMockQ(q,sc,by){record(q.topic,sc,q.marks);sc/q.marks<0.6?addMiss(q,sc):clearMiss(q);by[q.topic]=by[q.topic]||[0,0];by[q.topic][0]+=sc;by[q.topic][1]+=q.marks}
+function showMockRes(res,overall){
+ let tot=0;const by={};
+ const rows=mock.qs.map((q,i)=>{const r=res.find(x=>+x.n===i+1)||{};const sc=Math.max(0,Math.min(q.marks,Math.round(+r.score||0)));tot+=sc;scoreMockQ(q,sc,by);
+  return `<details><summary><b>Q${i+1}</b> ${esc(q.topic)}: ${sc} / ${q.marks}</summary><p>${esc(r.feedback||'')}</p>${(r.missed||[]).length?`<ul>${r.missed.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}</details>`}).join('');
+ mockSummary(tot,by,rows,overall)}
+function mockSummary(tot,by,rows,overall){
+ const pct=Math.round(tot/mock.total*100);
+ GAME.mock(mock.total,pct);$('#mres').innerHTML=`<div class="res"><div class="rtop">${ring(tot,mock.total)}${overall?`<p>${esc(overall)}</p>`:'<p>Paper marked. See each question below.</p>'}</div><b>By topic</b>${Object.keys(by).sort().map(t=>{const p=Math.round(by[t][0]/by[t][1]*100);return `<div class="bar"><span>${t}</span><i><s style="width:${p}%"></s></i><span>${p}%</span></div>`}).join('')}<p class="hint">Questions under 60% have gone into your mistakes log.</p>${rows}</div>`;
+ mock=null}
+function mockSelf(){
+ $('#mres').innerHTML=`<div class="res ms"><b>Tick each mark-scheme point you made.</b>${mock.qs.map((q,i)=>`<div class="q"><div class="meta">Q${i+1} · ${q.marks} marks max</div>${q.scheme.map(p=>`<label><input type="checkbox" data-q="${i}"><span>${esc(p)}</span></label>`).join('')}</div>`).join('')}<div class="row"><button class="go" id="msv">Total my score</button></div></div>`;
+ $('#msv').onclick=()=>{let tot=0;const by={};mock.qs.forEach((q,i)=>{const sc=Math.min(q.marks,document.querySelectorAll(`#mres input[data-q="${i}"]:checked`).length);tot+=sc;scoreMockQ(q,sc,by)});mockSummary(tot,by,'','')}}
+$('#mstart').onclick=startMock;
+
+// ---------- flashcards ----------
+const CARDS=[
+ ['A1','Embedded system','A computer built into a larger device to do one dedicated job, e.g. a washing machine controller or car engine management unit.'],
+ ['A1','Server','A computer that provides services (files, web pages, email, databases, printing) to client devices on a network.'],
+ ['A1','Flowchart decision symbol','A diamond with two labelled exits (Yes/No).'],
+ ['A1','Flowchart terminator','Rounded rectangle marking the Start or End of a process.'],
+ ['A1','Flowchart input/output symbol','A parallelogram.'],
+ ['A1','Network diagram','A diagram showing the devices on a network (PCs, server, switch, router, firewall, WAP) and the labelled links between them.'],
+ ['A2','Assistive technology','Hardware or software that helps people with disabilities use IT, e.g. screen readers, magnifiers, adaptive keyboards, speech recognition.'],
+ ['A2','Screen reader','Software that reads on-screen text and interface elements aloud for blind or visually impaired users.'],
+ ['A2','SSD vs HDD','SSD: no moving parts, faster, more robust, costs more per GB. HDD: spinning platters, cheaper per GB, higher capacity, easily damaged.'],
+ ['A2','Magnetic tape','Very high capacity, very low cost, slow sequential access storage used for archive backups.'],
+ ['A2','Automatic data processing','Computers capture and process data (e.g. barcode scanning, sensors): fast, accurate, 24/7, but costly to set up and dependent on the system working.'],
+ ['A3','Real-time OS','An operating system that must respond to input within a guaranteed time, e.g. aircraft controls, ABS brakes.'],
+ ['A3','Batch processing OS','Groups jobs and processes them with no user interaction, e.g. overnight payroll.'],
+ ['A3','Device driver','Software that lets the operating system communicate with a specific piece of hardware.'],
+ ['A3','Memory management','OS function that allocates RAM to programs and uses virtual memory when RAM is full.'],
+ ['A3','Open source software','Software whose source code is freely available to view, modify and share, e.g. Linux, LibreOffice.'],
+ ['A3','Proprietary software','Closed-source software owned by a company and used under a paid licence, e.g. Windows, Microsoft 365.'],
+ ['A3','Command line interface','Text-based interface where users type commands: powerful and low on resources, but hard to learn.'],
+ ['A3','PNG vs JPEG','PNG: lossless, supports transparency, good for graphics. JPEG: lossy, small files, good for photos.'],
+ ['A4','Compatibility','Whether new hardware/software works with existing systems, software and file formats.'],
+ ['A4','Total cost of ownership','All costs over a system’s life: purchase, licences, installation, training, maintenance, upgrades.'],
+ ['A5','Internet of Things (IoT)','Everyday physical devices with sensors connected to the internet to send and receive data, e.g. smart thermostats.'],
+ ['A5','Blockchain','A distributed, tamper-evident digital ledger shared across many computers.'],
+ ['A5','Machine learning','A type of AI where systems improve by learning patterns from data rather than following fixed rules.'],
+ ['B1','Bluetooth','Short-range (about 10 m), low-power wireless connection for peripherals like headphones and keyboards.'],
+ ['B1','Fibre optic','Cable carrying data as light: very high bandwidth, long distance, immune to electrical interference, expensive.'],
+ ['B2','PAN','Personal Area Network: devices within a few metres of one person, e.g. phone and smartwatch.'],
+ ['B2','WAN','Wide Area Network: covers a large geographical area using third-party links, e.g. the internet.'],
+ ['B2','VPN','Virtual Private Network: an encrypted tunnel over a public network giving secure access to a private network.'],
+ ['B2','Star topology','All devices connect to a central switch. One cable fault affects one device, but the switch is a single point of failure.'],
+ ['B2','Bus topology','All devices share one backbone cable with terminators. Cheap, but collisions and a backbone break stops everything.'],
+ ['B2','Ring topology','Devices connected in a loop, data passes in one direction. No collisions, but one break can stop the ring.'],
+ ['B3','Protocol','An agreed set of rules for how data is formatted and transmitted between devices.'],
+ ['B3','HTTPS','HTTP secured with TLS encryption, protecting data such as passwords and card details in transit.'],
+ ['B3','SMTP','Simple Mail Transfer Protocol: sends email from a client to a server and between mail servers.'],
+ ['B3','IMAP','Email protocol that keeps mail on the server and syncs it across devices.'],
+ ['B3','Bandwidth','The maximum amount of data that can be transmitted per second, e.g. 100 Mbps.'],
+ ['B3','Latency','The delay between data being sent and received, measured in milliseconds.'],
+ ['B3','Lossy compression','Permanently removes data to shrink files (JPEG, MP3). The original cannot be restored.'],
+ ['B3','Lossless compression','Shrinks files with no data loss so the original can be restored exactly (PNG, FLAC, ZIP).'],
+ ['B3','Codec','Coder-decoder: software or hardware that compresses and decompresses audio or video, e.g. H.264.'],
+ ['C1','Public cloud','Cloud services on shared infrastructure run by a provider (AWS, Azure): cheap and scalable, less control.'],
+ ['C1','Private cloud','Cloud infrastructure dedicated to one organisation: more control and security, higher cost.'],
+ ['C1','Hybrid cloud','A mix of private and public cloud, e.g. sensitive data private, everything else public.'],
+ ['C1','SaaS','Software as a Service: complete applications used over the internet, e.g. Microsoft 365.'],
+ ['C1','PaaS','Platform as a Service: a platform for developers to build and run their own apps without managing servers.'],
+ ['C1','IaaS','Infrastructure as a Service: rented virtual servers, storage and networking, e.g. AWS EC2.'],
+ ['C1','Scalability','The ability to increase or decrease resources easily as demand changes.'],
+ ['C2','Wiki','A website whose pages can be edited collaboratively by its users.'],
+ ['C2','Forum','An online discussion site with threaded, searchable posts on topics.'],
+ ['D1','Ransomware','Malware that encrypts a victim’s files and demands payment for the key.'],
+ ['D1','Trojan','Malware disguised as legitimate software to trick users into installing it.'],
+ ['D1','Worm','Malware that replicates itself across networks without needing a host file or user action.'],
+ ['D1','Phishing','Fake emails or messages pretending to be from a trusted source to trick people into giving details or clicking links.'],
+ ['D1','Social engineering','Manipulating people into breaking security, e.g. phishing, pretexting, shoulder surfing, tailgating.'],
+ ['D1','DDoS attack','Distributed Denial of Service: flooding a server with traffic from many devices so real users can’t access it.'],
+ ['D2','Multi-factor authentication','Proving identity with two or more types: something you know, something you have, something you are.'],
+ ['D2','Encryption','Scrambling data with a key so it can’t be read without the key to decrypt it.'],
+ ['D2','Firewall','Hardware or software that filters network traffic by rules (ports, IP addresses, protocols).'],
+ ['D2','Principle of least privilege','Users get only the access rights they need to do their job.'],
+ ['D2','Incremental backup','Backs up only data changed since the last backup of any kind: quick, but restoring needs every backup in the chain.'],
+ ['D2','3-2-1 backup rule','Three copies of data, on two types of media, with one copy off-site.'],
+ ['D2','Disaster recovery plan','A documented plan for restoring IT systems and data after an incident: risks, backups, roles, priorities, testing.'],
+ ['E1','Transactional data','Data about purchases (what, when, where, how much), used for targeted marketing and stock planning.'],
+ ['E2','Primary data','Data collected first-hand for your own purpose, e.g. surveys, interviews, focus groups.'],
+ ['E2','Secondary data','Data collected by someone else, e.g. research papers, government statistics, online databases.'],
+ ['E2','Validation','An automatic check that data is sensible and reasonable, e.g. range, presence, format, type, length checks.'],
+ ['E2','Verification','Checking that data has been entered or copied correctly, e.g. double entry, visual check against source.'],
+ ['E2','Range check','A validation check that a value lies between set limits, e.g. age 0 to 120.'],
+ ['F1','Digital divide','The gap between people with good access to technology and the internet and those without.'],
+ ['F1','Acceptable use policy','An organisation’s rules for using its IT systems, including monitoring and consequences of misuse.'],
+ ['F1','E-waste','Discarded electronic devices, which contain toxic materials and need safe recycling.'],
+ ['F2','Computer Misuse Act 1990: Section 1','Unauthorised access to computer material.'],
+ ['F2','Computer Misuse Act 1990: Section 2','Unauthorised access with intent to commit or facilitate further offences.'],
+ ['F2','Computer Misuse Act 1990: Section 3','Unauthorised acts intended to impair a computer’s operation, e.g. spreading malware, DoS.'],
+ ['F2','Data minimisation','GDPR principle: only collect personal data that is necessary for the stated purpose.'],
+ ['F2','Subject access request','A person’s right under UK GDPR to request a copy of the personal data an organisation holds about them.'],
+ ['F2','ICO','Information Commissioner’s Office: the UK regulator for data protection; notifiable breaches must be reported within 72 hours.'],
+ ['F2','Copyright, Designs and Patents Act 1988','Protects original works including software (as literary works) from being copied or distributed without permission.'],
+ ['F2','Display Screen Equipment Regulations 1992','Employers must assess workstations, plan breaks, provide suitable equipment and pay for eye tests for regular screen users.']
+];
+let box={};try{box=JSON.parse(localStorage.getItem('u1box')||'{}')}catch(e){}
+let card=null;
+$('#ctopic').innerHTML=TOPICS.map(t=>`<option value="${t[0]}">${esc(t[0]==='ALL'?'All topics':t[1])}</option>`).join('');
+function cstat(pool){const m=pool.filter(x=>(box[x.i]||0)>=3).length;$('#cstat').textContent=`${m} of ${pool.length} cards mastered. Cards you miss come back more often.`}
+function showCard(){
+ const f=$('#ctopic').value;const pool=CARDS.map((c,i)=>({c,i,b:box[i]||0})).filter(x=>f==='ALL'||x.c[0]===f);
+ if(!pool.length){$('#cbox').innerHTML='<p class="hint">No cards for this topic yet.</p>';return}
+ const w=pool.map(x=>pool.length>1&&x.i===card?0:1/2**x.b);let s=w.reduce((a,b)=>a+b,0)*Math.random(),k=0;while(k<pool.length-1&&(s-=w[k])>0)k++;
+ card=pool[k].i;const c=CARDS[card];cstat(pool);
+ $('#cbox').innerHTML=`<div class="card"><div class="meta">${esc(c[0])} · level ${(box[card]||0)+1} of 5</div><div class="term">${esc(c[1])}</div><div class="def" id="cdef" hidden>${esc(c[2])}</div></div><div class="row" id="cbtn"><button class="go" id="cflip">Show answer</button></div>`;
+ $('#cflip').onclick=()=>{$('#cdef').hidden=false;$('#cbtn').innerHTML='<button class="go" id="cyes">Knew it</button><button class="ghost" id="cno">Didn’t know</button>';$('#cyes').onclick=()=>rate(1);$('#cno').onclick=()=>rate(0)};
+}
+function rate(ok){GAME.card(ok);box[card]=ok?Math.min(4,(box[card]||0)+1):0;try{localStorage.setItem('u1box',JSON.stringify(box))}catch(e){}showCard()}
+$('#ctopic').onchange=()=>{card=null;showCard()};
+
+// ---------- mistakes log ----------
+function renderMiss(){
+ $('#tab-miss').textContent=`Mistakes (${miss.length})`;
+ $('#mstat').textContent=miss.length?'Questions you scored under 60% on, newest first. Retry them: scoring 60% or more clears them.':'No mistakes logged yet. Any question you score under 60% on will appear here to retry.';
+ $('#mlist').innerHTML=miss.map((m,i)=>({m,i})).reverse().map(({m,i})=>`<div class="mi"><div class="meta">${esc(m.topic)} · ${m.mcq?'multiple choice':`scored ${m.got} / ${m.marks}`} · ${esc(m.at)}</div><div>${esc(m.question)}</div><div class="row"><button class="ghost" data-r="${i}">Retry</button><button class="ghost" data-x="${i}">Remove</button></div></div>`).join('');
+ $('#mlist').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const m=miss[+b.dataset.r];cur={...m,done:false};tab('q');showQ()});
+ $('#mlist').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>clearMiss(miss[+b.dataset.x]));
+}
+
+// ---------- revise next ----------
+const PRI={D1:2,D2:3,F2:3,C1:2,F1:2,B2:2,B3:2,A3:2,A1:2,E2:2,A2:1,A4:1,A5:1,B1:1,C2:1,E1:1};
+function recs(){
+ const list=ids.map(id=>{const s=store[id],p=s&&s.o?s.g/s.o:null,mc=miss.filter(m=>m.topic===id).length;
+  return p===null?{id,score:5+PRI[id],why:'not tested yet'}:{id,score:(1-p)*10+mc+PRI[id]*0.7,why:`${Math.round(p*100)}% so far${mc?` · ${mc} in mistakes log`:''}`}})
+  .sort((a,b)=>b.score-a.score).slice(0,4);
+ $('#recs').innerHTML=list.map(r=>`<div class="rec"><button class="ghost" data-t="${r.id}">${r.id}</button><span>${esc(topicName(r.id).replace(/^\S+ /,''))}<br><small>${esc(r.why)}</small></span></div>`).join('');
+ $('#recs').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#topic').value=b.dataset.t;tab('q');newQ()});
+}
+
+$('#newq').onclick=newQ;
+document.querySelectorAll('.quiz-me').forEach(b=>b.onclick=()=>{$('#topic').value=b.dataset.t;tab('q');window.scrollTo({top:0,behavior:'smooth'});newQ()});
+$('#weak').onclick=()=>{let w=ids[0],wp=2;for(const id of ids){const s=store[id];const p=s&&s.o?s.g/s.o:-1;if(p<wp){wp=p;w=id}}$('#topic').value=w;tab('q');newQ()};
+recs();renderMiss();
+$('#reset').onclick=()=>{if($('#reset').dataset.c){store={};save();bars();recs();$('#reset').textContent='Reset scores';delete $('#reset').dataset.c}else{$('#reset').dataset.c=1;$('#reset').textContent='Tap again to confirm'}};
+
+$('#qbox').innerHTML='<p class="hint">Pick a topic and question type, then press New question.</p>';
+(async()=>{
+ const s=null;
+ sample=s;
+ if(0)$('#mode').textContent=s?'The examiner is ready: it writes a fresh question each time and marks your answer like a Pearson examiner.':'The examiner isn\u2019t available here, so you\u2019re using the built-in question bank with self-marking.';
+})();
+if(0)$('#mode').textContent='The examiner isn\u2019t available here, so you\u2019re using the built-in question bank with self-marking.';
+
+// ---------- command words ----------
+const CMD={state:'Give a short fact. No reasons needed.',give:'Give a short fact. No reasons needed.',identify:'Pick out or name something. One word or phrase.',name:'Give the name. No explanation needed.',describe:'Say what it is or does, with linked detail. No justification needed.',explain:'Make a point, then give a reason or expansion: "…because…", "…so that…".',discuss:'Explore both sides and how they link, applied to the scenario.',evaluate:'Weigh strengths and weaknesses against the scenario and reach a justified conclusion.',assess:'Weigh up the factors and reach a justified judgement.',compare:'Give similarities and differences, side by side.',analyse:'Break it down into parts and examine how they relate.',justify:'Give reasons that support a choice or conclusion.',draw:'Produce a diagram with correct symbols and labels.',produce:'Create the item asked for, e.g. a diagram.'};
+function cmdChip(c){c=String(c||'').trim();if(!c)return '';const k=c.toLowerCase().split(/\s+/)[0],d=CMD[k];
+ return d?`<span class="chip cmd" tabindex="0">${esc(c)}<span class="pop" role="tooltip">${esc(d)}</span></span>`:`<span class="chip">${esc(c)}</span>`}
+// ---------- score ring ----------
+function ring(g,o){const p=o?g/o:0,C=2*Math.PI*44,col=p>=.7?'#c6f26b':p>=.4?'#ffc857':'#ff6f59',id='r'+Math.random().toString(36).slice(2);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const e=document.getElementById(id);if(e)e.style.strokeDashoffset=C*(1-p)}));
+ return `<div class="sring" role="img" aria-label="${g} out of ${o} marks"><svg viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="44"/><circle class="fg" id="${id}" cx="52" cy="52" r="44" stroke="${col}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><b>${g} / ${o}<small>${Math.round(p*100)}%</small></b></div>`}
+// ---------- topic board ----------
+const AREAS=[['A','Devices & software'],['B','Transmitting data'],['C','Operating online'],['D','Protecting data'],['E','Impact of IT'],['F','Issues']];
+function drawMap(){
+ const svg=$('#map');if(!svg)return;const W=svg.clientWidth||1000,narrow=W<640;
+ const st=id=>{const s=store[id];if(!s||!s.o)return[0,null];const p=s.g/s.o;return[p>=.7?3:p>=.4?2:1,Math.round(p*100)]};
+ let out='',vb,nodes=[],hubs=[];
+ if(!narrow){
+  const cols=AREAS.length,cw=1000/cols;vb='0 0 1000 400';
+  AREAS.forEach(([L,n],i)=>{const x=cw*i+cw/2,list=ids.filter(t=>t[0]===L);hubs.push({L,n,x,y:350});
+   const stp=list.length>3?62:90;list.forEach((t,j)=>nodes.push({t,x,y:44+j*stp,hx:x,hy:350}))});
+  out+=`<path class="bus" d="M${hubs[0].x} 350 H${hubs.at(-1).x}"/><path class="flow" d="M${hubs[0].x} 350 H${hubs.at(-1).x}"/>`;
+ }else{
+  vb=`0 0 360 ${AREAS.length*86+10}`;
+  AREAS.forEach(([L,n],i)=>{const y=48+i*86,list=ids.filter(t=>t[0]===L);hubs.push({L,n,x:34,y});
+   list.forEach((t,j)=>nodes.push({t,x:100+j*56,y,hx:34,hy:y}))});
+  out+=`<path class="bus" d="M34 ${hubs[0].y} V${hubs.at(-1).y}"/><path class="flow" d="M34 ${hubs[0].y} V${hubs.at(-1).y}"/>`;
+ }
+ nodes.forEach(n=>out+=`<line class="link" x1="${n.hx}" y1="${n.hy}" x2="${n.x}" y2="${n.y}"/>`);
+ hubs.forEach(h=>out+=`<g class="hub"><circle cx="${h.x}" cy="${h.y}" r="22"/><text x="${h.x}" y="${h.y+7}" text-anchor="middle">${h.L}</text>${narrow?'':`<text class="an" x="${h.x}" y="${h.y+40}" text-anchor="middle">${esc(h.n)}</text>`}</g>`);
+ nodes.forEach(n=>{const[s,p]=st(n.t);const nm=topicName(n.t);
+  out+=`<g class="node s${s}" data-t="${n.t}" tabindex="0" role="button" aria-label="${esc(nm)}${p===null?', not tried':', '+p+' percent'}. Practise this topic."><title>${esc(nm)}${p===null?' (not tried)':' ('+p+'%)'}</title><circle class="glow" cx="${n.x}" cy="${n.y}" r="27"/><circle class="ring" cx="${n.x}" cy="${n.y}" r="23"/><text x="${n.x}" y="${n.y+(p===null?5:1)}" text-anchor="middle">${n.t}</text>${p===null?'':`<text class="p" x="${n.x}" y="${n.y+14}" text-anchor="middle">${p}%</text>`}</g>`});
+ svg.setAttribute('viewBox',vb);svg.innerHTML=out;
+ svg.querySelectorAll('.node').forEach(g=>{const go=()=>{$('#topic').value=g.dataset.t;tab('q');$('.exam').scrollIntoView({behavior:'smooth',block:'start'});newQ()};g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+}
+{let lastW=0;const mapRO=new ResizeObserver(()=>{const w=$('#map').clientWidth;if((w<640)!==(lastW<640)||!lastW)drawMap();lastW=w});mapRO.observe($('#map'))}
+document.querySelectorAll('.area').forEach(a=>{const m=a.id.match(/^area-([a-f])$/);if(m)a.querySelector('h2').dataset.l=m[1].toUpperCase()});
+// ---------- XP, levels, streaks, badges ----------
+const LEVELS=[[0,'Trainee Technician'],[150,'IT Support Technician'],[400,'Network Technician'],[800,'Systems Administrator'],[1400,'Cyber Security Analyst'],[2200,'Network Architect'],[3200,'IT Manager'],[4500,'Chief Information Officer']];
+const BADGES=[
+ ['first','First answer','Get your first answer marked','#c6f26b','M24 8l4 10h10l-8 6 3 10-9-6-9 6 3-10-8-6h10z'],
+ ['full','Full marks','Full marks on a written question','#ffc857','M14 25l7 7 14-16'],
+ ['top','Top band','Full marks on an 8+ mark question','#ff6f59','M12 34h24M16 34l-3-16 7 6 4-10 4 10 7-6-3 16'],
+ ['mock','Survivor','Finish a mock paper','#3ec1d3','M24 10v14l9 6'],
+ ['full2h','Two-hour hero','Finish a full 90-mark mock','#ff2e7e','M16 10h16M16 38h16M18 10c0 9 12 9 12 14s-12 5-12 14M30 10c0 9-12 9-12 14'],
+ ['streak3','On a roll','3-day revision streak','#ffc857','M24 8c6 8 10 12 10 20a10 10 0 01-20 0c0-5 3-8 5-10 0 5 2 7 4 7 0-6-2-11 1-17z'],
+ ['streak7','Unstoppable','7-day revision streak','#ff6f59','M24 8c6 8 10 12 10 20a10 10 0 01-20 0c0-5 3-8 5-10 0 5 2 7 4 7 0-6-2-11 1-17z'],
+ ['cards','Card shark','Know 50 flashcards','#3ec1d3','M14 14h14v20H14zM20 10h14v20'],
+ ['spread','Full spec','Try every topic A1 to F2','#c6f26b','M12 12h8v8h-8zM28 12h8v8h-8zM12 28h8v8h-8zM28 28h8v8h-8z'],
+ ['clean','Clean slate','Clear a mistakes log of 3 or more','#c6f26b','M14 24l7 7 13-14M12 12h24v24H12z'],
+ ['law','Know the law','80%+ on F2 over 10+ marks','#ffc857','M24 10v28M14 14h20M10 26l4-12 4 12a4 4 0 01-8 0zM30 26l4-12 4 12a4 4 0 01-8 0z'],
+ ['green','Green board','70%+ on every topic','#c6f26b','M24 6l14 8v20l-14 8-14-8V14z']
+];
+function badgeSvg(b,on){return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${on?'#041f1a':'#0b3029'}" stroke="${b[3]}" stroke-width="2.5"/><path d="${b[4]}" fill="none" stroke="${b[3]}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+const GAME=(()=>{
+ let g={xp:0,streak:0,best:0,last:'',cards:0,badges:[],answered:0,peakMiss:0};
+ try{g={...g,...JSON.parse(localStorage.getItem('u1game')||'{}')}}catch(e){}
+ const save=()=>{try{localStorage.setItem('u1game',JSON.stringify(g))}catch(e){}};
+ const day=d=>{const x=d||new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+ const lvl=xp=>{let i=0;LEVELS.forEach((l,j)=>{if(xp>=l[0])i=j});return i};
+ function toast(title,body,svg){let box=$('.toasts');if(!box){box=document.createElement('div');box.className='toasts';box.setAttribute('role','status');box.setAttribute('aria-live','polite');document.body.appendChild(box)}
+  const t=document.createElement('div');t.className='toast';t.innerHTML=(svg||'')+`<div><b>${esc(title)}</b>${esc(body)}</div>`;box.appendChild(t);
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),400)},4200)}
+ function touch(){const t=day();if(g.last===t)return;const y=new Date();y.setDate(y.getDate()-1);g.streak=g.last===day(y)?g.streak+1:1;g.best=Math.max(g.best,g.streak);g.last=t}
+ function award(id){if(g.badges.includes(id))return;g.badges.push(id);const b=BADGES.find(x=>x[0]===id);if(b)toast('Badge unlocked: '+b[1],b[2],badgeSvg(b,true));g.xp+=25}
+ function checks(){
+  if(g.answered>=1)award('first');if(g.streak>=3)award('streak3');if(g.streak>=7)award('streak7');if(g.cards>=50)award('cards');
+  if(ids.every(id=>store[id]&&store[id].o))award('spread');
+  if(ids.every(id=>store[id]&&store[id].o&&store[id].g/store[id].o>=.7))award('green');
+  const f=store.F2;if(f&&f.o>=10&&f.g/f.o>=.8)award('law');
+ }
+ function gain(x){const before=lvl(g.xp);g.xp+=x;touch();checks();const after=lvl(g.xp);save();render(x);
+  if(after>before)toast('Level up: '+LEVELS[after][1],`You reached level ${after+1}. Keep going.`,badgeSvg(['','','','#c6f26b','M24 34V14M14 22l10-10 10 10'],true))}
+ function render(bump){
+  const i=lvl(g.xp),cur=LEVELS[i][0],nx=LEVELS[i+1],p=nx?Math.round((g.xp-cur)/(nx[0]-cur)*100):100;
+  const live=g.last===day()||(()=>{const y=new Date();y.setDate(y.getDate()-1);return g.last===day(y)})();
+  $('#player').innerHTML=`<div class="lv">Level ${i+1} of ${LEVELS.length}</div><div class="title">${LEVELS[i][1]}</div><div class="xpbar" role="progressbar" aria-label="XP to next level" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><s style="width:0"></s></div><div class="xpline"><span>${g.xp} XP ${bump?`<span class="bump">+${bump}</span>`:''}</span><span>${nx?`${nx[0]-g.xp} XP to ${nx[1]}`:'Top level reached'}</span></div><div class="stats"><div><b>${live?g.streak:0}</b><span>day streak</span></div><div><b>${g.best}</b><span>best streak</span></div><div><b>${g.badges.length}</b><span>badges</span></div></div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const s=$('#player .xpbar s');if(s)s.style.width=p+'%'}));
+  $('#badges').innerHTML=BADGES.map(b=>{const on=g.badges.includes(b[0]);return `<div class="badge${on?' on':''}" title="${esc(b[2])}">${badgeSvg(b,on)}<span>${esc(b[1])}${on?'':'<br><small>'+esc(b[2])+'</small>'}</span></div>`}).join('');
+  $('#bcount').textContent=`${g.badges.length} of ${BADGES.length}`;
+ }
+ return{
+  marks(id,got,out){g.answered++;if(out>=2&&got===out)award('full');if(out>=8&&got===out)award('top');gain(got*10+2)},
+  card(ok){if(ok)g.cards++;gain(ok?3:1)},
+  mock(total,pct){award('mock');if(total>=85)award('full2h');gain(50)},
+  cleared(){if(g.peakMiss>=3){award('clean');save();render()}g.peakMiss=0;save()},
+  noteMiss(n){if(n>g.peakMiss){g.peakMiss=n;save()}},
+  render
+ };
+})();
+bars();GAME.render();
+// ---------- accessibility ----------
+{
+ const P=$('#a11y'),B=$('#a11y-btn');
+ const open=()=>{A11Y.sync();P.hidden=false;B.setAttribute('aria-expanded','true');$('#a11y-x').focus()};
+ const close=()=>{P.hidden=true;B.setAttribute('aria-expanded','false');B.focus()};
+ B.onclick=()=>P.hidden?open():close();$('#a11y-x').onclick=close;
+ P.querySelectorAll('.seg').forEach(g=>g.addEventListener('change',e=>A11Y.set(g.dataset.k,e.target.value)));
+ P.querySelectorAll('.tog input').forEach(i=>i.addEventListener('change',()=>A11Y.set(i.dataset.k,i.checked)));
+ $('#a-rate').addEventListener('input',e=>{A11Y.set('rate',+e.target.value);if(tts&&tts.setRate)try{tts.setRate(+e.target.value)}catch(err){}});
+ $('#a11y-reset').onclick=()=>A11Y.reset();
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!P.hidden){close();return}
+  if(e.altKey&&(e.key==='n'||e.key==='N'||e.code==='KeyN')){e.preventDefault();tab('q');newQ()}
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&e.target.id==='ans'){e.preventDefault();const m=$('#mark');if(m&&!m.disabled)m.click()}
+ });
+}
+// read aloud: Claude voice if offered, else the browser's own speech
+let tts=null,dict=null,sayBtn=null,dictTA=null,dictBtn=null;
+const synth=window.speechSynthesis||null;
+function sayStop(){if(tts)try{tts.stop()}catch(e){}if(synth)synth.cancel();if(sayBtn)sayBtn.textContent='Read aloud';sayBtn=null}
+function sayText(txt,btn){
+ if(sayBtn===btn){sayStop();return}
+ sayStop();txt=txt.replace(/\s+/g,' ').trim().slice(0,2000);if(!txt)return;
+ sayBtn=btn;if(btn)btn.textContent='Stop reading';
+ const done=()=>{if(sayBtn===btn){if(btn)btn.textContent='Read aloud';sayBtn=null}};
+ const rate=+A11Y.get().rate||1;
+ if(tts){tts.speak(txt,{rate}).then(done,done);return}
+ if(synth){const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';u.rate=rate;u.onend=done;u.onerror=done;synth.speak(u);return}
+ done();
+}
+const canSay=()=>!!(tts||synth);
+function textOf(el){const c=el.cloneNode(true);c.querySelectorAll('button,.say,.mic,.partial,[hidden],details:not([open])>*:not(summary)').forEach(x=>x.remove());return c.children.length?[...c.children].map(x=>x.textContent.trim()).filter(Boolean).join('. '):c.textContent}
+function decorate(){
+ if(canSay())document.querySelectorAll('#qbox .q,#mbox .q,.res,.card').forEach(el=>{
+  if(el.dataset.say)return;el.dataset.say=1;
+  const b=document.createElement('button');b.className='ghost say';b.type='button';b.textContent='Read aloud';b.hidden=!A11Y.get().say;
+  b.onclick=()=>{const t=el.classList.contains('q')&&el.previousElementSibling&&el.previousElementSibling.classList.contains('scen-box')?textOf(el.previousElementSibling)+'. '+textOf(el):textOf(el);sayText(t,b)};
+  if(el.classList.contains('card'))el.after(b);else el.appendChild(b);
+  if(A11Y.get().auto&&A11Y.get().say&&el.classList.contains('q')&&el.closest('#qbox'))b.click();
+ });
+ if(dict)document.querySelectorAll('#ans,#mbox textarea').forEach(ta=>{
+  if(ta.dataset.mic)return;ta.dataset.mic=1;
+  const w=document.createElement('div');const b=document.createElement('button');b.className='ghost mic';b.type='button';b.textContent='Dictate answer';
+  const p=document.createElement('div');p.className='partial';p.setAttribute('aria-live','polite');w.append(b,p);ta.after(w);
+  b.onclick=()=>{
+   if(dictBtn===b){dict.stop().catch(()=>{});return}
+   if(dictBtn){dict.stop().catch(()=>{})}
+   dictTA=ta;dictBtn=b;
+   dict.start().catch(e=>{if(e&&e.code==='not_granted'){document.querySelectorAll('.mic').forEach(m=>m.parentNode.remove());dict=null}else{b.textContent='Dictate answer';b.classList.remove('on')}});
+  };
+ });
+}
+new MutationObserver(decorate).observe($('.exam'),{childList:true,subtree:true});
+(async()=>{
+ if(!window.claude){$('#a-voice').textContent=synth?'Read aloud uses your browser’s voice.':'Read aloud isn’t available in this browser.';decorate();return}
+ const [t,d]=await Promise.all([window.claude.use('tts'),window.claude.use('dictation')]);
+ tts=t;dict=d;
+ if(tts&&tts.onState)tts.onState(({state})=>{if(state==='idle'&&sayBtn){sayBtn.textContent='Read aloud';sayBtn=null}});
+ if(dict){
+  dict.onPartial(({text})=>{const p=dictBtn&&dictBtn.nextElementSibling;if(p)p.textContent=text});
+  dict.onFinal(({text})=>{if(!dictTA||dictTA.readOnly)return;const v=dictTA.value;dictTA.value=v+(v&&!/\s$/.test(v)?' ':'')+text;const p=dictBtn&&dictBtn.nextElementSibling;if(p)p.textContent=''});
+  dict.onState(({state})=>{if(!dictBtn)return;const on=state==='listening';dictBtn.textContent=on?'Stop dictating':'Dictate answer';dictBtn.classList.toggle('on',on);if(!on){const p=dictBtn.nextElementSibling;if(p)p.textContent='';dictBtn=null}});
+ }
+ $('#a-voice').textContent=tts?'Read aloud uses a Claude voice.':synth?'Read aloud uses your browser’s voice.':'Read aloud isn’t available here.';
+ decorate();
+})();
+
+}
+</script>
+<p style="text-align:center;padding:18px 12px 28px;margin:0;font:600 15px Inter,system-ui,sans-serif"><a href="../" style="color:inherit">← Big John home</a> · <a href="../a-level/" style="color:inherit">A-level revision</a> · <a href="../it-unit-1/" style="color:inherit">BTEC IT Unit 1</a></p>
+</body>
+</html>

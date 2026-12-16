@@ -92,6 +92,7 @@ const BJCHAT=(()=>{
   let subj=opts.subj||detectSubj(text)||st.subj,tp=null;
   const about=text.replace(/^.*?\b(quiz|test|ask|give|set)\b( me)?( an?| another| some)?( (\d+)[- ]?mark(er|s)?)?( (exam|practice|essay|long|short|hard|easy))?( question| questions| one)?( on| about| for| in)?/i,'').trim();
   if(/^(it|this|that|them|this topic|that topic|the same|same)$/i.test(about)&&st.last&&!String(st.last.t).startsWith('_')){subj=st.last.s;tp=st.last.t}
+  else if(/^(btec )?(it|psychology|psych|history|english( lit(erature)?)?)$/i.test(about)){subj=detectSubj(about)||'it'}
   else if(about.length>2&&!/^(me|again|please|another)$/i.test(about)){const tt=topicFromText(about,subj);if(tt){subj=tt.s;tp=tt.t}}
   if(!tp&&opts.same&&st.last){subj=st.last.s;tp=st.last.t}
   if(!subj)return R('Which subject shall I quiz you on?',['Quiz me on Psychology','Quiz me on History','Quiz me on English Literature','Quiz me on IT']);

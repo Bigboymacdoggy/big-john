@@ -77,7 +77,7 @@ return function()
 	cyl("Neck", .105, .2, { 0, 1.96, 0 }, "y", METAL, torso)
 	-- the head is the real Head part, so hats and the face sit on it
 	local head = rbox(v(.78, .66, .7) * Vector3.new(1, 1, -1), .2 * K); head.Name = "Head"; head.Color = FUR; head.Material = Enum.Material.SmoothPlastic
-	head.CFrame = CFrame.new(v(0, 2.38, 0)); head.CanCollide = false; head:SetAttribute("Slot", "fur_head"); head.Parent = m
+	head.CFrame = CFrame.new(v(0, 2.38, 0)); head.CanCollide = false; head.Anchored = false; head:SetAttribute("Slot", "fur_head"); head.Parent = m
 	-- weld the visible pieces to the skeleton
 	local limbs = { [torso.Name] = torso }; for _, sx in ipairs({ -1, 1 }) do limbs[legs[sx].Name] = legs[sx]; limbs[arms[sx].Name] = arms[sx] end
 	for _, p in ipairs(body:GetChildren()) do local limb = limbs[p:GetAttribute("Limb")]; local w = Instance.new("Weld"); w.Part0 = limb; w.Part1 = p; w.C0 = limb.CFrame:ToObjectSpace(p.CFrame); w.Parent = p end

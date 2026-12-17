@@ -77,7 +77,8 @@ function W.lights(j, o)
 	local old = {}
 	for k, v in pairs(props) do old[k] = Lighting[k]; Lighting[k] = v end
 	local sk
-	if o.sky then sk = Tex.sky(o.sky, Lighting) end
+	if o.sky then sk = Tex.sky(o.sky, Lighting)
+	else local bg = o.bg or (o.fog and o.fog[1]); if bg then sk = Tex.solidSky(bg, Lighting) end end
 	j:add(function()
 		for k, v in pairs(old) do Lighting[k] = v end
 		if sk then sk:Destroy() end

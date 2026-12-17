@@ -82,6 +82,17 @@ T.SKY = {
 	rag = { side = "rbxassetid://135084153288019", up = "rbxassetid://128735066058110", dn = "rbxassetid://91069914049291" },
 }
 
+-- plain background colours (three.js scene.background = new THREE.Color(...))
+T.BG = { ["020102"] = "rbxassetid://109875230349604", ["050304"] = "rbxassetid://121714303567063", ["08090b"] = "rbxassetid://71562376835374", ["0a0608"] = "rbxassetid://120881097837430",
+	["14081c"] = "rbxassetid://95073612155188", ["1a0c14"] = "rbxassetid://88711281807601", ["8fd3ff"] = "rbxassetid://80893260213529", ["b8a65a"] = "rbxassetid://74047145843919", ["cfe8f0"] = "rbxassetid://114832910075778" }
+function T.solidSky(hex, parent)
+	local id = T.BG[string.format("%06x", hex)] if not id then return end
+	local sk = Instance.new("Sky"); sk.Name = "BJSky_bg"
+	sk.SkyboxBk = id; sk.SkyboxFt = id; sk.SkyboxLf = id; sk.SkyboxRt = id; sk.SkyboxUp = id; sk.SkyboxDn = id
+	sk.SunAngularSize = 0; sk.MoonAngularSize = 0; sk.StarCount = 0; sk.CelestialBodiesShown = false
+	sk.Parent = parent or game:GetService("Lighting")
+	return sk
+end
 -- put a website sky into Lighting (returns the Sky so a zone can remove it)
 function T.sky(name, parent)
 	local d = T.SKY[name] if not d then return end

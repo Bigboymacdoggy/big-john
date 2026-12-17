@@ -11,7 +11,7 @@
 const fs = require('fs'), path = require('path');
 global.window = global; global.localStorage = { getItem: () => null, setItem: () => {} };
 const root = path.join(__dirname, '..');
-for (const f of ['eng', 'hist', 'psy', 'more', 'more2', 'it', 'itnotes', 'kb_psy', 'kb_hist', 'kb_eng', 'kb_it', 'slang'])
+for (const f of ['eng', 'hist', 'psy', 'more', 'more2', 'more3_psy', 'more3_hist', 'more3_eng', 'it', 'it_more2', 'itnotes', 'kb_psy', 'kb_hist', 'kb_eng', 'kb_it', 'slang'])
   require(path.join(root, f + '.js'));
 const TALK = require(path.join(root, 'talk.js'));
 
@@ -41,7 +41,7 @@ for (const [s, t, title, al, def, exp, ev, ex] of window.BJKB) {
 // ---------------------------------------------------------------- flashcards + exam questions
 const addSubject = (s, S) => {
   for (const [, term, d] of S.cards || []) chat(pick([`define ${term}`, `what does ${term} mean?`, `what is meant by ${term}`]), `${term}: ${d}`);
-  for (const [, marks, q, scheme] of (S.bank || []).slice(0, 400)) {
+  for (const [, marks, q, scheme] of (S.bank || [])) {
     chat(pick([`how do I answer this: ${q} (${marks} marks)`, `what should I write for "${q}"?`, `plan this question: ${q}`]),
       `For a ${marks}-mark question like this, a good answer covers:\n- ${scheme.join('\n- ')}\n\nMake each point clearly and back it up with evidence${marks >= 8 ? ', then finish with a supported judgement' : ''}.`);
   }

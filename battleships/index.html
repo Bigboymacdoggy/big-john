@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Battleships | Big John</title>
+<meta name="description" content="Play Battleships against Big John at three difficulty levels, or online against anyone.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#c8102e,#ff5468);--hi:#ffe14a;--bg:light-dark(#fffdf7,#121012);--ink:light-dark(#1d1416,#f6eeee);--mut:light-dark(#6b5a5d,#b9a9ac);--line:light-dark(#dcd0ca,#3c3235);--card:light-dark(#fff3ec,#1e191b);--panel:light-dark(#ffffff,#1a1517);
+ --sea:light-dark(#cfe6f7,#0f2a3f);--sea2:light-dark(#b6d8f2,#14354f);--ship:light-dark(#6b7785,#8a96a5);--hit:#e4572e;--sunk:#8c1c13;--miss:light-dark(#5b7da0,#9fc3e6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+h1,h2,h3{font-family:"Archivo Black",Inter,system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+header{background:var(--red);color:#fff}
+header .in{max-width:1100px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header img{width:36px}header h1{font-size:22px;flex:1}
+header a{color:#fff;font-weight:700;white-space:nowrap}
+main{flex:1;max-width:1100px;width:100%;margin:0 auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.modes{display:flex;gap:4px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:3px;margin-bottom:10px}
+.modes button{flex:1;min-height:40px;border:0;background:none;border-radius:9px;font-weight:800;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--red);color:#fff}
+.say{display:flex;align-items:center;gap:10px;min-height:50px;margin-bottom:6px}
+.say img{width:42px;flex:none}
+.bubble{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:7px 12px;font-weight:800}
+.bubble:empty{visibility:hidden}
+.bubble.pop{animation:pop .3s}@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}}
+.status{font-weight:800;font-size:18px;margin:4px 0 10px;min-height:27px}
+.boards{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
+.boards.placing{grid-template-columns:1fr}
+.boards.placing .enemyBox{display:none}
+.boards.placing .mineBox{max-width:520px}
+@media (max-width:620px){.boards{grid-template-columns:1fr}.mineBox{max-width:300px}.boards.placing .mineBox{max-width:none}}
+.bh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-weight:800}
+.bh small{color:var(--mut);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;padding:4px;background:var(--sea2);border-radius:12px;user-select:none;touch-action:manipulation}
+.c{aspect-ratio:1;border:0;padding:0;background:var(--sea);border-radius:3px;position:relative;cursor:default;display:grid;place-items:center}
+.enemy .c{cursor:crosshair}
+.enemy.locked .c{cursor:default}
+.enemy:not(.locked) .c:not(.miss):not(.hit):hover{background:light-dark(#fff3b0,#3d3a1a)}
+.c.ship{background:var(--ship)}
+.c.prev{background:#7bc47f}.c.prev.bad{background:#e57373}
+.c.miss::after{content:"";width:28%;height:28%;border-radius:50%;background:var(--miss)}
+.c.hit{background:var(--hit)}
+.c.hit::after{content:"";width:46%;height:46%;border-radius:50%;background:#fff3;box-shadow:0 0 0 3px #fff8}
+.c.sunk{background:var(--sunk)}
+.c.sunk::after{content:"";width:60%;height:3px;background:#fff9;transform:rotate(45deg);box-shadow:none;border-radius:2px}
+.c.boom{animation:boom .45s}
+@keyframes boom{0%{transform:scale(1.5);filter:brightness(2)}100%{transform:scale(1)}}
+.c.splash{animation:splash .4s}
+@keyframes splash{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.c.reveal{background:light-dark(#9aa5b1,#5f6b78);outline:2px dashed #fff8;outline-offset:-3px}
+.fleet{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fleet span{font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--card);border:2px solid var(--line)}
+.fleet span.dead{text-decoration:line-through;opacity:.5}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.panel h2{font-size:20px;margin-bottom:8px}
+.seg{display:flex;gap:4px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:3px}
+.seg button{flex:1;min-height:40px;border:0;background:none;border-radius:9px;font-weight:800;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{flex:1;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer;padding:0 14px}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.muted{color:var(--mut);font-size:14px}
+.ships{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.ships li button{width:100%;display:flex;align-items:center;gap:10px;min-height:42px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-weight:800;cursor:pointer;padding:0 10px}
+.ships li button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.ships li button.done{opacity:.55}
+.ships .bar{display:flex;gap:2px;margin-left:auto}.ships .bar i{width:12px;height:12px;border-radius:2px;background:var(--ship)}
+.stats{display:flex;gap:16px;margin-top:10px;font-size:14px}.stats b{font-size:20px;display:block}
+@media (prefers-reduced-motion:reduce){.c.boom,.c.splash,.bubble.pop{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1>Battleships</h1><a href="../">Back to Big John</a></div></header>
+<main>
+ <section>
+  <div class="modes" role="group" aria-label="Mode"><button data-mode="bot" aria-pressed="true">vs Big John</button><button data-mode="online" aria-pressed="false">Online</button></div>
+  <div class="say"><img src="../head.png" alt="Big John"><div class="bubble" id="say" aria-live="polite"></div></div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <div class="boards placing" id="boards">
+   <div class="enemyBox"><div class="bh"><span id="enemyName">Big John’s sea</span><small>Tap to fire</small></div><div class="grid enemy" id="enemy" aria-label="Enemy sea"></div><div class="fleet" id="enemyFleet"></div></div>
+   <div class="mineBox"><div class="bh"><span>Your fleet</span><small id="mineHint">Tap to place</small></div><div class="grid" id="mine" aria-label="Your sea"></div><div class="fleet" id="myFleet"></div></div>
+  </div>
+ </section>
+ <aside>
+  <div class="panel" id="placePanel">
+   <h2>Place your ships</h2>
+   <p class="muted">Pick a ship, then tap where it starts. Tap a placed ship to pick it up again.</p>
+   <ul class="ships" id="shipList"></ul>
+   <div class="row"><button class="btn" id="rotate">Rotate (R): <span id="dirTxt">across</span></button></div>
+   <div class="row"><button class="btn" id="shuffle">Shuffle</button><button class="btn" id="clear">Clear</button></div>
+   <div class="row"><button class="btn go" id="ready" disabled>Ready</button></div>
+  </div>
+  <div class="panel" id="botPanel">
+   <h2>Big John’s level</h2>
+   <div class="seg" id="diff" role="group" aria-label="Difficulty"><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div>
+   <p class="muted" id="diffNote"></p>
+   <div class="row"><button class="btn" id="newGame">New game</button></div>
+   <div class="stats" id="stats"></div>
+  </div>
+  <div class="panel" id="onlinePanel" hidden><div id="lobby"></div></div>
+  <div class="panel" id="gamePanel" hidden>
+   <h2>Online game</h2>
+   <p class="muted" id="gpInfo"></p>
+   <div class="row"><button class="btn" id="resign">Resign</button><button class="btn go" id="rematch" hidden>Rematch</button><button class="btn" id="leave">Leave</button></div>
+  </div>
+  <p class="muted">Sink all five enemy ships before yours go down. You take turns firing one shot each.</p>
+ </aside>
+</main>
+<script>window.BJ_KIND='bs'</script>
+<script src="../chess/profile.js?v=1"></script>
+<script src="../chess/vendor/mqtt.min.js"></script>
+<script src="../chess/net.js?v=1"></script>
+<script src="../chess/presence.js?v=3"></script>
+<script src="../chess/lobby.js?v=1"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const N=10,FLEET=[{n:'Carrier',len:5},{n:'Battleship',len:4},{n:'Cruiser',len:3},{n:'Submarine',len:3},{n:'Destroyer',len:2}];
+const idx=(r,c)=>r*N+c,rc=i=>[Math.floor(i/N),i%N];
+let mode='bot',diff=LS.get('bj_bs_diff','medium'),phase='place',turnMine=true,busy=false;
+let myShips=[],sel=0,horiz=true;               // myShips[k]={cells:[...]} or null
+let myShots={},theirShots={};                  // index -> 'miss'|'hit'|'sunk'
+let enemyShips=[],enemySunk=[];                // bot mode: enemy ship cells; enemySunk: lens sunk
+let mySunk=[];                                  // my ships sunk (indexes into FLEET)
+let sess=null,lobbyUI=null,oppName='Opponent',iFirst=true,placed={me:false,them:false},want={me:false,them:false};
+const stats=LS.get('bj_bs_stats',{easy:{w:0,l:0},medium:{w:0,l:0},hard:{w:0,l:0},online:{w:0,l:0}});
+const NOTES={easy:'Big John fires mostly at random.',medium:'Big John hunts properly once he hits something.',hard:'Big John works out where your ships are most likely to be.'};
+const LINES={hitYou:['Boom.','Got one.','Direct hit.','Ooh, that hurt.'],missYou:['Splash.','Hm.','Next time.'],sunkYou:['Sunk your {s}.','Bye bye {s}.','{s}: gone.'],
+ youHit:['Lucky.','Ow.','Fine.','That was a fluke.'],youMiss:['Ha. Water.','Missed.','Nope.','Fish say hi.'],youSunk:['My {s}. Rude.','Not my {s}.','Fine, have that one.'],
+ win:['All sunk. Easy.','Captain Big John wins.','Too easy.'],lose:['Rematch. Now.','My whole navy...','Lucky.'],start:['Fire when ready.','Your shot.']};
+let sayT=null;function say(k,p=1,s=''){if(Math.random()>p)return;const e=$('#say');e.textContent=pick(LINES[k]).replace('{s}',s.toLowerCase());e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');clearTimeout(sayT);sayT=setTimeout(()=>e.textContent='',3500)}
+/* ---------- boards ---------- */
+function buildGrid(el,onClick,onHover){el.innerHTML=Array.from({length:N*N},(_,i)=>{const [r,c]=rc(i);return `<button class="c" data-i="${i}" aria-label="${'ABCDEFGHIJ'[r]}${c+1}"></button>`}).join('');
+ el.querySelectorAll('.c').forEach(b=>{b.onclick=()=>onClick(+b.dataset.i);if(onHover){b.onmouseenter=()=>onHover(+b.dataset.i);}});
+ if(onHover)el.onmouseleave=()=>onHover(-1)}
+const cellOf=(el,i)=>el.children[i];
+function shipCells(start,len,h){const [r,c]=rc(start),out=[];for(let k=0;k<len;k++){const rr=r+(h?0:k),cc=c+(h?k:0);if(rr>=N||cc>=N)return null;out.push(idx(rr,cc))}return out}
+function fits(cells,ships,ignore){if(!cells)return false;const used=new Set();ships.forEach((s,k)=>{if(s&&k!==ignore)s.cells.forEach(x=>used.add(x))});return cells.every(x=>!used.has(x))}
+function randomFleet(){const ships=[];for(let k=0;k<FLEET.length;k++){let cells,t=0;do{cells=shipCells(Math.floor(Math.random()*N*N),FLEET[k].len,Math.random()<.5);t++}while((!cells||!fits(cells,ships))&&t<999);ships.push({cells})}return ships}
+function paintMine(prev){const el=$('#mine');const own=new Map();myShips.forEach((s,k)=>s&&s.cells.forEach(x=>own.set(x,k)));
+ for(let i=0;i<N*N;i++){const b=cellOf(el,i);let cl='c';if(own.has(i))cl+=' ship';const sh=theirShots[i];if(sh)cl+=' '+sh;b.className=cl}
+ if(prev&&prev.cells)prev.cells.forEach(x=>{cellOf(el,x).classList.add('prev');if(prev.bad)cellOf(el,x).classList.add('bad')});
+ $('#myFleet').innerHTML=FLEET.map((f,k)=>`<span class="${mySunk.includes(k)?'dead':''}">${f.n} ${f.len}</span>`).join('')}
+function paintEnemy(){const el=$('#enemy');for(let i=0;i<N*N;i++){const sh=myShots[i];cellOf(el,i).className='c'+(sh?' '+sh:'')}
+ el.classList.toggle('locked',phase!=='play'||!turnMine||busy);
+ $('#enemyFleet').innerHTML=FLEET.map((f,k)=>`<span class="${enemySunk.includes(k)?'dead':''}">${f.n} ${f.len}</span>`).join('')}
+function flash(el,i,cls){const b=cellOf(el,i);b.classList.remove('boom','splash');void b.offsetWidth;b.classList.add(cls)}
+/* ---------- placing ---------- */
+function shipListUI(){$('#shipList').innerHTML=FLEET.map((f,k)=>`<li><button data-k="${k}" aria-pressed="${k===sel}" class="${myShips[k]?'done':''}">${f.n}<span class="bar">${'<i></i>'.repeat(f.len)}</span></button></li>`).join('');
+ $('#shipList').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=+b.dataset.k;shipListUI()});
+ $('#ready').disabled=myShips.filter(Boolean).length<FLEET.length||placed.me;$('#dirTxt').textContent=horiz?'across':'down'}
+function placeClick(i){if(phase!=='place'||placed.me)return;
+ const k=myShips.findIndex(s=>s&&s.cells.includes(i));if(k>=0){myShips[k]=null;sel=k;shipListUI();paintMine();return}
+ if(sel<0)return;const cells=shipCells(i,FLEET[sel].len,horiz);if(!fits(cells,myShips,sel)){$('#status').textContent='It doesn’t fit there.';return}
+ myShips[sel]={cells};const next=FLEET.findIndex((f,k)=>!myShips[k]);sel=next;$('#status').textContent=next<0?'All placed. Press Ready.':`Now place your ${FLEET[next].n.toLowerCase()}.`;shipListUI();paintMine()}
+function placeHover(i){if(phase!=='place'||placed.me||sel<0||i<0){paintMine();return}const cells=shipCells(i,FLEET[sel].len,horiz);
+ paintMine({cells:cells||[i],bad:!fits(cells,myShips,sel)})}
+$('#rotate').onclick=()=>{horiz=!horiz;shipListUI()};
+addEventListener('keydown',e=>{if(e.key==='r'||e.key==='R'){horiz=!horiz;shipListUI()}});
+$('#shuffle').onclick=()=>{if(placed.me)return;myShips=randomFleet();sel=-1;shipListUI();paintMine();$('#status').textContent='All placed. Press Ready.'};
+$('#clear').onclick=()=>{if(placed.me)return;myShips=FLEET.map(()=>null);sel=0;shipListUI();paintMine();$('#status').textContent='Place your carrier.'};
+$('#ready').onclick=()=>{if(myShips.filter(Boolean).length<FLEET.length)return;
+ if(mode==='bot'){beginPlay(Math.random()<.5);return}
+ placed.me=true;shipListUI();sess&&sess.send({t:'placed'});
+ if(placed.them)beginPlay(iFirst);else $('#status').textContent=`Ready. Waiting for ${oppName} to place their ships…`};
+function resetGame(){phase='place';busy=false;myShips=FLEET.map(()=>null);sel=0;horiz=true;myShots={};theirShots={};enemySunk=[];mySunk=[];placed={me:false,them:false};want={me:false,them:false};
+ $('#boards').classList.add('placing');$('#placePanel').hidden=false;$('#mineHint').textContent='Tap to place';
+ shipListUI();paintMine();paintEnemy();$('#status').textContent='Place your carrier.'}
+function beginPlay(meFirst){phase='play';turnMine=meFirst;$('#boards').classList.remove('placing');$('#placePanel').hidden=true;$('#mineHint').textContent='';
+ if(mode==='bot'){enemyShips=randomFleet()}
+ paintMine();paintEnemy();setTurn();if(mode==='bot'){if(turnMine)say('start',.6);else setTimeout(botFire,700)}}
+function setTurn(){if(phase!=='play')return;$('#status').textContent=turnMine?'Your shot. Tap the enemy sea.':mode==='bot'?'Big John is aiming…':`${oppName} is aiming…`;paintEnemy()}
+/* ---------- shooting ---------- */
+function resolveOn(ships,shots,i){const k=ships.findIndex(s=>s.cells.includes(i));if(k<0)return{hit:false};
+ const sunk=ships[k].cells.every(x=>x===i||shots[x]==='hit'||shots[x]==='sunk');return{hit:true,k,sunk,cells:ships[k].cells}}
+function fire(i){if(phase!=='play'||!turnMine||busy||myShots[i])return;
+ if(mode==='bot'){const r=resolveOn(enemyShips,myShots,i);applyMyShot(i,r);if(phase!=='play')return;turnMine=false;setTurn();busy=true;setTimeout(botFire,650+Math.random()*350);return}
+ if(!sess||!sess.ready)return;busy=true;sess.send({t:'shot',i});paintEnemy();$('#status').textContent='Firing…'}
+function applyMyShot(i,r){
+ if(!r.hit){myShots[i]='miss';paintEnemy();flash($('#enemy'),i,'splash');if(mode==='bot')say('youMiss',.25);return}
+ myShots[i]='hit';
+ if(r.sunk){r.cells.forEach(x=>myShots[x]='sunk');enemySunk.push(r.k);if(mode==='bot')say('youSunk',.8,FLEET[r.k].n)}else if(mode==='bot')say('youHit',.3);
+ paintEnemy();flash($('#enemy'),i,'boom');
+ if(enemySunk.length===FLEET.length)finish(true)}
+function applyTheirShot(i){const r=resolveOn(myShips,theirShots,i);
+ if(!r.hit){theirShots[i]='miss';paintMine();flash($('#mine'),i,'splash');if(mode==='bot')say('missYou',.2);return r}
+ theirShots[i]='hit';if(r.sunk){r.cells.forEach(x=>theirShots[x]='sunk');mySunk.push(r.k);if(mode==='bot')say('sunkYou',.85,FLEET[r.k].n)}else if(mode==='bot')say('hitYou',.35);
+ paintMine();flash($('#mine'),i,'boom');if(mySunk.length===FLEET.length)finish(false);return r}
+function finish(won){phase='over';busy=false;paintEnemy();
+ $('#status').textContent=won?'You sank the whole fleet. You win!':mode==='bot'?'Big John sank your fleet.':`${oppName} sank your fleet.`;
+ const s=stats[mode==='bot'?diff:'online'];s[won?'w':'l']++;LS.set('bj_bs_stats',stats);showStats();
+ if(mode==='bot'){say(won?'lose':'win');revealEnemy(enemyShips)}
+ else{sess&&sess.send({t:'reveal',ships:myShips.map(s=>s.cells)});$('#rematch').hidden=false;$('#resign').disabled=true;lobbyUI.free()}}
+function revealEnemy(ships){const el=$('#enemy');ships.forEach(s=>s.cells.forEach(x=>{if(!myShots[x])cellOf(el,x).classList.add('reveal')}))}
+/* ---------- Big John's aim ---------- */
+function botFire(){if(phase!=='play')return;const i=botChoose();busy=false;applyTheirShot(i);if(phase!=='play')return;turnMine=true;setTurn()}
+function botChoose(){const tried=i=>!!theirShots[i];const free=[...Array(N*N).keys()].filter(i=>!tried(i));
+ const open=[...Array(N*N).keys()].filter(i=>theirShots[i]==='hit');
+ if(diff==='easy'){if(open.length&&Math.random()<.45)return density(true);return pick(free)}
+ if(diff==='medium'){if(open.length)return target(open);const par=free.filter(i=>{const [r,c]=rc(i);return (r+c)%2===0});return pick(par.length?par:free)}
+ return density(false)}
+function target(open){ // medium: extend along a line of hits, else try neighbours
+ const ok=i=>i>=0&&i<N*N&&!theirShots[i];
+ const nb=i=>{const [r,c]=rc(i);return [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&a<N&&b>=0&&b<N).map(([a,b])=>idx(a,b))};
+ for(const h of open){const [r,c]=rc(h);
+  for(const [dr,dc] of [[0,1],[1,0]]){const r2=r+dr,c2=c+dc;if(r2<N&&c2<N&&theirShots[idx(r2,c2)]==='hit'){
+   let a=[r,c];while(a[0]-dr>=0&&a[1]-dc>=0&&theirShots[idx(a[0]-dr,a[1]-dc)]==='hit')a=[a[0]-dr,a[1]-dc];
+   let z=[r,c];while(z[0]+dr<N&&z[1]+dc<N&&theirShots[idx(z[0]+dr,z[1]+dc)]==='hit')z=[z[0]+dr,z[1]+dc];
+   const ends=[[a[0]-dr,a[1]-dc],[z[0]+dr,z[1]+dc]].filter(([x,y])=>x>=0&&y>=0&&x<N&&y<N).map(([x,y])=>idx(x,y)).filter(ok);if(ends.length)return pick(ends)}}}
+ const cand=open.flatMap(nb).filter(ok);return cand.length?pick(cand):pick([...Array(N*N).keys()].filter(ok))}
+function density(sloppy){const left=FLEET.map((f,k)=>k).filter(k=>!mySunk.includes(k));const score=new Array(N*N).fill(0);
+ const blocked=i=>theirShots[i]==='miss'||theirShots[i]==='sunk';
+ for(const k of left){const len=FLEET[k].len;for(let s=0;s<N*N;s++)for(const h of [true,false]){const cells=shipCells(s,len,h);if(!cells||cells.some(blocked))continue;
+  const hits=cells.filter(x=>theirShots[x]==='hit').length;const w=hits?1+hits*25:1;cells.forEach(x=>{if(!theirShots[x])score[x]+=w})}}
+ let best=-1,bi=[];for(let i=0;i<N*N;i++){if(theirShots[i])continue;if(score[i]>best){best=score[i];bi=[i]}else if(score[i]===best)bi.push(i)}
+ if(sloppy){const top=[...Array(N*N).keys()].filter(i=>!theirShots[i]).sort((a,b)=>score[b]-score[a]).slice(0,6);return pick(top)}
+ return pick(bi)}
+/* ---------- modes ---------- */
+function showStats(){const s=stats[diff];$('#stats').innerHTML=`<div><b>${s.w}</b>wins</div><div><b>${s.l}</b>losses</div>`}
+function setDiff(d){diff=d;LS.set('bj_bs_diff',d);document.querySelectorAll('#diff button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===d));$('#diffNote').textContent=NOTES[d];showStats()}
+document.querySelectorAll('#diff button').forEach(x=>x.onclick=()=>{setDiff(x.dataset.d);if(mode==='bot'&&phase!=='place')newBot()});
+function newBot(){mode='bot';$('#enemyName').textContent='Big John’s sea';resetGame()}
+$('#newGame').onclick=newBot;
+function setMode(m){document.querySelectorAll('.modes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===m));
+ $('#botPanel').hidden=m!=='bot';$('#onlinePanel').hidden=m!=='online'||!!sess;$('#gamePanel').hidden=m!=='online'||!sess;
+ if(m==='bot'){if(sess){sess.close();sess=null}lobbyUI&&lobbyUI.reset();newBot()}
+ else{mode='online';if(!sess){resetGame();$('#placePanel').hidden=true;$('#status').textContent='Find someone or challenge a player to start.'}}}
+document.querySelectorAll('.modes button').forEach(x=>x.onclick=()=>setMode(x.dataset.mode));
+function startOnline(info){if(sess){sess.close();sess=null}
+ setMode('online');mode='online';oppName=info.opp.name;iFirst=info.iFirst;
+ $('#onlinePanel').hidden=true;$('#gamePanel').hidden=false;$('#rematch').hidden=true;$('#resign').disabled=false;
+ $('#enemyName').textContent=`${oppName}’s sea`;$('#gpInfo').textContent=`Playing ${oppName}. ${iFirst?'You fire first.':'They fire first.'}`;
+ resetGame();lobbyUI.playing();$('#status').textContent='Connecting… place your ships meanwhile.';
+ sess=BJSession('bs',info.code,info.oppId,{
+  onReady(){if(phase==='place'&&!placed.me)$('#status').textContent=`${oppName} is here. Place your ships, then press Ready.`;if(placed.me)sess.send({t:'placed'})},
+  onMsg(m){
+   if(m.t==='placed'){if(placed.them)return;placed.them=true;if(placed.me&&phase==='place')beginPlay(iFirst);else if(phase==='place')$('#status').textContent=`${oppName} is ready. Place your ships, then press Ready.`}
+   else if(m.t==='shot'&&phase==='play'&&!turnMine){const i=+m.i;if(!(i>=0&&i<N*N)||theirShots[i])return;const r=applyTheirShot(i);
+    sess.send({t:'res',i,hit:r.hit,k:r.sunk?r.k:null,cells:r.sunk?r.cells:null,all:mySunk.length===FLEET.length});
+    if(phase==='play'){turnMine=true;setTurn()}}
+   else if(m.t==='res'&&phase==='play'&&turnMine&&busy){busy=false;const i=+m.i;
+    applyMyShot(i,{hit:!!m.hit,k:m.k,sunk:m.k!=null,cells:Array.isArray(m.cells)?m.cells.map(Number):[i]});
+    if(m.all&&phase==='play')finish(true);
+    if(phase==='play'){turnMine=false;setTurn()}}
+   else if(m.t==='reveal'&&Array.isArray(m.ships))revealEnemy(m.ships.map(c=>({cells:c.map(Number)})))
+   else if(m.t==='resign'&&phase!=='over'){phase='over';$('#status').textContent=`${oppName} resigned. You win!`;stats.online.w++;LS.set('bj_bs_stats',stats);$('#rematch').hidden=false;$('#resign').disabled=true;sess.send({t:'reveal',ships:myShips.filter(Boolean).map(s=>s.cells)});lobbyUI.free();paintEnemy()}
+   else if(m.t==='rematch'){want.them=true;if(want.me)doRematch();else $('#status').textContent=`${oppName} wants a rematch.`}},
+  onLeft(){if(phase!=='over'){phase='over';$('#status').textContent=`${oppName} left the game.`}else $('#gpInfo').textContent=`${oppName} has left.`;$('#rematch').hidden=true;lobbyUI.free();paintEnemy()},
+  onTimeout(){phase='over';$('#status').textContent=`${oppName} didn’t connect.`;lobbyUI.free()}})}
+function doRematch(){iFirst=!iFirst;$('#gpInfo').textContent=`Playing ${oppName}. ${iFirst?'You fire first.':'They fire first.'}`;$('#rematch').hidden=true;$('#resign').disabled=false;lobbyUI.playing();resetGame()}
+$('#rematch').onclick=()=>{if(!sess||sess.closed)return;want.me=true;sess.send({t:'rematch'});if(want.them)doRematch();else $('#status').textContent='Rematch asked. Waiting…'};
+$('#resign').onclick=()=>{if(!sess||phase==='over')return;sess.send({t:'resign'});phase='over';$('#status').textContent='You resigned.';stats.online.l++;LS.set('bj_bs_stats',stats);$('#rematch').hidden=false;$('#resign').disabled=true;lobbyUI.free();paintEnemy()};
+$('#leave').onclick=()=>{if(sess){sess.close();sess=null}lobbyUI.reset();setMode('online')};
+buildGrid($('#enemy'),fire);buildGrid($('#mine'),placeClick,placeHover);
+lobbyUI=BJLobby.mount($('#lobby'),{kind:'bs',onStart:startOnline});
+setDiff(diff);
+if(/online/.test(location.search))setMode('online');else newBot();
+})();
+</script>
+</body>
+</html>

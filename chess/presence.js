@@ -8,20 +8,23 @@ const LSset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[<&>"]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;','"':'&quot;'}[c]));
 const players=new Map();let beat=null,status='free',listeners=[],pending=null,incoming=null,started=false;
 const visible=()=>LSget('bj_show_online',true);
+const SRC=(document.currentScript&&document.currentScript.src)||location.href;
+const KINDS={chess:{name:'a game of chess',url:'online.html'},c4:{name:'Connect 4',url:'../connect4/'},bs:{name:'Battleships',url:'../battleships/'}};
+const kindNow=()=>window.BJ_KIND||'chess';
 const me=()=>window.BJP?BJP.get():{};
 function list(o){const now=Date.now();for(const [k,v] of players)if(now-v.at>FRESH)players.delete(k);
  return [...players.entries()].map(([pid,v])=>({id:pid,...v})).filter(p=>o&&o.all||!p.hidden).sort((a,b)=>a.name.localeCompare(b.name))}
 function emit(){const l=list();listeners.forEach(f=>{try{f(l)}catch(e){}});badge()}
 function here(){const p=me();if(!p.name||!started)return;
- const hidden=!visible();if(hidden&&status!=='searching'){N.clear('on/'+id);return}
- N.pub('on/'+id,{name:BJP.full(),elo:p.elo,status,hidden,at:Date.now()},true)}
+ const hidden=!visible();if(hidden&&status==='free'){N.clear('on/'+id);return}
+ N.pub('on/'+id,{name:BJP.full(),elo:p.elo,status,hidden,game:kindNow(),seek:status==='searching'?kindNow():null,at:Date.now()},true)}
 function start(){
  if(started||!me().name)return;started=true;
  N.setWill('on/'+id);
  N.on('on/+',(m,topic)=>{const pid=topic.split('/').pop();if(pid===id)return;
   if(m._empty){players.delete(pid);emit();return}
   if(typeof m.name!=='string'||Date.now()-(+m.at||0)>FRESH)return;
-  players.set(pid,{name:m.name.slice(0,24),elo:Math.round(+m.elo)||800,status:['free','playing','searching'].includes(m.status)?m.status:'free',hidden:!!m.hidden,at:+m.at});emit()});
+  players.set(pid,{name:m.name.slice(0,24),elo:Math.round(+m.elo)||800,status:['free','playing','searching'].includes(m.status)?m.status:'free',hidden:!!m.hidden,game:KINDS[m.game]?m.game:'chess',seek:KINDS[m.seek]?m.seek:null,at:+m.at});emit()});
  N.inbox(inbox);
  N.onStatus(n=>{if(n)here()});
  clearInterval(beat);beat=setInterval(()=>{here();emit()},BEAT);
@@ -32,7 +35,7 @@ function inbox(m){
   if(Date.now()-(+m.at||0)>40000)return;
   if(!me().name)return;
   if(status==='playing'||incoming){N.send(m.from,{t:'chalNo',why:'busy'});return}
-  incoming={from:m.from,game:String(m.game||'').replace(/[^A-Z0-9]/g,'').slice(0,6),youAre:m.youAre==='black'?'black':'white',name:String(m.name||'Someone').slice(0,24),elo:Math.round(+m.elo)||800};
+  incoming={kind:KINDS[m.kind]?m.kind:'chess',from:m.from,game:String(m.game||'').replace(/[^A-Z0-9]/g,'').slice(0,6),youAre:['white','black','first','second'].includes(m.youAre)?m.youAre:'white',name:String(m.name||'Someone').slice(0,24),elo:Math.round(+m.elo)||800};
   showChallenge(incoming);return}
  if(m.t==='chalCancel'&&incoming&&incoming.from===m.from){hidePop();incoming=null;toast(`${esc(m.name||'They')} cancelled the challenge.`);return}
  if(pending&&m.from===pending.to){
@@ -61,20 +64,20 @@ function toast(html){ensure();let t=document.querySelector('.bjp-toast');if(!t){
 function beep(){try{const A=window.AudioContext||window.webkitAudioContext;const a=new A();[0,.18].forEach((d,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=i?880:660;g.gain.setValueAtTime(.0001,a.currentTime+d);g.gain.exponentialRampToValueAtTime(.25,a.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d+.16);o.connect(g).connect(a.destination);o.start(a.currentTime+d);o.stop(a.currentTime+d+.2)})}catch(e){}}
 function flashTitle(on){clearInterval(titleT);document.title=oldTitle;if(!on)return;let f=false;titleT=setInterval(()=>{f=!f;document.title=f?'Chess challenge!':oldTitle},900)}
 function showChallenge(c){ensure();
- pop.innerHTML=`<img src="../head.png" alt=""><div class="t"><b>${esc(c.name)}</b> (${c.elo}) challenges you to a game of chess.<div class="r"><button class="n">Decline</button><button class="y">Accept</button></div><div class="bar"><i></i></div></div>`;
+ pop.innerHTML=`<img src="../head.png" alt=""><div class="t"><b>${esc(c.name)}</b> challenges you to ${KINDS[c.kind].name}.<div class="r"><button class="n">Decline</button><button class="y">Accept</button></div><div class="bar"><i></i></div></div>`;
  requestAnimationFrame(()=>{pop.classList.add('on');const i=pop.querySelector('.bar i');i.style.transitionDuration='30s';requestAnimationFrame(()=>i.style.width='0%')});
  pop.querySelector('.y').onclick=()=>accept();pop.querySelector('.n').onclick=()=>decline();
  beep();if(navigator.vibrate)try{navigator.vibrate([120,80,120])}catch(e){}
  if(document.hidden){flashTitle(true);
-  try{if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('Chess challenge',{body:`${c.name} (${c.elo}) challenges you. Tap to answer.`,icon:'../head-icon.png',tag:'bj-chal'});n.onclick=()=>{window.focus();n.close()}}}catch(e){}}
+  try{if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('Chess challenge',{body:`${c.name} challenges you to ${KINDS[c.kind].name}. Tap to answer.`,icon:'../head-icon.png',tag:'bj-chal'});n.onclick=()=>{window.focus();n.close()}}}catch(e){}}
  clearTimeout(popT);popT=setTimeout(()=>{if(incoming===c)decline(true)},30000)}
 function hidePop(){clearTimeout(popT);flashTitle(false);if(pop)pop.classList.remove('on')}
 function decline(timeout){if(!incoming)return;N.send(incoming.from,{t:'chalNo',why:timeout?'timeout':'no'});incoming=null;hidePop()}
 function accept(){if(!incoming)return;const c=incoming;incoming=null;hidePop();N.send(c.from,{t:'chalYes',game:c.game});
- const info={game:c.game,youAre:c.youAre,name:c.name,elo:c.elo,opp:c.from,at:Date.now()};
- if(typeof window.BJ_onAccept==='function'){window.BJ_onAccept(info);return}
+ const info={kind:c.kind,game:c.game,youAre:c.youAre,name:c.name,elo:c.elo,opp:c.from,at:Date.now()};
+ if(typeof window.BJ_onAccept==='function'&&kindNow()===c.kind){window.BJ_onAccept(info);return}
  try{sessionStorage.setItem('bj_accept',JSON.stringify(info))}catch(e){}
- setTimeout(()=>{location.href='online.html'},150)}
+ setTimeout(()=>{location.href=new URL(KINDS[c.kind].url,SRC).href},150)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flashTitle(false)});
 function badge(){const a=document.querySelector('.ctabs a[href="online.html"]');if(!a)return;let n=a.querySelector('.bjp-n');const c=list().length;
  if(!c){n&&n.remove();return}if(!n){n=document.createElement('span');n.className='bjp-n';a.appendChild(n)}n.textContent=c+' online'}
@@ -84,9 +87,10 @@ window.BJPresence={
  setStatus(s){status=s;start();here()},
  start,
  visible,setVisible(v){LSset('bj_show_online',!!v);here();emit()},
- challenge(to,game,youAre){
+ KINDS,kind:kindNow,
+ challenge(to,game,youAre,kind){
   if(pending)return Promise.resolve('waiting');
-  return new Promise(res=>{pending={to,resolve:res};N.send(to,{t:'chal',game,youAre,name:BJP.full(),elo:me().elo,at:Date.now()});
+  return new Promise(res=>{pending={to,resolve:res};N.send(to,{t:'chal',kind:kind||kindNow(),game,youAre,name:BJP.full(),elo:me().elo,at:Date.now()});
    setTimeout(()=>{if(pending&&pending.to===to){pending=null;N.send(to,{t:'chalCancel',name:BJP.full()});res('timeout')}},32000)})},
  cancel(){if(!pending)return;N.send(pending.to,{t:'chalCancel',name:BJP.full()});const p=pending;pending=null;p.resolve('cancelled')},
  alertsOn:()=>'Notification' in window&&Notification.permission==='granted',

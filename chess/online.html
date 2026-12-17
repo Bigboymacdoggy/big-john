@@ -241,6 +241,7 @@ function find(){
 function stopFind(){searching=false;if(!conn)BJPresence.setStatus('free');clearInterval(seekTimer);seekTimer=null;$('#find').disabled=false;$('#searching').hidden=true}
 function inboxMsg(m){
  if(m.t==='matched'){if(matching&&m.from===matching.id&&!conn)go(matching.code,matching.mine,matching.opp,matching.id,true);return}
+ if(m.kind&&m.kind!=='chess')return;
  if(m.t==='match'){
   if(!searching||matching||conn){BJNet.send(m.from,{t:'matchNo'});return}
   matching={id:m.from};BJNet.send(m.from,{t:'matched'});
@@ -306,7 +307,7 @@ render();
 $('#create').onclick=host;
 $('#find').onclick=find;$('#newOpp').onclick=()=>{location.href=location.pathname+'?find=1'};
 if(/find=1/.test(location.search))setTimeout(find,300);
-try{const a=JSON.parse(sessionStorage.getItem('bj_accept')||'null');sessionStorage.removeItem('bj_accept');if(a&&Date.now()-a.at<20000)setTimeout(()=>go(a.game,a.youAre,{name:a.name,elo:a.elo},a.opp,false),200)}catch(e){}$('#cancel').onclick=()=>stopFind();showProfile();
+try{const a=JSON.parse(sessionStorage.getItem('bj_accept')||'null');sessionStorage.removeItem('bj_accept');if(a&&(a.kind||'chess')==='chess'&&Date.now()-a.at<20000)setTimeout(()=>go(a.game,a.youAre,{name:a.name,elo:a.elo},a.opp,false),200)}catch(e){}$('#cancel').onclick=()=>stopFind();showProfile();
 $('#join').onclick=()=>join($('#joinCode').value);
 $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')join($('#joinCode').value)});
 const link=()=>location.origin+location.pathname+'#'+code;

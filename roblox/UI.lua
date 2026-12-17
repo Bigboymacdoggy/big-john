@@ -22,7 +22,7 @@ UI.BLUE = Color3.fromRGB(47, 111, 214)
 UI.WHITE = Color3.new(1, 1, 1)
 UI.DARK = Color3.fromRGB(26, 10, 32)
 -- fonts: Roblox has no Inter or Archivo Black, these are the closest it has
-UI.H = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Black)        -- headings (Archivo Black)
+UI.H = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)        -- headings (Archivo Black)
 UI.B = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)   -- buttons, bold text (Inter 800)
 UI.T = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Regular)     -- body text (Inter)
 UI.TB = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)

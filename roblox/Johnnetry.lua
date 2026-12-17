@@ -25,7 +25,7 @@ return function(root, ctx)
 	UI.new("Frame", { Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 2 }, groundF)
 	local Look = require(game:GetService("ReplicatedStorage").BJ.JohnLook)
 	local me = UI.head(view, Look.hex(ctx.look().c), TS); me.AnchorPoint = Vector2.new(.5, .5); me.ZIndex = 5
-	for _, d in ipairs(me:GetDescendants()) do d.ZIndex = 5 end
+	for _, d in ipairs(me:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 5 end end
 	local prog = UI.new("Frame", { AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 8), Size = UDim2.new(.5, 0, 0, 10), BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = .3, ZIndex = 6 }, view); UI.corner(prog, 5)
 	local progF = UI.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = UI.GREEN, ZIndex = 6 }, prog); UI.corner(progF, 5)
 	local pctL = UI.label(view, "0%", 16, { AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 20), Size = UDim2.fromOffset(200, 22), ZIndex = 6 })
@@ -66,7 +66,7 @@ return function(root, ctx)
 		UI.label(c, lv.name, 24, { Position = UDim2.fromOffset(0, 18), ZIndex = 12 })
 		UI.label(c, lv.diff, 18, { Position = UDim2.fromOffset(0, 52), Font = UI.BODY, ZIndex = 12 })
 		local h = UI.head(c, Color3.fromRGB(lv.col[1], lv.col[2], lv.col[3]):Lerp(Color3.new(1, 1, 1), .3), 60); h.Position = UDim2.fromOffset(70, 100); h.ZIndex = 12
-		for _, d in ipairs(h:GetDescendants()) do d.ZIndex = 12 end
+		for _, d in ipairs(h:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 12 end end
 		c.Activated:Connect(function() startLevel(i) end)
 		if i == 1 then ctx.select(c) end
 	end

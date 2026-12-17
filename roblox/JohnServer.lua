@@ -31,7 +31,7 @@ end
 
 Players.PlayerAdded:Connect(function(p)
 	load(p)
-	p.CharacterAppearanceLoaded:Connect(function() task.wait(.1); dress(p) end)
+	p.CharacterAdded:Connect(function(ch) ch:WaitForChild("Head", 5); task.wait(.2); dress(p) end)
 	if p.Character then dress(p) end
 end)
 for _, p in ipairs(Players:GetPlayers()) do task.spawn(function() load(p); dress(p) end) end

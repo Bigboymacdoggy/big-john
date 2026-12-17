@@ -44,7 +44,7 @@ return function(root, ctx)
 	end end
 	local function isWall(x, y, ghost) if y < 1 or y > R then return true end if x < 1 or x > C then return false end local ch = MAZE[y]:sub(x, x) return ch == "#" or ch == "X" or (ch == "-" and not ghost) end
 	local pac = UI.head(field, Look.hex(ctx.look().c), T * 1.05); pac.AnchorPoint = Vector2.new(.5, .5); pac.ZIndex = 5
-	for _, d in ipairs(pac:GetDescendants()) do d.ZIndex = 5 end
+	for _, d in ipairs(pac:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 5 end end
 	local ghosts = {}
 	for i, c in ipairs(CREW) do local g = UI.head(field, c[2], T * 1.05); g.AnchorPoint = Vector2.new(.5, .5); g.ZIndex = 4; ghosts[i] = { f = g, col = c[2], name = c[1] } end
 	local P, score, lives, level, state, scaredT, left, best = {}, 0, 3, 1, "ready", 0, 0, 0

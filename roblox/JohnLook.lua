@@ -129,17 +129,28 @@ function L.apply(char, d)
 	local up = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
 	if up then local n = up:FindFirstChild("JohnNumber") if n then n:Destroy() end end
 	local head = char:FindFirstChild("Head"); if not head then return end
-	for _, o in ipairs(head:GetChildren()) do if o:IsA("Decal") then o.Transparency = 1 end end
-	head.Transparency = 1
 	local folder = Instance.new("Folder"); folder.Name = "JohnBits"; folder.Parent = char
-	local s = head.Size.Y / 1.2
-	local H = part({ Name = "JohnHead", Size = Vector3.new(2, 1.8, 1.9) * s, Color = col })
-	H.Parent = folder; weld(head, H, CFrame.new(0, .28 * s, 0))
-	L.face(H)
+	local H, s
+	if char:GetAttribute("JohnRig") then
+		-- our own John character: the head already is the square John head
+		H, s = head, 1; head.Color = col
+		if not head:FindFirstChild("Face") then L.face(head) end
+	else
+		for _, o in ipairs(head:GetChildren()) do if o:IsA("Decal") then o.Transparency = 1 end end
+		head.Transparency = 1
+		s = head.Size.Y / 1.2
+		H = part({ Name = "JohnHead", Size = Vector3.new(2, 1.8, 1.9) * s, Color = col })
+		H.Parent = folder; weld(head, H, CFrame.new(0, .28 * s, 0))
+		L.face(H)
+	end
 	for _, p in ipairs(char:GetChildren()) do
 		if p:IsA("BasePart") and p ~= head and p.Name ~= "HumanoidRootPart" then
 			p.Color = (p.Name:find("Leg") or p.Name:find("Foot")) and dark or col
 		end
+	end
+	if d.s == "none" then
+		local up = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+		if up then local bp = part({ Name = "Belly", Size = Vector3.new(up.Size.X * .55, up.Size.Y * .5, .06), Color = col:Lerp(Color3.new(1, 1, 1), .35) }); bp.Parent = folder; weld(up, bp, CFrame.new(0, -up.Size.Y * .15, -up.Size.Z / 2 - .02)) end
 	end
 	suit(d.s, char, folder, col)
 	if d.h ~= "none" then hat(d.h, H, folder, s) end

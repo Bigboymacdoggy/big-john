@@ -14,7 +14,7 @@ return function(root, ctx)
 	UI.corner(field, 14)
 	for i = 1, 24 do UI.new("Frame", { Position = UDim2.fromOffset(0, S(i * 25)), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromRGB(220, 225, 240), BorderSizePixel = 0 }, field) end
 	local me = UI.head(field, Look.hex(ctx.look().c), S(40)); me.AnchorPoint = Vector2.new(.5, 1); me.ZIndex = 5
-	for _, d in ipairs(me:GetDescendants()) do d.ZIndex = 5 end
+	for _, d in ipairs(me:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 5 end end
 	local scoreL = UI.label(field, "0", S(26), { Position = UDim2.fromOffset(S(10), S(6)), Size = UDim2.fromOffset(S(200), S(30)), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(40, 40, 40), ZIndex = 6 })
 	local msg = UI.label(field, "", S(22), { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .45), Size = UDim2.fromOffset(S(300), S(140)), BackgroundTransparency = .2, BackgroundColor3 = Color3.fromRGB(40, 20, 50), ZIndex = 8 }); UI.corner(msg, 14)
 	local plats, foes = {}, {}

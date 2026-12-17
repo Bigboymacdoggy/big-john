@@ -257,5 +257,6 @@ return function(gui, ctx)
 		end
 	end, .033)
 	showMenu()
-	return { stop = function() j:clean() end }
+	-- like the website's window.__obby, for testing
+	return { stop = function() j:clean() end, debug = { P = P, input = input, start = start, state = function() return { mode = mode, stageN = stageN, deaths = deaths } end } }
 end

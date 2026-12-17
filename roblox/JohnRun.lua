@@ -225,5 +225,6 @@ return function(gui, ctx)
 		if mode == "play" then scoreL.Text = tostring(math.floor(dist) + coins * 10); coinL.Text = tostring(coins); spdL.Text = math.floor(speed * 3.6 + .5) .. " km/h" end
 	end)
 	showMenu()
-	return { stop = function() j:clean() end }
+	-- like the website's window.__run, for testing
+	return { stop = function() j:clean() end, debug = { start = function() start() end, act = act, state = function() return { mode = mode, dist = dist, coins = coins, lane = lane, objs = #objs, y = y } end } }
 end

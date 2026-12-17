@@ -59,6 +59,13 @@ python sample.py --ckpt out_bigjohn/ckpt_best.pt --prompt $'Subject: Psychology\
 * **Quality.** On TinyStories, a model this size writes fluent, simple children's stories. On FineWeb-Edu it learns grammar and general facts but makes things up often.
 * **Fine-tuning on Big John's corpus.** The model learns the revision material's style and some facts, but about 108k tokens is a small corpus, so it will overfit quickly and still invent details. Treat it as a learning project, not a source of exam facts.
 
+## Easiest way: train on Google Colab (free, nothing to install)
+
+Can't use a command prompt? Open
+[**train_on_colab.ipynb in Google Colab**](https://colab.research.google.com/github/Bigboymacdoggy/big-john/blob/main/lm/train_on_colab.ipynb),
+pick **Runtime → Change runtime type → T4 GPU**, then **Runtime → Run all**. It saves progress to your Google Drive,
+picks up where it left off if it disconnects, and downloads `bigjohn-lm-web.zip` at the end.
+
 ## Make Big John a real AI (the full recipe for the college PC)
 
 You need a PC with an NVIDIA graphics card (check with `nvidia-smi`), Python 3.10+, and permission from IT. You don't need Claude or any Google account on it.

@@ -117,7 +117,7 @@ def pick_device_and_dtype(cfg: TrainConfig) -> tuple[str, torch.dtype]:
         return device, getattr(torch, cfg.dtype)
     if device == "cuda":
         # Ampere+ (3090/4090/A100) supports bf16: no loss scaling needed. Older (T4/V100): fp16.
-        return device, torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        return device, torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16
     return device, torch.float32
 
 

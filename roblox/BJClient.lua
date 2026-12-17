@@ -58,11 +58,47 @@ end)
 task.defer(function() setControls(false) end)
 local function usingPad() local t = UIS:GetLastInputType().Name return t:find("Gamepad") ~= nil end
 
--- toast messages
-local toastF = UI.new("TextLabel", { AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -24), Size = UDim2.fromOffset(420, 44), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .25, TextColor3 = UI.WHITE, Font = UI.BODY, TextSize = 18, Visible = false, ZIndex = 50 }, gui)
-UI.corner(toastF, 22)
+-- toast messages, like the website: a dark pill a third of the way down the screen
+local toastF = UI.new("TextLabel", { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .34), Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = UI.INK, TextColor3 = UI.BG, FontFace = UI.B, TextSize = 16, Visible = false, ZIndex = 200 }, gui)
+UI.corner(toastF, 10); UI.new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, toastF)
 local toastN = 0
-local function toast(t) toastN += 1; local n = toastN; toastF.Text = t; toastF.Visible = true; task.delay(2.4, function() if toastN == n then toastF.Visible = false end end) end
+local function toast(t, secs) toastN += 1; local n = toastN; toastF.Text = t; toastF.Visible = true; task.delay(secs or 1.5, function() if toastN == n then toastF.Visible = false end end) end
+
+-- saved data, like the website's localStorage but kept on your Roblox account
+local store, storeLoaded = {}, false
+task.spawn(function()
+	local ok, d = pcall(function() return Remotes:WaitForChild("GetData"):InvokeServer() end)
+	if ok and type(d) == "table" then for k, v in pairs(d) do if store[k] == nil then store[k] = v end end end
+	storeLoaded = true
+end)
+local LS = {}
+function LS.get(k, def) local v = store[k] if v == nil then return def end return v end
+function LS.set(k, v) store[k] = v; pcall(function() Remotes.SetData:FireServer(k, v) end) end
+function LS.ready() local t = os.clock() while not storeLoaded and os.clock() - t < 5 do task.wait() end end
+
+-- website dialog: white card over a dark backdrop, title and × at the top
+local function dialog(title, build, width)
+	local back = UI.new("TextButton", { Name = "Dialog", Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(10, 5, 6), BackgroundTransparency = .45, Size = UDim2.fromScale(1, 1), ZIndex = 150, Selectable = false }, gui)
+	local d = UI.new("Frame", { Active = true, AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.fromOffset(width or 440, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = UI.PANEL, ZIndex = 151 }, back)
+	UI.corner(d, 18); UI.new("UISizeConstraint", { MaxSize = Vector2.new(width or 440, 2000) }, d)
+	UI.new("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 18), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, d)
+	UI.list(d, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
+	local top = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 0, ZIndex = 152 }, d)
+	UI.h(top, title, 21, { Size = UDim2.new(1, -44, 1, 0), ZIndex = 152 })
+	local x = UI.new("TextButton", { Text = "×", FontFace = UI.B, TextSize = 22, TextColor3 = UI.INK, BackgroundColor3 = UI.CARD, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(38, 38), ZIndex = 152, Selectable = true }, top)
+	UI.corner(x, 10); UI.ring(x, 10)
+	local function close() back:Destroy() end
+	x.Activated:Connect(close)
+	back.Activated:Connect(function() close() end)
+	local body = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = 152 }, d)
+	UI.list(body, Enum.FillDirection.Vertical, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
+	build(body, close)
+	for _, o in ipairs(d:GetDescendants()) do if o:IsA("GuiObject") then o.ZIndex = math.max(o.ZIndex, 152) end end
+	local prevSel = GuiService.SelectedObject
+	if UIS.GamepadEnabled then GuiService.SelectedObject = x end
+	back.Destroying:Connect(function() if prevSel and prevSel.Parent then pcall(function() GuiService.SelectedObject = prevSel end) end end)
+	return back, close
+end
 
 ----------------------------------------------------------------- the menu: the website's hero and "Fun things" section
 local Art = UI.Art
@@ -174,7 +210,18 @@ local function bindBack(g, transparent)
 	CAS:BindActionAtPriority("BJBack", function(_, state) if state == Enum.UserInputState.Begin then back() end return Enum.ContextActionResult.Sink end, false, 3000, Enum.KeyCode.ButtonB)
 end
 local function myLook() local ok, d = pcall(function() return HttpService:JSONDecode(player:GetAttribute("JohnLook") or "") end) return Look.sanitize(ok and d or nil) end
-local ctx = { UI = UI, toast = toast, back = back, gui = gui, usingPad = usingPad, look = myLook, top = 54,
+local ctx = { UI = UI, toast = toast, back = back, gui = gui, usingPad = usingPad, look = myLook, top = 54, LS = LS, dialog = dialog,
+	-- the website's square header buttons (? , stats, settings) next to "← Big John"
+	headerButton = function(text, fn, image)
+		if not header then return end
+		local inner = header:FindFirstChildOfClass("Frame")
+		local n = inner:GetAttribute("nb") or 0; inner:SetAttribute("nb", n + 1)
+		local b = UI.new("TextButton", { Text = image and "" or text, FontFace = UI.B, TextSize = 17, TextColor3 = UI.WHITE, BackgroundColor3 = UI.WHITE, BackgroundTransparency = .86, AnchorPoint = Vector2.new(1, .5), Position = UDim2.new(1, -136 - n * 46, .5, 0), Size = UDim2.fromOffset(40, 40), ZIndex = 47, Selectable = true }, inner)
+		UI.corner(b, 10); UI.ring(b, 10)
+		if image then UI.new("ImageLabel", { BackgroundTransparency = 1, Image = image, Size = UDim2.fromOffset(20, 20), AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), ZIndex = 48 }, b) end
+		b.Activated:Connect(fn)
+		return b
+	end,
 	setMove = function(ws, jp) moveWS, moveJP = ws, jp; setControls(not locked) end,
 	lock = function(on) setControls(not on) end,
 	select = function(o) if usingPad() or UIS.GamepadEnabled then GuiService.SelectedObject = o end end }

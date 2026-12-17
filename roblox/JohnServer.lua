@@ -89,3 +89,31 @@ Remotes.Best.OnServerEvent:Connect(function(p, g, v, lower)
 		if bestStore then task.spawn(function() pcall(function() bestStore:SetAsync("u" .. p.UserId, d) end) end) end
 	end
 end)
+
+-- general saved data for the games (the website keeps this in localStorage)
+local dataStore = nil
+pcall(function() dataStore = DSS:GetDataStore("BigJohnData_v1") end)
+local data, dirty = {}, {}
+local HS = game:GetService("HttpService")
+local function loadData(p)
+	if data[p] then return data[p] end
+	local d = {}
+	if dataStore then local ok, r = pcall(function() return dataStore:GetAsync("u" .. p.UserId) end) if ok and type(r) == "table" then d = r end end
+	data[p] = d; return d
+end
+local function saveData(p)
+	if not dataStore or not data[p] or not dirty[p] then return end
+	dirty[p] = nil
+	local d = data[p]
+	pcall(function() dataStore:SetAsync("u" .. p.UserId, d) end)
+end
+Remotes.GetData.OnServerInvoke = function(p) return loadData(p) end
+Remotes.SetData.OnServerEvent:Connect(function(p, k, v)
+	if type(k) ~= "string" or #k > 60 then return end
+	local ok, enc = pcall(function() return HS:JSONEncode(v) end)
+	if not ok or #enc > 20000 then return end
+	local d = loadData(p); d[k] = v
+	if not dirty[p] then dirty[p] = true; task.delay(8, function() saveData(p) end) end
+end)
+Players.PlayerRemoving:Connect(function(p) dirty[p] = true; saveData(p); data[p] = nil end)
+game:BindToClose(function() for _, p in ipairs(Players:GetPlayers()) do dirty[p] = true; saveData(p) end end)

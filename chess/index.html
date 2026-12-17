@@ -68,6 +68,11 @@ main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;displ
 .banner.on{display:block}
 .banner img{width:70px}
 .banner h2{font-size:26px;margin:6px 0}
+body.creepy .say.top .bubble{background:#0b0607;color:#ff2a3d;border-color:#ff2a3d;font-family:"Archivo Black",Inter,sans-serif;font-size:24px;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;min-height:62px;text-shadow:0 0 8px rgba(255,42,61,.7)}
+body.creepy .say.top img{filter:drop-shadow(0 0 6px rgba(255,0,30,.8))}
+body.creepy .say.top .bubble.hit{animation:creep .45s steps(2) 1}
+@keyframes creep{0%{transform:translate(0,0) scale(1.06)}25%{transform:translate(-3px,1px) skewX(-6deg)}50%{transform:translate(3px,-1px) skewX(5deg)}75%{transform:translate(-2px,0)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){body.creepy .say.top .bubble.hit{animation:none}}
 footer{max-width:1100px;margin:0 auto;padding:0 clamp(12px,4vw,32px) 30px;color:var(--mut);font-size:13px}
 footer a{color:inherit}
 </style>
@@ -89,7 +94,7 @@ footer a{color:inherit}
   <div class="panel">
    <p class="status" id="status" style="margin:0"></p>
    <label class="muted" for="tone" style="display:block;margin-top:8px">Trash talk</label>
-   <select id="tone"><option value="cheeky">Cheeky (default)</option><option value="savage">Savage 🔥</option><option value="polite">Polite coach</option></select>
+   <select id="tone"><option value="creepy">Creepy 👁️ (one word)</option><option value="cheeky">Cheeky</option><option value="savage">Savage 🔥</option><option value="polite">Polite coach</option></select>
   </div>
   <div class="panel">
    <h2 style="font-size:20px">Big John’s level</h2>
@@ -149,7 +154,7 @@ let lv=Math.min(4,Math.max(0,LS.get('bj_chess_lv',1)));
 let me='white',bj='black',game=new Chess(),cg,busy=false,over=false,sf=null,sfReady=null,engineOk=true;
 const stats=LS.get('bj_chess_stats',{});
 
-function say(k,p){let t=Array.isArray(k)?pick(k):pick(SAY[k]);$('#say').textContent=t.replace('{p}',p||'piece')}
+function say(k,p){if(!Array.isArray(k)&&$('#tone')&&$('#tone').value==='creepy'&&CREEPY[k]){creep(k);return}let t=Array.isArray(k)?pick(k):pick(SAY[k]);$('#say').textContent=t.replace('{p}',p||'piece')}
 function dests(){const d=new Map();if(over)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
 function color(){return game.turn()==='w'?'white':'black'}
 function lastMove(){const h=game.history({verbose:true});const m=h[h.length-1];return m?[m.from,m.to]:undefined}
@@ -169,15 +174,16 @@ function render(){
  $('#status').textContent=over?'':busy?(color()===me?'Big John is judging your move…':`${LEVELS[lv].name} is thinking…`):(color()===me?'Your move':'');
  $('#undo').disabled=busy||over||game.history().length<(me==='white'?1:2);$('#hint').disabled=busy||over||color()!==me;$('#resign').disabled=busy||over||game.history().length<2;
  LS.set('bj_chess',{pgn:game.pgn(),me,lv,over});
+ clearTimeout(window.__idle);if($('#tone').value==='creepy'&&!over&&!busy&&color()===me)window.__idle=setTimeout(()=>{if(!busy&&!over&&color()===me)creep('idle')},20000);
 }
 function showStats(){const s=stats[lv]||{w:0,l:0,d:0};$('#stats').innerHTML=`<span>vs ${LEVELS[lv].name}:</span><span><b>${s.w}</b> wins</span><span><b>${s.l}</b> losses</span><span><b>${s.d}</b> draws</span>`}
 function record(r){const s=stats[lv]||(stats[lv]={w:0,l:0,d:0});s[r]++;LS.set('bj_chess_stats',stats);showStats()}
 
 function finish(){
  if(!game.isGameOver())return false;over=true;let t,x;
- if(game.isCheckmate()){const bjWon=color()===me;t=bjWon?'Big John wins!':'You win!';x=bjWon?pick(SAY.bjWin):pick(SAY.youWin);record(bjWon?'l':'w')}
+ if(game.isCheckmate()){const bjWon=color()===me;t=bjWon?'Big John wins!':'You win!';x=tone()==='creepy'?pick(bjWon?CREEPY.bjWin:CREEPY.youWin):(bjWon?pick(SAY.bjWin):pick(SAY.youWin));record(bjWon?'l':'w')}
  else{t='Draw';x=game.isStalemate()?'Stalemate! No legal moves, so it’s a draw.':game.isThreefoldRepetition()?'Same position three times, so it’s a draw.':game.isInsufficientMaterial()?'Not enough pieces left to checkmate, so it’s a draw.':'Fifty moves without a capture or pawn move: draw.';record('d')}
- $('#say').textContent=x;$('#bTitle').textContent=t;$('#bText').textContent=x;$('#banner').classList.add('on');render();return true;
+ if(tone()==='creepy')creep('x');$('#say').textContent=x;$('#bTitle').textContent=t;$('#bText').textContent=x;$('#banner').classList.add('on');render();return true;
 }
 
 /* ---------- Stockfish (runs in a background worker; ~2 MB, loaded on demand) ---------- */
@@ -227,7 +233,7 @@ const ann=[];            // annotation symbol for each ply (your moves)
 const tone=()=>$('#tone').value;
 const sq=s=>s;           // square names are fine as they are
 const fill=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]!=null?o[k]:m);
-function sayT(lines,o,mood){const set=lines[tone()]||lines.cheeky;let t=fill(pick(set),o||{});$('#say').textContent=t;const b=$('#say');b.classList.remove('bad','great');if(mood)b.classList.add(mood)}
+function sayT(lines,o,mood){if(tone()==='creepy'){const k=Object.keys(T).find(x=>T[x]===lines);if(k&&CREEPY[k]){creep(k,o);return}if(lines.creepy){creep('x',o);$('#say').textContent=fill(pick(lines.creepy),o||{});return}}const set=lines[tone()]||lines.cheeky;let t=fill(pick(set),o||{});$('#say').textContent=t;const b=$('#say');b.classList.remove('bad','great');if(mood)b.classList.add(mood)}
 const T={
  blunder:{cheeky:['{san}?? Oh no. Oh no no no. Thanks very much!','{san}?? Did you mean to do that? Because I’m not giving it back.','{san}?? I’ve seen pigeons play better. Cheers for the gift.','{san}?? Bold strategy: give Big John everything.'],
   savage:['{san}?? That’s the worst move on the board and you found it. Impressive.','{san}?? My nan wouldn’t play that, and she thinks the horse moves in a straight line.','{san}?? Are you even trying, or is your cat walking on the screen?','{san}?? Unreal. Shall I just set the board up again?'],
@@ -254,7 +260,25 @@ const T={
  bjLosing:{cheeky:['This is fine. Everything is fine. 🔥','Hmm. You’re actually winning. I don’t like this.'],savage:['Alright, you’re winning. Don’t choke it.'],polite:['You’re ahead! Keep it simple and trade pieces.']},
  mateSoon:{cheeky:['I smell checkmate…','I see mate in {n}. Do you?'],savage:['Mate in {n}. Start saying your goodbyes.'],polite:['There’s a forced mate in {n} for me. Can you defend?']}
 };
+/* creepy mode: one word (or close to it), unsettling */
+const CREEPY={
+ start:['Begin.','Sit.','Finally.','I’ve waited.','Play.'],startBj:['Watch.','Me first.','Begin.'],
+ blunder:['Pathetic.','Delicious.','Mine.','Weak.','Foolish.','Thank you.','Doomed.'],allowMate:['It’s over.','Goodbye.','Doomed.','Checkmate… soon.'],
+ mistake:['Sloppy.','Wrong.','Careless.','Feeble.','Weak.'],inacc:['Hesitant.','Nervous?','Shaky.','Hmm.','Unsure?'],
+ good:['Hm.','Noted.','Lucky.','For now.','Fine.','…'],best:['Clever.','Interesting.','Who told you?','Hm. Good.'],brill:['…Impressive.','How?!','Who are you?'],
+ castle:['Coward.','Hiding?','Run.','Scared?'],retreat:['Coward.','Wimp.','Retreating?','Run.','Scared?'],kingWalk:['Exposed.','Brave. Stupid.','I see him.'],
+ earlyQueen:['Reckless.','Greedy.','Careful.'],check:['Cute.','Futile.','Pointless.'],fork:['Annoying.','Rude.','Hmph.'],trade:['Scared?','Wimp.','Coward.'],
+ ep:['Nerd.'],promo:['Irrelevant.','So?'],opening:['Predictable.','Typical.','Begin.'],rookPawn:['Weird.','Strange.','Why?'],f3:['Fatal.','Weak.'],
+ youCapture:['Thief.','Enjoy it.','Temporary.','Noted.'],bjCapture:['Mine.','Gone.','Delicious.','Taken.'],bjCheck:['Check.','Found you.','Tick tock.','Closer.'],
+ bjMove:['Your move.','I’m waiting.','Tick tock.','I see you.','Closer.','Soon.','Think.'],bjOops:['…Intentional.','A trap.','Hm.'],
+ bjWinning:['It’s over.','Give up.','Soon.','Resign.'],bjLosing:['Impossible.','…No.','This isn’t over.'],mateSoon:['Mate in {n}.','Soon.','Goodbye.'],
+ think:['…','Hmm.','Thinking.','Wait.'],idle:['Scared?','Tick tock.','Hurry.','I’m waiting.','Still there?'],
+ undo:['Coward.','Cheater.','Weak.'],hint:['Cheater.','Need help?','Weak.'],resign:['Coward.','As expected.'],
+ bjWin:['Checkmate. As foretold.','I win. Always.'],youWin:['…This isn’t over.','Impossible.']
+};
+function creep(k,o){const w=fill(pick(CREEPY[k]||CREEPY.good),o||{});const b=$('#say');b.textContent=w;b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');return w}
 const SPECIAL={
+ retreat:{cheeky:['Running away already?','Backwards? Scared of me?'],savage:['Retreating. Coward.','Back you go. Wimp.'],polite:['A retreating move to regroup.']},
  castle:{cheeky:['Castling. Hiding your king won’t save him.','Tucking your king away. Smart. Still losing though.'],savage:['Castling? Your king’s scared of me. Good.'],polite:['Castling: good for king safety.']},
  ep:{cheeky:['En passant! Holy hell. You know your rules.'],savage:['En passant?! Okay, nerd.'],polite:['En passant: nicely spotted special rule.']},
  promo:{cheeky:['A new {piece}. Fine. I’ll just take that one too.'],savage:['Promotion? You’d better not waste it.'],polite:['Promotion to a {piece}. Excellent.']},
@@ -284,8 +308,11 @@ function specialRemark(res){
  if(n===1&&/^(e4|d4|c4|Nf3)$/.test(res.san))return['opening',o];
  if(res.piece==='q'&&n<=4&&!res.captured)return['earlyQueen',o];
  if(res.piece==='k'&&n<=12&&!res.flags.includes('k')&&!res.flags.includes('q'))return['kingWalk',o];
+ const back=res.color==='w'?(+res.to[1]<+res.from[1]):(+res.to[1]>+res.from[1]);
+ if(back&&!res.captured&&res.piece!=='k'&&res.piece!=='p'&&!game.inCheck())o.retreat=true;
  const h=game.history({verbose:true});const prev=h[h.length-2];
  if(res.captured&&prev&&prev.captured&&prev.to===res.to&&VAL[res.captured]===VAL[prev.captured])return['trade',{...o,piece:PN[res.captured]}];
+ if(o.retreat)return['retreat',o];
  return null;
 }
 async function preAnalyse(){ // runs while you think
@@ -337,6 +364,7 @@ async function judge(res,fenBefore){
  if(!line)line=fill(pick(T.good[tone()]||T.good.cheeky),o);
  if(o.piece&&o.sq&&(cls==='blunder'||cls==='mistake')){const set=T.hang[tone()]||T.hang.cheeky;line+=' '+fill(pick(set),o)}
  if(res.captured&&!strong&&!sp)line+=' '+fill(pick(SAY.youCapture),{}).replace('{p}',PN[res.captured]).replace('piece',PN[res.captured]);
+ if(tone()==='creepy'){const key=(cls&&cls!=='good'&&cls!=='inacc')?cls:(sp?sp[0]:(res.captured?'youCapture':cls||'good'));creep(key,{n:1});render();return}
  $('#say').textContent=line;const b=$('#say');b.classList.remove('bad','great');if(mood)b.classList.add(mood);
  render();
 }
@@ -354,6 +382,7 @@ async function bjMove(){
  if(finish())return;
  const b=$('#say');b.classList.remove('bad','great');
  if(game.inCheck())say('bjCheck');else if(res.captured)say('bjCapture',PN[res.captured]);
+ else if(tone()==='creepy')creep('bjMove');
  else if(Math.random()<.35)$('#say').textContent=pick([`${PN[res.piece][0].toUpperCase()+PN[res.piece].slice(1)} to ${res.to}. Your move.`,`${res.san}. Beat that.`,`${res.san}. Didn’t see that coming, did you?`,`${res.san}. Your turn, if you dare.`]);
  preAnalyse();
 }
@@ -397,7 +426,7 @@ cg=Chessground($('#board'),{
  events:{change:markBjKing}
 });
 new ResizeObserver(()=>{sizeVar();cg.redrawAll();markBjKing()}).observe($('#board'));sizeVar();
-buildLevels();showStats();$('#tone').value=LS.get('bj_chess_tone','cheeky');$('#tone').onchange=()=>{LS.set('bj_chess_tone',$('#tone').value);sayT({cheeky:['Cheeky mode. I’ll keep it friendly… ish.'],savage:['Savage mode on. Don’t cry. 🔥'],polite:['Polite coach mode. I’ll explain your moves kindly.']})};
+buildLevels();showStats();$('#tone').value=LS.get('bj_chess_tone','creepy');document.body.classList.toggle('creepy',tone()==='creepy');$('#tone').onchange=()=>{LS.set('bj_chess_tone',$('#tone').value);document.body.classList.toggle('creepy',tone()==='creepy');sayT({creepy:['I see you.'],cheeky:['Cheeky mode. I’ll keep it friendly… ish.'],savage:['Savage mode on. Don’t cry. 🔥'],polite:['Polite coach mode. I’ll explain your moves kindly.']})};
 $('#new').onclick=()=>newGame(false);
 $('#bAgain').onclick=()=>newGame(false);
 $('#flip').onclick=()=>{cg.toggleOrientation();markBjKing()};

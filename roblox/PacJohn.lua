@@ -231,9 +231,10 @@ return function(root, ctx)
 				end
 			end
 		end
+		plF.Visible = pl ~= nil
 		if pl then
 			local X, Y = pl.px * T + T / 2, pl.py * T + T / 2
-			plF.Position = UDim2.fromOffset(X, Y); plF.Visible = state ~= "title" or true
+			plF.Position = UDim2.fromOffset(X, Y); plF.Visible = true
 			if state == "dying" then
 				local k = math.max(0, 1 - (stateT - .6) / 1.2)
 				plF.Rotation = math.deg(stateT * 10); plF.Size = UDim2.fromOffset(80 * k, 80 * k)

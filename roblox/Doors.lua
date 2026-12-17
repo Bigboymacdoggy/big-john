@@ -359,7 +359,7 @@ return function(gui, ctx)
 			jeff.at(B.pos(rush.x, math.abs(sw) * .1, rush.z), yaw); jeff.arms(1.2 + sw * .4, 1.2 - sw * .4); jeff.lean(.5)
 			lampsAround(function(lp) lp.l.Brightness = math.random() < .7 and lp.base or 0 end)
 			shake = .6
-			if not P.hidden and hypot(rush.x - P.x, rush.z - P.z) < 2.8 then die("jeff") end
+			if not P.hidden and math.abs(rush.z - P.z) < 1.6 then die("jeff", "Jeff ran right through the room you were in.") end
 		end
 	end
 	local function startChase(r)

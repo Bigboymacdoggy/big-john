@@ -4,8 +4,9 @@
    (WebLLM) that writes free-form replies, grounded in the same notes. */
 const BJCHAT=(()=>{
  const SELF=typeof document!=='undefined'&&document.currentScript?document.currentScript.src:'';
- const SUBJ={it:'BTEC IT',eng:'English Literature',hist:'History',psy:'Psychology'};
- const SUBJ_RE={psy:/\b(psych\w*|memory|attachment|conformity|obedience|milgram|asch|zimbardo|schizophren\w*|depression|ocd|phobia|bowlby|ainsworth|freud|behaviourism|biopsych\w*|neuron\w*|aggression|gender|relationships|forensic|addiction|cognition|cognitive|research method\w*|experiment\w*)\b/,
+ const SUBJ={it:'BTEC IT',web:'BTEC IT Unit 3 (web)',eng:'English Literature',hist:'History',psy:'Psychology'};
+ const SUBJ_RE={web:/\b(unit 3|web ?dev\w*|website\w*|web ?page\w*|web design|html\d?|css|javascript|js|wireframe\w*|site ?map\w*|seo|search engine optimi[sz]ation|wcag|accessib\w*|alt text|responsive|media quer\w*|flexbox|grid layout|dom|accordion|slider|persona\w*|client brief|mood ?board|hosting|domain name|usability|test plan|semantic|viewport|stylesheet|style sheet|jpe?g|png|svg|webp)\b/,
+ psy:/\b(psych\w*|memory|attachment|conformity|obedience|milgram|asch|zimbardo|schizophren\w*|depression|ocd|phobia|bowlby|ainsworth|freud|behaviourism|biopsych\w*|neuron\w*|aggression|gender|relationships|forensic|addiction|cognition|cognitive|research method\w*|experiment\w*)\b/,
   hist:/\b(history|historian\w*|tudor\w*|henry|elizabeth|stuart\w*|russia\w*|tsar\w*|lenin|stalin|bolshevik\w*|revolution|empire|civil rights|cold war|germany|nazi\w*|hitler|weimar|war|monarch\w*|source analysis|interpretation\w*|reformation)\b/,
   eng:/\b(english|literature|poem\w*|poet\w*|poetry|novel\w*|play|playwright|shakespeare|othello|hamlet|lear|macbeth|tragedy|comedy|gatsby|frankenstein|dracula|gothic|narrator|metaphor|imagery|sonnet|marxist|feminist|critic\w*|unseen|ao\d|chaucer|austen|dickens|bronte|hardy|rossetti|duffy|plath|keats|blake)\b/,
   it:/\b(btec it|computer\w*|network\w*|wi-?fi|ethernet|bluetooth|router|server\w*|cloud|iaas|paas|saas|malware|virus|hacking|phishing|firewall|encrypt\w*|gdpr|misuse act|protocol\w*|http\w*|bandwidth|latency|operating system\w*|software|hardware|flowchart\w*|topolog\w*|vpn|lan|wan|iot|blockchain|cyber\w*|backup\w*|btec|data protection)\b/};
@@ -26,7 +27,7 @@ const BJCHAT=(()=>{
  function build(){
   if(K)return;K=[];const S=window.SUBJECTS||{},IT=window.ITDATA||{};
   const add=o=>{if(o.kind==='note'&&/^(AQA|Edexcel|OCR|Pearson|Content|Specification)\b[^:]{0,40}:/.test(o.text))o.kind='spec';o.id=K.length;K.push(o)};
-  for(const s of ['eng','hist','psy']){const d=S[s];if(!d)continue;const tn={};d.topics.forEach(t=>tn[t[0]]=t[1]);
+  for(const s of ['eng','hist','psy','web']){const d=S[s];if(!d)continue;const tn={};d.topics.forEach(t=>tn[t[0]]=t[1]);
    for(const [t,h] of Object.entries(d.notes||{}))splitHTML(h).forEach(c=>add({s,t,tn:tn[t]||t,kind:'note',title:c.title,text:c.text}));
    for(const [b,h] of Object.entries(d.technique||{}))splitHTML(h).forEach(c=>add({s,t:'_tech',tn:'Exam technique',board:b,kind:'tech',title:c.title,text:c.text}));
    for(const [b,h] of Object.entries(d.priorities||{}))splitHTML(h).forEach(c=>add({s,t:'_pri',tn:'What to revise',board:b,kind:'pri',title:c.title,text:c.text}));
@@ -95,10 +96,11 @@ const BJCHAT=(()=>{
   let subj=opts.subj||detectSubj(text)||st.subj,tp=null;
   const about=text.replace(/^.*?\b(quiz|test|ask|give|set)\b( me)?( an?| another| some)?( (\d+)[- ]?mark(er|s)?)?( (exam|practice|essay|long|short|hard|easy))?( question| questions| one)?( on| about| for| in)?/i,'').trim();
   if(/^(it|this|that|them|this topic|that topic|the same|same)$/i.test(about)&&st.last&&!String(st.last.t).startsWith('_')){subj=st.last.s;tp=st.last.t}
+  else if(/^((btec )?(it )?unit ?3|web ?dev\w*|web design|websites?|website development)$/i.test(about)){subj='web'}
   else if(/^(btec )?(it|psychology|psych|history|english( lit(erature)?)?)$/i.test(about)){subj=detectSubj(about)||'it'}
   else if(about.length>2&&!/^(me|again|please|another)$/i.test(about)){const tt=topicFromText(about,subj);if(tt){subj=tt.s;tp=tt.t}}
   if(!tp&&opts.same&&st.last){subj=st.last.s;tp=st.last.t}
-  if(!subj)return R('Which subject shall I quiz you on?',['Quiz me on Psychology','Quiz me on History','Quiz me on English Literature','Quiz me on IT']);
+  if(!subj)return R('Which subject shall I quiz you on?',['Quiz me on Psychology','Quiz me on History','Quiz me on English Literature','Quiz me on IT','Quiz me on Unit 3']);
   st.subj=subj;let pool=visBank(subj);const mm=text.match(/(\d+)[- ]?mark/i);
   if(tp)pool=pool.filter(c=>c.t===tp);
   let relHit=false;if(tp&&st.lastKB&&st.lastKB.t===tp&&!mm&&opts.same!==undefined||(tp&&st.lastKB&&st.lastKB.t===tp&&!mm)){const rel=search(st.lastKB.title+' '+st.lastKB.al.join(' '),{subj,kinds:['q'],topic:tp,n:5}).filter(r=>r.s>3&&!st.shown.has('q'+r.c.id));if(rel.length){pool=rel.slice(0,3).map(r=>r.c);relHit=true}}
@@ -151,6 +153,7 @@ const BJCHAT=(()=>{
   psy:['Short questions (2–6 marks) are mostly AO1: describe accurately with key terms, studies and dates. For “explain”, add a reason or example to each point.','A 16-mark “discuss” or “evaluate” essay (AQA) is 6 marks AO1 and 10 marks AO3: keep the description short and spend most of your time evaluating.','For each evaluation point use PEEL: make the Point, give Evidence (a study or finding), Explain why it matters, then Link back to the question.','Aim for 3–4 well-developed evaluation points rather than lots of thin ones. Counterpoints (“however…”) and issues and debates (determinism, reductionism, culture bias) push you into the top band.','“Application” questions give you a scenario: quote or refer to details from the stem in every point, or you cap your marks.'],
   hist:['Essays need an argument from your first paragraph: answer the question directly and say how far you agree.','Organise paragraphs by factor or theme, not by retelling the story in order. Each paragraph: point, precise evidence (dates, names, figures), analysis of why it matters, link to the question.','Weigh factors against each other: say which mattered most and why. A supported, consistent judgement is what lifts you into the top levels.','Source questions: comment on content, provenance (who wrote it, when, why) and tone, and use your own knowledge to test what the source says.','Interpretation questions: identify each historian’s argument, then test it against your own knowledge to judge how convincing it is.'],
   eng:['Every answer is marked on the assessment objectives: AO1 a clear, relevant argument in accurate written style with literary terms; AO2 analysis of how meaning is shaped by methods (language, form, structure); AO3 context; AO4 connections between texts; AO5 different interpretations.','Open with a thesis that answers the question, then build each paragraph around an idea, not a quotation.','Use short embedded quotations and zoom in on individual words, then say what effect the writer creates and why.','Bring in context only when it explains the text’s meaning, and use critics or alternative readings to show “different interpretations”.','Compare throughout when the question asks about two texts, rather than writing about one and then the other.'],
+  web:['Unit 3 is coursework: every choice needs a reason linked to the client brief and the target audience.','Planning (learning aim A): research purpose, audience and personas, review competitor sites, cover copyright, data protection and accessibility law, and draw a site map.','Design (learning aim B): wireframes for desktop and mobile, a colour palette and fonts justified for the audience, and an asset log showing sources and licences.','Development and testing (learning aim C): semantic, responsive HTML/CSS, useful JavaScript, WCAG accessibility, a test plan with expected and actual results, user feedback and evidence you fixed problems.'],
   it:['Questions are usually set around a scenario. Apply every point to that organisation, or you will lose marks.','State/identify: a short fact. Describe: points with linked detail. Explain: a point plus a reason (“because”, “so”, “this means”).','Discuss/evaluate (8–12 marks): give advantages and disadvantages for the scenario, then finish with a justified conclusion.','Use precise technical terms (e.g. “encryption scrambles data so it’s unreadable without the key”), not vague words like “safer” or “better”.']};
  function technique(text){
   const subj=detectSubj(text)||st.subj;
@@ -215,7 +218,7 @@ const BJCHAT=(()=>{
  const WIKI_IN=['I also looked it up, and ','On top of that, ','Something else worth knowing: ','Digging a bit deeper, '];
  let seed=0;const vp=a=>a[(seed++)%a.length];
  function tipFor(e){if(e.ev){const first=sents(e.ev)[0];if(first)return `💡 **Exam tip:** examiners love evaluation, so you could add: ${rew(first)}`}
-  return '💡 **Exam tip:** '+({psy:'name the study or theory and give a key finding before you evaluate it.',hist:'use the dates and names here as evidence, and say how important each factor was.',eng:'link this to the writer’s methods and back it up with a short quotation.',it:'apply this to the scenario in the question, not just in general.'})[e.s]}
+  return '💡 **Exam tip:** '+({psy:'name the study or theory and give a key finding before you evaluate it.',hist:'use the dates and names here as evidence, and say how important each factor was.',eng:'link this to the writer’s methods and back it up with a short quotation.',it:'apply this to the scenario in the question, not just in general.',web:'in your coursework, explain why this choice suits your client’s audience and brief.'})[e.s]}
  function wikiVoice(w,ss,intro){const t=w.title.replace(/\s*\(.*\)$/,'');const re=new RegExp('^(The\\s+)?'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\s*\\([^)]*\\))?\\s+(is|was|are|were|has|had)\\b','i');
   return ss.map((x,i)=>{let y=pe(x);if(i>0||!intro)y=y.replace(re,(m,a,b,v)=>(/are|were/i.test(v)?'They ':'It ')+v);return sdot(y)}).flatMap(splitSemis).join(' ')}
  function kbAnswer(e,want,mode){

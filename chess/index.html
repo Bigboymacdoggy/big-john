@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play chess with Big John</title>
+<meta name="description" content="Play chess against Big John at five levels, from 400 to 2000 Elo. Free, in your browser, nothing to install.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/chessground.base.css">
+<link rel="stylesheet" href="vendor/chessground.brown.css">
+<link rel="stylesheet" href="vendor/chessground.cburnett.css">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#c8102e,#ff5468);--hi:#ffe14a;--bg:light-dark(#fffdf7,#151012);--ink:light-dark(#1d1416,#f6eeee);--mut:light-dark(#6b5a5d,#c3b2b5);--line:light-dark(#ecdfd8,#3a2c2f);--card:light-dark(#fff3ec,#221a1c);--panel:light-dark(#ffffff,#1c1517)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-family:"Archivo Black",Inter,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select{font:inherit;font-size:16px}
+button{min-height:44px;cursor:pointer;border-radius:12px;padding:0 16px;font-weight:700;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px;width:100%}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+header{background:var(--red);color:#fff}
+header .in{max-width:1100px;margin:0 auto;padding:14px clamp(14px,4vw,32px);display:flex;align-items:center;gap:12px}
+header img{width:46px;height:auto}
+header a{color:#fff;font-weight:700}
+header .sp{flex:1}
+main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.boardbox{position:relative;width:100%;max-width:560px;justify-self:center}
+#board{width:100%;aspect-ratio:1}
+.who{display:flex;align-items:center;gap:10px;margin:6px 0;font-weight:700}
+.who img{width:34px}
+.who .cap{font-size:20px;letter-spacing:-2px;color:var(--mut);font-weight:400;min-height:24px}
+.who .clock{margin-left:auto;font-size:14px;color:var(--mut)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.panel+.panel{margin-top:14px}
+.say{display:flex;gap:10px;align-items:flex-start}
+.say img{width:52px;flex:none}
+.bubble{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 14px;font-weight:600;min-height:48px}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+@media (max-width:480px){.levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.levels button{padding:6px 4px;line-height:1.15;font-size:13px;min-height:58px}
+.levels button b{display:block;font-size:15px}
+.levels button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row>*{flex:1 1 auto}
+.status{font-weight:800;margin:4px 0 0}
+#moves{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;max-height:180px;overflow:auto;margin:8px 0 0;padding:0;list-style:none;columns:2}
+#moves li{break-inside:avoid}
+.muted{color:var(--mut);font-size:14px}
+.stats{display:flex;gap:14px;font-size:14px;margin-top:8px}
+.stats b{font-size:18px}
+/* Big John's king wears his face */
+.cg-wrap piece.king.bj{background-image:url(../head.png)!important;background-size:84% auto!important;background-repeat:no-repeat!important;background-position:50% 70%!important}
+.cg-wrap piece.king.bj.white{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 3px #fff)}
+.cg-wrap piece.king.bj.black{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #000)}
+.cg-wrap piece.king.bj::after{content:"👑";position:absolute;left:50%;top:-6%;transform:translateX(-50%);font-size:calc(var(--sq,60px)*.34);line-height:1}
+.promo{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;gap:8px;z-index:20;border-radius:4px}
+.promo.on{display:flex}
+.promo button{width:64px;height:64px;font-size:40px;padding:0;background:#fff;color:#000;border:0}
+.banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:3px solid var(--red);border-radius:18px;padding:18px 22px;text-align:center;z-index:15;display:none;width:min(88%,340px);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.banner.on{display:block}
+.banner img{width:70px}
+.banner h2{font-size:26px;margin:6px 0}
+footer{max-width:1100px;margin:0 auto;padding:0 clamp(12px,4vw,32px) 30px;color:var(--mut);font-size:13px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Chess with Big John</h1><span class="sp"></span><a href="../#chat">← Back to Big John</a></div></header>
+<main>
+ <div>
+  <div class="who" id="top"><img src="../head-icon.png" alt=""><span id="bjname">Big John</span><span class="cap" id="capTop"></span></div>
+  <div class="boardbox">
+   <div id="board" class="brown"></div>
+   <div class="promo" id="promo" role="dialog" aria-label="Choose a piece to promote to"></div>
+   <div class="banner" id="banner" role="alert"><img src="../head.png" alt=""><h2 id="bTitle"></h2><p id="bText" style="margin:0 0 12px"></p><button class="go" id="bAgain">Play again</button></div>
+  </div>
+  <div class="who" id="bottom"><span>You</span><span class="cap" id="capBot"></span></div>
+ </div>
+ <div>
+  <div class="panel">
+   <div class="say"><img src="../head.png" alt="Big John"><div class="bubble" id="say" aria-live="polite">Fancy a game? Pick how hard you want me to try.</div></div>
+   <p class="status" id="status"></p>
+  </div>
+  <div class="panel">
+   <h2 style="font-size:20px">Big John’s level</h2>
+   <div class="levels" id="levels" role="group" aria-label="Big John's level"></div>
+   <label class="muted" for="colour">You play</label>
+   <select id="colour"><option value="white">White (you move first)</option><option value="black">Black</option><option value="random">Random</option></select>
+   <div class="row"><button class="go" id="new">New game</button></div>
+   <div class="row"><button id="hint">💡 Hint</button><button id="undo">↶ Take back</button><button id="flip">⇅ Flip</button><button id="resign">🏳️ Resign</button></div>
+   <div class="stats" id="stats"></div>
+  </div>
+  <div class="panel">
+   <h2 style="font-size:20px">Moves</h2>
+   <ol id="moves"></ol>
+   <p class="muted" id="eng">Big John’s chess brain loads when you start (about 2 MB, nothing installed).</p>
+  </div>
+ </div>
+</main>
+<footer>Chess engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPL-3.0). Board: <a href="https://github.com/lichess-org/chessground">Chessground</a> (GPL-3.0) with cburnett pieces (CC BY-SA 3.0). Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2). Levels are approximate Elo ratings.</footer>
+
+<script type="module">
+import {Chessground} from './vendor/chessground.min.js';
+import {Chess} from './vendor/chess.js';
+const $=s=>document.querySelector(s);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* Five levels. The two easiest mix in human-style mistakes; the rest use Stockfish's own strength limiter. */
+const LEVELS=[
+ {elo:400, name:'Noob John',     blurb:'Still learning how the horsey moves.', rand:.45,greedy:.30,skill:0,depth:1},
+ {elo:800, name:'Casual John',   blurb:'Knows the rules, hangs a piece now and then.', rand:.14,greedy:.18,skill:0,depth:2},
+ {elo:1200,name:'Club John',     blurb:'Like a decent club player.', rand:.05,greedy:0,limit:1320,movetime:300},
+ {elo:1600,name:'Serious John',  blurb:'Plays properly. Don’t leave things hanging.', rand:0,greedy:0,limit:1600,movetime:500},
+ {elo:2000,name:'Big Boss John', blurb:'Expert level. Good luck, you’ll need it.', rand:0,greedy:0,limit:2000,movetime:900}
+];
+const SAY={
+ start:['Right, let’s have it. Your move.','I’ve been practising. Sort of.','Chess? With me? Bold.','Let’s go. No crying if I win.'],
+ startBj:['I’ll go first then. Watch and learn.','My move. Try to keep up.'],
+ think:['Hmm…','Let me think…','Interesting…','Ooh, tricky.','Calculating… (pretending to)'],
+ bjCapture:['Yoink! Your {p} is mine.','Thanks for the {p}!','Nom nom, {p}.','That {p} looked lonely.'],
+ youCapture:['Oi! I needed that {p}.','Rude. That was my favourite {p}.','Fine, have the {p}. I’ve got plenty.','Lucky. Enjoy my {p}.'],
+ bjCheck:['Check! Where you going?','Check. Feeling the pressure?','Knock knock. Check.'],
+ youCheck:['Whoa, check! Easy now.','Check? How dare you.','Okay okay, I see you.'],
+ calm:['Your move.','Over to you.','Go on then.','Your turn, champ.','Let’s see what you’ve got.','Make it a good one.'],
+ bjWin:['Checkmate! Big John wins. Good game though!','Checkmate. Better luck next time, legend.','GG! Want a rematch?'],
+ youWin:['Checkmate… you beat me! Respect.','No way! You got me. Well played.','I’ll get you next time. GG!'],
+ draw:['A draw! Nobody loses, everyone’s happy.','Draw. I’ll take it.'],
+ resign:['You resigned? I’ll take the win. Rematch?'],
+ undo:['Take-backs? Fine, just this once.','Rewinding time… go on then.'],
+ hint:['Psst… try this move.','If I were you, I’d go here.']
+};
+const PN={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+const VAL={p:1,n:3,b:3,r:5,q:9,k:0};
+const GLY={w:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕'},b:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛'}};
+
+const saved=LS.get('bj_chess',null);
+let lv=Math.min(4,Math.max(0,LS.get('bj_chess_lv',1)));
+let me='white',bj='black',game=new Chess(),cg,busy=false,over=false,sf=null,sfReady=null,engineOk=true;
+const stats=LS.get('bj_chess_stats',{});
+
+function say(k,p){let t=Array.isArray(k)?pick(k):pick(SAY[k]);$('#say').textContent=t.replace('{p}',p||'piece')}
+function dests(){const d=new Map();if(over)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
+function color(){return game.turn()==='w'?'white':'black'}
+function lastMove(){const h=game.history({verbose:true});const m=h[h.length-1];return m?[m.from,m.to]:undefined}
+function markBjKing(){requestAnimationFrame(()=>{document.querySelectorAll('.cg-wrap piece.king').forEach(p=>p.classList.toggle('bj',p.classList.contains(bj)))})}
+function sizeVar(){const w=$('#board').getBoundingClientRect().width;$('#board').style.setProperty('--sq',(w/8)+'px')}
+
+function render(){
+ cg.set({fen:game.fen(),turnColor:color(),lastMove:lastMove(),check:game.inCheck()?color():false,
+  movable:{color:over||busy?undefined:me,dests:dests()}});
+ markBjKing();
+ const h=game.history();let html='';for(let i=0;i<h.length;i+=2)html+=`<li>${i/2+1}. ${h[i]} ${h[i+1]||''}</li>`;$('#moves').innerHTML=html;$('#moves').scrollTop=1e6;
+ // captured pieces
+ const cnt={w:{},b:{}};for(const r of game.board())for(const s of r)if(s)cnt[s.color][s.type]=(cnt[s.color][s.type]||0)+1;
+ const start={p:8,n:2,b:2,r:2,q:1};const lost=c=>Object.keys(start).map(t=>GLY[c][t].repeat(Math.max(0,start[t]-(cnt[c][t]||0)))).join('');
+ const mat=c=>Object.keys(start).reduce((a,t)=>a+(cnt[c][t]||0)*VAL[t],0);const diff=mat(me[0])-mat(bj[0]);
+ $('#capBot').textContent=lost(bj[0])+(diff>0?' +'+diff:'');$('#capTop').textContent=lost(me[0])+(diff<0?' +'+(-diff):'');
+ $('#status').textContent=over?'':busy?`${LEVELS[lv].name} is thinking…`:(color()===me?'Your move':'');
+ $('#undo').disabled=busy||over||game.history().length<(me==='white'?1:2);$('#hint').disabled=busy||over||color()!==me;$('#resign').disabled=busy||over||game.history().length<2;
+ LS.set('bj_chess',{pgn:game.pgn(),me,lv,over});
+}
+function showStats(){const s=stats[lv]||{w:0,l:0,d:0};$('#stats').innerHTML=`<span>vs ${LEVELS[lv].name}:</span><span><b>${s.w}</b> wins</span><span><b>${s.l}</b> losses</span><span><b>${s.d}</b> draws</span>`}
+function record(r){const s=stats[lv]||(stats[lv]={w:0,l:0,d:0});s[r]++;LS.set('bj_chess_stats',stats);showStats()}
+
+function finish(){
+ if(!game.isGameOver())return false;over=true;let t,x;
+ if(game.isCheckmate()){const bjWon=color()===me;t=bjWon?'Big John wins!':'You win!';x=bjWon?pick(SAY.bjWin):pick(SAY.youWin);record(bjWon?'l':'w')}
+ else{t='Draw';x=game.isStalemate()?'Stalemate! No legal moves, so it’s a draw.':game.isThreefoldRepetition()?'Same position three times, so it’s a draw.':game.isInsufficientMaterial()?'Not enough pieces left to checkmate, so it’s a draw.':'Fifty moves without a capture or pawn move: draw.';record('d')}
+ $('#say').textContent=x;$('#bTitle').textContent=t;$('#bText').textContent=x;$('#banner').classList.add('on');render();return true;
+}
+
+/* ---------- Stockfish (runs in a background worker; ~2 MB, loaded on demand) ---------- */
+function engine(){
+ if(sfReady)return sfReady;
+ sfReady=new Promise((res,rej)=>{
+  try{sf=new Worker('vendor/stockfish-19-lite-single.js')}catch(e){rej(e);return}
+  const to=setTimeout(()=>rej(new Error('engine timeout')),20000);
+  const h=e=>{const l=String(e.data);if(l.includes('uciok'))sf.postMessage('isready');if(l.includes('readyok')){clearTimeout(to);sf.removeEventListener('message',h);res()}};
+  sf.addEventListener('message',h);sf.onerror=e=>{clearTimeout(to);rej(e)};sf.postMessage('uci');
+ }).then(()=>{$('#eng').textContent='Big John’s chess brain is loaded (Stockfish, running in your browser).'}).catch(e=>{engineOk=false;$('#eng').textContent='Couldn’t load the full chess brain, so Big John is using his simple backup brain.';console.warn(e)});
+ return sfReady;
+}
+function sfMove(fen,o){
+ return new Promise(res=>{
+  const h=e=>{const l=String(e.data);if(l.startsWith('bestmove')){sf.removeEventListener('message',h);res(l.split(' ')[1])}};
+  sf.addEventListener('message',h);
+  sf.postMessage('setoption name UCI_LimitStrength value '+(o.limit?'true':'false'));
+  if(o.limit)sf.postMessage('setoption name UCI_Elo value '+o.limit);
+  sf.postMessage('setoption name Skill Level value '+(o.skill==null?20:o.skill));
+  sf.postMessage('position fen '+fen);
+  sf.postMessage(o.depth?'go depth '+o.depth:'go movetime '+(o.movetime||500));
+ });
+}
+/* backup brain: grab material, avoid hanging pieces (2-ply) */
+function simpleMove(){
+ const ms=game.moves({verbose:true});let best=null,bs=-1e9;
+ for(const m of ms){game.move(m);let worst=1e9;const rs=game.moves({verbose:true});
+  if(game.isCheckmate())worst=1e6;else for(const r of rs){const g=r.captured?VAL[r.captured]:0;worst=Math.min(worst,-g)}
+  if(!rs.length&&!game.isCheckmate())worst=0;
+  const s=(m.captured?VAL[m.captured]:0)+(m.promotion?8:0)+(worst===1e9?0:worst)+Math.random()*.3;game.undo();if(s>bs){bs=s;best=m}}
+ return best;
+}
+async function bjMove(){
+ if(over)return;busy=true;render();say('think');
+ const L=LEVELS[lv];const t0=performance.now();let mv=null;
+ const ms=game.moves({verbose:true});const r=Math.random();
+ if(r<L.rand)mv=pick(ms);
+ else if(r<L.rand+L.greedy){const caps=ms.filter(m=>m.captured);mv=caps.length?caps.sort((a,b)=>VAL[b.captured]-VAL[a.captured])[0]:pick(ms)}
+ else{await engine();if(engineOk){const u=await sfMove(game.fen(),L);if(u&&u!=='(none)')mv={from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined}}if(!mv)mv=simpleMove()}
+ const wait=Math.max(0,450+Math.random()*500-(performance.now()-t0));await new Promise(r=>setTimeout(r,wait));
+ if(over)return;
+ const res=game.move(mv);busy=false;
+ cg.move(res.from,res.to);render();
+ if(finish())return;
+ if(game.inCheck())say('bjCheck');else if(res.captured)say('bjCapture',PN[res.captured]);else say('calm');
+}
+function afterUser(from,to){
+ const p=game.get(from);
+ if(p&&p.type==='p'&&(to[1]==='8'||to[1]==='1')){askPromo(from,to);return}
+ play(from,to);
+}
+function play(from,to,promotion){
+ let res;try{res=game.move({from,to,promotion})}catch(e){render();return}
+ render();if(finish())return;
+ if(game.inCheck())say('youCheck');else if(res.captured)say('youCapture',PN[res.captured]);
+ setTimeout(bjMove,60);
+}
+function askPromo(from,to){
+ const c=me[0];const box=$('#promo');box.innerHTML='';
+ for(const t of ['q','r','b','n']){const b=document.createElement('button');b.textContent=GLY[c==='w'?'w':'b'][t];b.setAttribute('aria-label','Promote to '+PN[t]);b.onclick=()=>{box.classList.remove('on');play(from,to,t)};box.appendChild(b)}
+ box.classList.add('on');box.querySelector('button').focus();
+}
+
+function newGame(fromSave){
+ $('#banner').classList.remove('on');over=false;busy=false;
+ if(fromSave&&saved&&saved.pgn&&!saved.over){game=new Chess();try{game.loadPgn(saved.pgn)}catch(e){game=new Chess()}me=saved.me||'white';}
+ else{game=new Chess();const c=$('#colour').value;me=c==='random'?(Math.random()<.5?'white':'black'):c}
+ bj=me==='white'?'black':'white';
+ $('#bjname').textContent=`${LEVELS[lv].name} (${LEVELS[lv].elo})`;
+ cg.set({orientation:me});cg.setAutoShapes([]);render();showStats();
+ if(lv>=2||!fromSave)engine();
+ if(color()===bj){say('startBj');bjMove()}else if(!fromSave||!game.history().length)say('start');else say('calm');
+}
+
+function buildLevels(){const box=$('#levels');box.innerHTML='';LEVELS.forEach((L,i)=>{const b=document.createElement('button');b.innerHTML=`<b>${L.elo}</b>${L.name}`;b.title=L.blurb;b.setAttribute('aria-pressed',i===lv);b.onclick=()=>{lv=i;LS.set('bj_chess_lv',lv);[...box.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===lv));$('#say').textContent=`${L.name}: ${L.blurb} Press New game when you’re ready.`;showStats()};box.appendChild(b)})}
+
+cg=Chessground($('#board'),{
+ orientation:'white',coordinates:true,animation:{enabled:true,duration:220},
+ highlight:{lastMove:true,check:true},premovable:{enabled:false},
+ movable:{free:false,showDests:true,events:{after:afterUser}},
+ draggable:{enabled:true,showGhost:true},
+ events:{change:markBjKing}
+});
+new ResizeObserver(()=>{sizeVar();cg.redrawAll();markBjKing()}).observe($('#board'));sizeVar();
+buildLevels();showStats();
+$('#new').onclick=()=>newGame(false);
+$('#bAgain').onclick=()=>newGame(false);
+$('#flip').onclick=()=>{cg.toggleOrientation();markBjKing()};
+$('#resign').onclick=()=>{if(over||busy)return;over=true;record('l');say('resign');$('#bTitle').textContent='Big John wins';$('#bText').textContent='You resigned. Rematch?';$('#banner').classList.add('on');render()};
+$('#undo').onclick=()=>{if(busy||over)return;game.undo();if(color()!==me)game.undo();cg.setAutoShapes([]);say('undo');render();if(color()!==me)bjMove()};
+$('#hint').onclick=async()=>{if(busy||over||color()!==me)return;$('#hint').disabled=true;await engine();let u=null;
+ if(engineOk)u=await sfMove(game.fen(),{movetime:600});else{const m=simpleMove();u=m.from+m.to}
+ if(u&&u!=='(none)'){cg.setAutoShapes([{orig:u.slice(0,2),dest:u.slice(2,4),brush:'green'}]);say('hint')}render()};
+if(saved&&saved.pgn&&!saved.over&&saved.pgn.trim()){$('#colour').value=saved.me||'white';newGame(true)}else newGame(false);
+</script>
+</body>
+</html>

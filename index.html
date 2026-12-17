@@ -57,7 +57,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
  <div class="wrap">
   <div>
    <h1>Big <span>John</span></h1>
-   <p class="lead">The revision AI you can actually talk to. Ask him anything from BTEC IT or A-level English Literature, History and Psychology, get quizzed, and have your answers marked the moment you finish.</p>
+   <p class="lead">The revision AI you can actually talk to. Ask him anything from BTEC IT (Unit 1 and Unit 3 web development) or A-level English Literature, History and Psychology, get quizzed, and have your answers marked the moment you finish.</p>
    <div class="cta"><a class="p" href="#chat">Chat with Big John</a><a class="s" href="#practise">Practise questions</a></div>
    <div class="facts"><span><b id="f-q">440</b>exam questions</span><span><b>41,085</b>words understood</span><span><b>0</b>accounts needed</span></div>
   </div>
@@ -120,7 +120,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
     <div class="who"><b>Big John</b><span id="c-status">Built-in brain · ready</span></div>
     <label class="sr-only" for="c-subj">Subject</label>
     <div class="cmode" role="group" aria-label="Mode"><button type="button" id="m-rev" aria-pressed="true">📚 Revision</button><button type="button" id="m-chat" aria-pressed="false">💬 Chat</button></div>
-    <select id="c-subj" aria-label="Subject"><option value="">Any subject</option><option value="it">BTEC IT</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select>
+    <select id="c-subj" aria-label="Subject"><option value="">Any subject</option><option value="it">BTEC IT</option><option value="web">BTEC IT Unit 3 (web dev)</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select>
     <button class="ghost" id="c-wiki" aria-pressed="true" title="Look things up on Wikipedia too">🌐 Wiki: on</button>
     <button class="tb" id="c-own" aria-pressed="false" hidden title="Big John's own trained AI model" aria-label="Own AI">🧠 <span class="lbl">Own AI</span></button>
     <button class="tb" id="c-turbo" aria-pressed="false" title="Run a real language model on your device for free-form chat" aria-label="Turbo">⚡ <span class="lbl">Turbo</span></button>
@@ -185,7 +185,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.55}
   <h2 id="pr-h">Practise with Big John</h2>
   <p class="sub">Pick your course and exam board. Big John sets a question, gives up to three hints, then marks your answer sentence by sentence against the mark scheme.</p>
   <div class="ctl">
-   <label>Course<select id="course"><option value="it">BTEC IT Unit 1 (Pearson)</option><option value="eng">A-level English Literature</option><option value="hist">A-level History</option><option value="psy">A-level Psychology</option></select></label>
+   <label>Course<select id="course"><option value="it">BTEC IT Unit 1 (Pearson)</option><option value="web">BTEC IT Unit 3: Website Development</option><option value="eng">A-level English Literature</option><option value="hist">A-level History</option><option value="psy">A-level Psychology</option></select></label>
    <label>Exam board<select id="board"></select></label>
    <label>Topic<select id="topic"></select></label>
    <label>Question length<select id="len"><option value="any">Any length</option><option value="short">Short (1–7 marks)</option><option value="long">Long (8+ marks)</option></select></label>
@@ -217,7 +217,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.55}
   <div class="owngrid">
    <div style="display:grid;gap:12px">
     <label>Question<textarea id="o-q" style="min-height:90px">Explain two advantages of cloud storage for a small business.</textarea></label>
-    <div class="two"><label>Marks<input id="o-m" type="number" min="1" max="40" value="4"></label><label>Subject<select id="o-s"><option value="gen">Any subject</option><option value="it">IT</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select></label></div>
+    <div class="two"><label>Marks<input id="o-m" type="number" min="1" max="40" value="4"></label><label>Subject<select id="o-s"><option value="gen">Any subject</option><option value="it">IT</option><option value="web">IT Unit 3 (web)</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select></label></div>
     <label>Mark scheme (one point per line)<textarea id="o-sc">Access files from anywhere with internet
 So staff can work remotely
 No need to buy or maintain servers
@@ -291,10 +291,12 @@ footer h2{font-size:26px}
   <h2>Big John lives here too</h2>
   <a href="a-level/">Amazing AI A-level Revision Website</a>
   <a href="it-unit-1/">BTEC IT Unit 1 revision</a>
+  <a href="chess/">♟️ Play chess with Big John</a>
  </div>
 </footer>
 
 <script src="it.js"></script>
+<script src="web.js?v=1"></script>
 <script src="it_more2.js?v=1"></script>
 <script src="eng.js"></script>
 <script src="hist.js"></script>
@@ -313,7 +315,7 @@ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const SUB=window.SUBJECTS||{},IT=window.ITDATA||{topics:[],bank:[],cards:[]};
 const COURSES={it:{name:'BTEC IT Unit 1',topics:IT.topics.map(t=>[t[0],t[1].replace(/^[A-F]\d\s/,'')]),bank:IT.bank,cards:IT.cards,boards:null,levels:null}};
-for(const k of ['eng','hist','psy'])if(SUB[k])COURSES[k]={name:SUB[k].name,topics:SUB[k].topics,bank:SUB[k].bank,cards:SUB[k].cards||[],boards:SUB[k].boards,levels:SUB[k].levels};
+for(const k of ['eng','hist','psy','web'])if(SUB[k])COURSES[k]={name:SUB[k].name,topics:SUB[k].topics,bank:SUB[k].bank,cards:SUB[k].cards||[],boards:SUB[k].boards,levels:SUB[k].levels};
 const total=Object.values(COURSES).reduce((a,c)=>a+c.bank.length,0);$('#f-q').textContent=total;$('#n-q').textContent=total;
 
 let course=LS.get('bj_course','it');if(!COURSES[course])course='it';
@@ -405,7 +407,8 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 <script src="kb_hist.js?v=1"></script>
 <script src="kb_eng.js?v=1"></script>
 <script src="kb_it.js?v=1"></script>
-<script src="chat.js?v=23"></script>
+<script src="kb_web.js?v=1"></script>
+<script src="chat.js?v=24"></script>
 <script src="lm-web/bigjohn-lm.js?v=1"></script>
 <script src="slang.js?v=1"></script>
 <script src="talk.js?v=5"></script>
@@ -421,7 +424,7 @@ const md=t=>{const smalls=[];t=String(t).replace(/<small>([\s\S]*?)<\/small>/g,(
  h=h.split(/\n{2,}/).map(p=>{const ls=p.split('\n');if(ls.every(x=>/^\s*([-•*]|\d+[.)])\s+/.test(x)))return '<ul>'+ls.map(x=>'<li>'+x.replace(/^\s*([-•*]|\d+[.)])\s+/,'')+'</li>').join('')+'</ul>';
   const i=ls.findIndex(x=>/^\s*[-•*]\s+/.test(x));if(i>0&&ls.slice(i).every(x=>/^\s*[-•*]\s+/.test(x)))return '<p>'+ls.slice(0,i).join('<br>')+'</p><ul>'+ls.slice(i).map(x=>'<li>'+x.replace(/^\s*[-•*]\s+/,'')+'</li>').join('')+'</ul>';
   return '<p>'+ls.join('<br>')+'</p>'}).join('');
- const lk=x=>x.replace(/\[([^\]]+)\]\((https:\/\/en\.(?:wikipedia|wiktionary)\.org\/[^\s)]+)\)/g,(m,a,u)=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`);
+ const lk=x=>x.replace(/\[([^\]]+)\]\((https:\/\/en\.(?:wikipedia|wiktionary)\.org\/[^\s)]+)\)/g,(m,a,u)=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`).replace(/\[([^\]]+)\]\((chess\/)\)/g,(m,a,u)=>`<a href="${u}">${a}</a>`);
  return lk(h.replace(/\u0003(\d+)\u0003/g,(m,i)=>'<small>'+E(smalls[+i])+'</small>'))};
 const ring=(g,o)=>{const p=o?g/o:0,C=2*Math.PI*44,col=p>=.7?'#0f8a5b':p>=.4?'#d4a000':'#c62828';return `<svg viewBox="0 0 100 100" width="84" height="84" role="img" aria-label="${g} out of ${o}"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="9"/><circle cx="50" cy="50" r="44" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" font-size="24" font-weight="800" fill="currentColor">${g}/${o}</text></svg>`};
 let saved=LS.get('bj_chat',[]);const save=()=>LS.set('bj_chat',saved.slice(-40));
@@ -435,6 +438,7 @@ async function send(text){
  text=String(text||'').trim();if(!text||busy)return;inp.value='';fit();add('me',E(text));setChips([]);busy=true;
  if(text==='Turn on Turbo'){busy=false;return turboGo()}
  if(text==='Not now'){busy=false;add('bot',md('No problem. The built-in brain is ready when you are.'));setChips(['Quiz me','What can you do?']);return}
+ if(/\b(play|game of|fancy|wanna|want to play)\b.*\bchess\b|^chess\b|\bchess\b.*\b(game|play|match)\b/i.test(text)&&!B.state.await){const d=typing();setTimeout(()=>{d.remove();add('bot',md('♟️ You’re on! I play at **five levels**, from Noob John (400) to Big Boss John (2000), and my king has my face on it, obviously.\n\n[Play chess with Big John](chess/)'));setChips(['Tell me a joke','IQ test']);busy=false},350);return}
  if(window.BJLM&&BJLM.ready&&!B.state.await&&!BJTALK.state.game&&!/\b(iq|i\.q\.)\b/i.test(text)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question|what should i revise)\b/i.test(text)){
   const d=typing();const bub=d.querySelector('.b');lmHist.push(['user',text]);
   try{const out=await BJLM.reply(lmHist,o=>{bub.innerHTML=md(o||'…');log.scrollTop=log.scrollHeight},{temperature:.7,topK:40,topP:.9});
@@ -477,7 +481,7 @@ if(saved.length){saved.forEach(([w,h,q])=>add(w,h,{save:false,qc:!!q}));add('bot
 const wb=$('#c-wiki');const wOn=LS.get('bj_wiki',1)!==0;B.setWiki(wOn);const wSet=on=>{wb.setAttribute('aria-pressed',on);wb.innerHTML='🌐 <span class="lbl">Wiki: '+(on?'on':'off')+'</span>';wb.setAttribute('aria-label','Wikipedia look-ups '+(on?'on':'off'));wb.style.opacity=on?1:.55};wSet(wOn);wb.onclick=()=>{const on=!B.wikiOn();B.setWiki(on);LS.set('bj_wiki',on?1:0);wSet(on);add('bot',md(on?'Wikipedia look-ups are **on**. I’ll check Wikipedia too and blend it into my answers.':'Wikipedia look-ups are **off**. Everything stays on your device.'))};
 let MODE=LS.get('bj_mode','rev');
 function setMode(m,quiet){MODE=m;LS.set('bj_mode',m);$('#m-rev').setAttribute('aria-pressed',m==='rev');$('#m-chat').setAttribute('aria-pressed',m==='chat');$('#c-subj').style.display=m==='chat'?'none':'';inp.placeholder=m==='chat'?'Talk to Big John about anything…':'Ask Big John anything…';
- if(quiet)return;if(m==='chat'){add('bot',md(`💬 **Chat mode.** ${BJTALK.state.name?'Hey '+BJTALK.state.name+'! ':''}Let’s just talk. Tell me about your day, ask me anything, or pick a game.`));setChips(['IQ test','Tell me a joke','Rock paper scissors','Give me a riddle','Would you rather','Fun fact','Guess the number'])}
+ if(quiet)return;if(m==='chat'){add('bot',md(`💬 **Chat mode.** ${BJTALK.state.name?'Hey '+BJTALK.state.name+'! ':''}Let’s just talk. Tell me about your day, ask me anything, or pick a game.`));setChips(['Play chess','IQ test','Tell me a joke','Rock paper scissors','Give me a riddle','Would you rather','Fun fact','Guess the number'])}
  else{add('bot',md('📚 **Revision mode.** Ask me about your topics, or say **quiz me**.'));setChips(['Quiz me','Quick-fire quiz','What should I revise?'])}}
 $('#m-rev').onclick=()=>MODE!=='rev'&&setMode('rev');$('#m-chat').onclick=()=>MODE!=='chat'&&setMode('chat');setMode(MODE,true);
 $('#c-clear').onclick=()=>{saved=[];save();log.innerHTML='';B.state.await=null;B.state.hist.length=0;greet()};

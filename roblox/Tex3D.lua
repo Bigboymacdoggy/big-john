@@ -1,6 +1,8 @@
 -- Asset ids for the website's 3D textures, skies and John faces (uploaded from the website's own canvases).
 local T = {}
 T.TEX = {
+	bk1_wall = "rbxassetid://126214200616568", bk1_floor = "rbxassetid://104511594194987", bk1_ceil = "rbxassetid://98079028544688",
+	bk2_wall = "rbxassetid://100281149824220", bk2_floor = "rbxassetid://76111287507010", bk2_ceil = "rbxassetid://140527001783436",
 	bk_carpet = "rbxassetid://130657865619480",
 	bk_ceiling = "rbxassetid://136447886678407",
 	bk_tape = "rbxassetid://82878538449211",

@@ -1,15 +1,22 @@
 -- Snd: a small copy of the browser's Web Audio API, so the website's sounds carry over line for line.
--- Roblox can't make sound waves itself, so one uploaded file holds the website's four waveforms (at three
--- pitches each) and white noise. Every "oscillator" here is an AudioPlayer looping the right part of that
--- file, sped up or slowed down to the wanted frequency; gains, ramps and filters are worked out every frame.
+-- Roblox can't make sound waves itself, so it uses plain test tones from Roblox's own audio library: the
+-- website's four waveforms (sine, square, sawtooth, triangle) at a few pitches, and white noise. Every
+-- "oscillator" here is an AudioPlayer looping exactly 0.8 s (a whole number of waves) of the right tone, sped
+-- up or slowed down to the wanted frequency; gains, ramps and filters are worked out every frame.
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
--- ID: the asset id of BigJohnSounds.ogg once it is uploaded to Roblox
-local S = { ID = 0, ASSET = "rbxassetid://0", on = true, master = 1 }
-local SEG = { sine = { 0, 2.5, 5 }, square = { 7.5, 10, 12.5 }, sawtooth = { 15, 17.5, 20 }, triangle = { 22.5, 25, 27.5 }, noise = 30 }
-local BASES = { 60, 240, 960 }
-local SEGLEN = 2
+local S = { on = true, master = 1 }
+-- { asset id, pitch in Hz, loop start, loudness fix } — measured in Studio so each one matches the website's level
+-- (a Web Audio oscillator peaks at 1: RMS .707 for sine, 1 for square, .577 for sawtooth and triangle)
+local WAVES = {
+	sine = { { 77236520023586, 55, .5, 1.39 }, { 80667210037203, 220, .5, 5.05 }, { 132947335843282, 880, .1, 1.11 } },
+	square = { { 97552010667898, 55, .1, 1.33 }, { 74618729036752, 220, .1, 1.33 }, { 84443109338995, 880, .1, 1.36 }, { 75821235022443, 3520, .1, 1.44 } },
+	sawtooth = { { 126685646665553, 55, .1, 1.27 }, { 84350880162690, 220, .1, 1.31 }, { 113481681959668, 880, .1, 1.39 }, { 99435530246652, 3520, .1, 1.52 } },
+	triangle = { { 79894731107796, 55, .1, 1.11 }, { 117527407348219, 220, .1, 1.12 }, { 105894563882047, 880, .1, 1.1 }, { 76084044165895, 3520, .1, 1.13 } },
+}
+local NOISE = { 138078479, 0, .1, 6.4, 2.8 } -- "White Noise (loopable)"
+local LOOPLEN = .8 -- 44 waves at 55 Hz, 176 at 220, 704 at 880, 2816 at 3520: loops without a click
 local FT = { lowpass = Enum.AudioFilterType.Lowpass12dB, highpass = Enum.AudioFilterType.Highpass12dB, bandpass = Enum.AudioFilterType.Bandpass, peaking = Enum.AudioFilterType.Peak, notch = Enum.AudioFilterType.Notch, lowshelf = Enum.AudioFilterType.LowShelf, highshelf = Enum.AudioFilterType.HighShelf }
 local T0 = os.clock()
 function S.now() return os.clock() - T0 end
@@ -90,7 +97,7 @@ function S.filter(type, freq, Q) return { kind = "filter", type = type, frequenc
 -- src.connect(a).connect(b)... → S.connect(src, a, b, ...)
 function S.connect(src, ...) table.insert(src.outs, { ... }) return src end
 function Src:start(t)
-	if not S.on or S.ASSET == "rbxassetid://0" then return end
+	if not S.on then return end
 	self.startT = t or S.now()
 	if self.kind == "noise" and not self.loop then self.stopT = self.stopT or (self.startT + self.dur) end
 	for _, chain in ipairs(self.outs) do table.insert(voices, { src = self, chain = chain }) end
@@ -108,44 +115,47 @@ local function ensureBus()
 	local w = Instance.new("Wire"); w.SourceInstance = bus; w.TargetInstance = out; w.Parent = folder
 	pool = {}
 end
+local function pickWave(type, f0)
+	if type == "noise" then return NOISE end
+	local list = WAVES[type] or WAVES.sine
+	local best = list[1]
+	for _, w in ipairs(list) do if f0 >= w[2] * .7 then best = w end end -- the nearest tone at or just under the wanted pitch
+	return best
+end
 local function wire(a, b) local w = Instance.new("Wire"); w.SourceInstance = a; w.TargetInstance = b; w.Parent = a end
-local function newPlayer()
+-- players are kept per tone, so a sound never waits for its file to load
+local function newPlayer(w)
 	ensureBus()
-	local ap = Instance.new("AudioPlayer"); ap.Asset = S.ASSET; ap.Looping = true; ap.Volume = 0; ap.Parent = folder
+	local ap = Instance.new("AudioPlayer"); ap.Asset = "rbxassetid://" .. w[1]; ap.Looping = true; ap.Volume = 0; ap.Parent = folder
 	local f1 = Instance.new("AudioFilter"); f1.FilterType = Enum.AudioFilterType.Peak; f1.Gain = 0; f1.Parent = ap
 	local f2 = Instance.new("AudioFilter"); f2.FilterType = Enum.AudioFilterType.Peak; f2.Gain = 0; f2.Parent = ap
-	wire(ap, f1); wire(f1, f2); wire(f2, bus)
-	return { ap = ap, f = { f1, f2 } }
+	local fd = Instance.new("AudioFader"); fd.Volume = w[4]; fd.Parent = ap
+	wire(ap, f1); wire(f1, f2); wire(f2, fd); wire(fd, bus)
+	local ls = w[3]; local le = ls + (w[5] or LOOPLEN)
+	ap.LoopRegion = NumberRange.new(ls, le); ap.PlaybackRegion = NumberRange.new(ls, le)
+	return { ap = ap, f = { f1, f2 }, w = w }
 end
-local function take() ensureBus(); if #pool > 0 then return table.remove(pool) end return newPlayer() end
+local function take(w) ensureBus(); local list = pool[w] if list and #list > 0 then return table.remove(list) end return newPlayer(w) end
 local function give(p)
 	p.ap:Stop(); p.ap.Volume = 0
 	for _, f in ipairs(p.f) do f.FilterType = Enum.AudioFilterType.Peak; f.Gain = 0 end
-	table.insert(pool, p)
+	pool[p.w] = pool[p.w] or {}; table.insert(pool[p.w], p)
 end
-function S.setAsset(id)
-	if not id or id == 0 then return end
-	S.ASSET = typeof(id) == "number" and ("rbxassetid://" .. id) or id
+-- load every tone once, two players each
+function S.preload()
 	ensureBus()
-	for _, p in ipairs(pool) do p.ap.Asset = S.ASSET end
-	while #pool < 16 do table.insert(pool, newPlayer()) end
+	local all = { NOISE }
+	for _, list in pairs(WAVES) do for _, w in ipairs(list) do table.insert(all, w) end end
+	for _, w in ipairs(all) do pool[w] = pool[w] or {}; while #pool[w] < 2 do table.insert(pool[w], newPlayer(w)) end end
 end
+S.setAsset = function() S.preload() end
 function S.stopAll() for _, v in ipairs(voices) do v.src.stopT = 0 end end
 
 local function begin(v, t)
 	local src = v.src
-	local p = take(); v.p = p
-	local off
-	if src.type == "noise" then off = SEG.noise; v.base = 240
-	else
-		local f0 = src.frequency:get(t)
-		local bi = f0 >= 700 and 3 or f0 >= 170 and 2 or 1
-		off = SEG[src.type] and SEG[src.type][bi] or SEG.sine[bi]; v.base = BASES[bi]
-	end
-	p.ap.Asset = S.ASSET
-	p.ap.LoopRegion = NumberRange.new(off, off + SEGLEN)
-	p.ap.PlaybackRegion = NumberRange.new(off, off + SEGLEN)
-	p.ap.TimePosition = off + (src.type == "noise" and math.random() * 1.5 or 0)
+	local w = pickWave(src.type, src.frequency:get(t))
+	local p = take(w); v.p = p; v.base = w[2]
+	p.ap.TimePosition = w[3] + (src.type == "noise" and math.random() * 2 or 0)
 	local fi = 0
 	for _, n in ipairs(v.chain) do
 		if n.kind == "filter" and fi < 2 then fi += 1; v["f" .. fi] = n; p.f[fi].FilterType = FT[n.type] or Enum.AudioFilterType.Peak end
@@ -153,7 +163,7 @@ local function begin(v, t)
 end
 local function update(v, t)
 	local src, p = v.src, v.p
-	local vol = 2 * S.master
+	local vol = S.master
 	for _, n in ipairs(v.chain) do if n.kind == "gain" then vol *= math.max(0, n.gain:get(t)) end end
 	if src.type == "noise" then
 		if src.shape and not src.loop then vol *= math.abs(src.shape(math.clamp((t - src.startT) / src.dur, 0, 1))) end

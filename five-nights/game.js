@@ -9,6 +9,7 @@ let save = LS.get('bj_5n2', { night: 1, stars: 0, soft: false });
 
 /* ---------- renderer ---------- */
 const canvas = $('#gl');
+{ const tc = document.createElement('canvas'); if (!(tc.getContext('webgl2') || tc.getContext('webgl'))) { $('#loading').textContent = 'This game needs 3D graphics (WebGL), which is turned off in this browser. Try Chrome, Safari or Edge on your phone or computer.'; throw new Error('No WebGL') } }
 const mobile = matchMedia('(pointer:coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.75));

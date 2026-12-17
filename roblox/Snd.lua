@@ -90,7 +90,7 @@ function S.filter(type, freq, Q) return { kind = "filter", type = type, frequenc
 -- src.connect(a).connect(b)... → S.connect(src, a, b, ...)
 function S.connect(src, ...) table.insert(src.outs, { ... }) return src end
 function Src:start(t)
-	if not S.on then return end
+	if not S.on or S.ASSET == "rbxassetid://0" then return end
 	self.startT = t or S.now()
 	if self.kind == "noise" and not self.loop then self.stopT = self.stopT or (self.startT + self.dur) end
 	for _, chain in ipairs(self.outs) do table.insert(voices, { src = self, chain = chain }) end

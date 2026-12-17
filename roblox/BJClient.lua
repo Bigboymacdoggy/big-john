@@ -40,14 +40,19 @@ task.spawn(function()
 	if ok then controls = pm:GetControls(); controls:Disable() end
 end)
 local locked = true
+local moveWS, moveJP = 16, 50
 local function setControls(on)
 	locked = not on
 	if controls then if on then controls:Enable() else controls:Disable() end end
 	-- also freeze the character itself, in case the default controls aren't there
 	local ch = player.Character; local h = ch and ch:FindFirstChildOfClass("Humanoid")
-	if h then h.UseJumpPower = true; h.WalkSpeed = on and 16 or 0; h.JumpPower = on and 50 or 0 end
+	if h then h.UseJumpPower = true; h.WalkSpeed = on and moveWS or 0; h.JumpPower = on and moveJP or 0 end
 end
-player.CharacterAdded:Connect(function(ch) ch:WaitForChild("Humanoid", 5); task.wait(.3); setControls(not locked) end)
+local current = nil
+player.CharacterAdded:Connect(function(ch)
+	ch:WaitForChild("Humanoid", 5); task.wait(.3); setControls(not locked)
+	if current and current.onSpawn then task.spawn(current.onSpawn, ch) end
+end)
 task.defer(function() setControls(false) end)
 local function usingPad() local t = UIS:GetLastInputType().Name return t:find("Gamepad") ~= nil end
 
@@ -98,7 +103,6 @@ local function selectFirst() if usingPad() or UIS.GamepadEnabled and not UIS.Tou
 local backBtn = UI.button(gui, "◀ Menu", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(16, 60), Size = UDim2.fromOffset(120, 42), TextSize = 18, Visible = false, ZIndex = 40, BackgroundColor3 = Color3.fromRGB(20, 20, 24) })
 UI.stroke(backBtn, UI.WHITE, 2)
 local padHint = UI.label(backBtn, "Ⓑ", 14, { AnchorPoint = Vector2.new(0, .5), Position = UDim2.new(1, 6, .5, 0), Size = UDim2.fromOffset(24, 24), Visible = false })
-local current = nil
 local function back()
 	if current then
 		if current.stop then pcall(current.stop) end
@@ -107,8 +111,12 @@ local function back()
 		current = nil
 	end
 	CAS:UnbindAction("BJBack")
-	backBtn.Visible = false; menu.Visible = true; setControls(false)
-	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	backBtn.Visible = false; menu.Visible = true; moveWS, moveJP = 16, 50; setControls(false)
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Custom; cam.FieldOfView = 70
+	local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then cam.CameraSubject = h end
+	player.CameraMode = Enum.CameraMode.Classic; player.CameraMinZoomDistance = .5; player.CameraMaxZoomDistance = 128
+	UIS.MouseBehavior = Enum.MouseBehavior.Default; UIS.MouseIconEnabled = true
 	selectFirst()
 end
 backBtn.Activated:Connect(back)
@@ -118,6 +126,8 @@ local function bindBack()
 end
 local function myLook() local ok, d = pcall(function() return HttpService:JSONDecode(player:GetAttribute("JohnLook") or "") end) return Look.sanitize(ok and d or nil) end
 local ctx = { UI = UI, toast = toast, back = back, gui = gui, usingPad = usingPad, look = myLook,
+	setMove = function(ws, jp) moveWS, moveJP = ws, jp; setControls(not locked) end,
+	lock = function(on) setControls(not on) end,
 	select = function(o) if usingPad() or UIS.GamepadEnabled then GuiService.SelectedObject = o end end }
 
 local openAvatar
@@ -139,7 +149,11 @@ function openGame(g)
 		menu.Visible = false; current = { id = g.id, zone = true }
 		Remotes.GoZone:FireServer(g.id); setControls(true); bindBack()
 		local mod = BJ:WaitForChild("Games"):FindFirstChild(g.id)
-		if mod then local ok, stop = pcall(function() return require(mod)(gui, ctx) end) if ok then current.stop = stop else warn(stop) end end
+		if mod then
+			local ok, ret = pcall(function() return require(mod)(gui, ctx) end)
+			if not ok then warn(ret); toast("That game crashed: " .. tostring(ret):sub(1, 80)); back(); return end
+			if type(ret) == "table" then current.stop = ret.stop; current.onSpawn = ret.onSpawn else current.stop = ret end
+		end
 	end
 end
 

@@ -54,8 +54,38 @@ Remotes.GoZone.OnServerEvent:Connect(function(p, zone)
 	local z = zones and zones:FindFirstChild(zone)
 	local spawn = z and z:FindFirstChild("Spawn")
 	if zone == "Menu" then spawn = workspace:FindFirstChild("MenuSpot") end
+	if z and z:GetAttribute("Private") then p:SetAttribute("Zone", zone); return end -- built on the player's own computer, they move themselves
 	if spawn and ch.PrimaryPart then
 		ch:PivotTo(spawn.CFrame + Vector3.new(math.random(-3, 3), 4, math.random(-3, 3)))
 		p:SetAttribute("Zone", zone)
+	end
+end)
+
+-- each player gets their own slot so private games don't overlap
+local slots = {}
+local function giveSlot(p) for i = 0, 50 do if not slots[i] then slots[i] = p; p:SetAttribute("ZoneSlot", i); return end end end
+Players.PlayerAdded:Connect(giveSlot)
+for _, p in ipairs(Players:GetPlayers()) do if not p:GetAttribute("ZoneSlot") then giveSlot(p) end end
+Players.PlayerRemoving:Connect(function(p) for i, q in pairs(slots) do if q == p then slots[i] = nil end end end)
+
+-- best scores for every game
+local bestStore = nil
+pcall(function() bestStore = DSS:GetDataStore("BigJohnBest_v1") end)
+local bests = {}
+local function loadBest(p)
+	local d = {}
+	if bestStore then local ok, r = pcall(function() return bestStore:GetAsync("u" .. p.UserId) end) if ok and type(r) == "table" then d = r end end
+	bests[p] = d
+	for k, v in pairs(d) do if type(v) == "number" then p:SetAttribute("Best_" .. k, v) end end
+end
+Players.PlayerAdded:Connect(loadBest)
+for _, p in ipairs(Players:GetPlayers()) do task.spawn(loadBest, p) end
+Remotes.Best.OnServerEvent:Connect(function(p, g, v, lower)
+	if type(g) ~= "string" or #g > 20 or type(v) ~= "number" or v ~= v then return end
+	local d = bests[p]; if not d then return end
+	local cur = d[g]
+	if cur == nil or (lower and v < cur) or (not lower and v > cur) then
+		d[g] = v; p:SetAttribute("Best_" .. g, v)
+		if bestStore then task.spawn(function() pcall(function() bestStore:SetAsync("u" .. p.UserId, d) end) end) end
 	end
 end)

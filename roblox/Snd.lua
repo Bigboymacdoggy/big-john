@@ -16,6 +16,7 @@ function S.now() return os.clock() - T0 end
 
 ----------------------------------------------------------------- AudioParam
 local Param = {}; Param.__index = Param
+local seq = 0
 local function newParam(v) return setmetatable({ value = v, ev = {}, mods = {} }, Param) end
 S.param = newParam
 function Param:get(t)
@@ -62,16 +63,17 @@ function Param:prune()
 	for _, e in ipairs(self.ev) do if e.t <= now then lastPast = e else table.insert(keep, e) end end
 	if not lastPast then return end
 	local cur = self:get(now) - self:modAt(now)
-	local new = { { k = "set", v = cur, t = now } }
-	if lastPast.k == "tgt" then table.insert(new, { k = "tgt", v = lastPast.v, t = now, tc = lastPast.tc }) end
+	seq += 1
+	local new = { { k = "set", v = cur, t = now, n = seq } }
+	if lastPast.k == "tgt" then seq += 1; table.insert(new, { k = "tgt", v = lastPast.v, t = now, tc = lastPast.tc, n = seq }) end
 	for _, e in ipairs(keep) do table.insert(new, e) end
 	self.ev = new
 end
-local function add(self, e) if #self.ev > 6 then self:prune() end table.insert(self.ev, e); table.sort(self.ev, function(a, b) return a.t < b.t end) return self end
+local function add(self, e) if #self.ev > 6 then self:prune() end seq += 1; e.n = seq; table.insert(self.ev, e); table.sort(self.ev, function(a, b) if a.t == b.t then return a.n < b.n end return a.t < b.t end) return self end
 function Param:setValueAtTime(v, t) return add(self, { k = "set", v = v, t = t }) end
 function Param:linearRampToValueAtTime(v, t) return add(self, { k = "lin", v = v, t = t }) end
 function Param:exponentialRampToValueAtTime(v, t) return add(self, { k = "exp", v = v, t = t }) end
-function Param:setTargetAtTime(v, t, tc) self:prune() return add(self, { k = "tgt", v = v, t = t, tc = tc }) end
+function Param:setTargetAtTime(v, t, tc) self:prune(); local now = S.now(); if t < now then t = now end return add(self, { k = "tgt", v = v, t = t, tc = tc }) end
 function Param:cancelScheduledValues(t) local k = {} for _, e in ipairs(self.ev) do if e.t < t then table.insert(k, e) end end self.ev = k return self end
 function Param:set(v) self.ev = {}; self.value = v end -- like `param.value = v`
 -- like lfo.connect(depthGain).connect(param)
@@ -115,7 +117,7 @@ local function newPlayer()
 	wire(ap, f1); wire(f1, f2); wire(f2, bus)
 	return { ap = ap, f = { f1, f2 } }
 end
-local function take() if #pool > 0 then return table.remove(pool) end return newPlayer() end
+local function take() ensureBus(); if #pool > 0 then return table.remove(pool) end return newPlayer() end
 local function give(p)
 	p.ap:Stop(); p.ap.Volume = 0
 	for _, f in ipairs(p.f) do f.FilterType = Enum.AudioFilterType.Peak; f.Gain = 0 end

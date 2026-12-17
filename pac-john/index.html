@@ -26,8 +26,9 @@ html,body{margin:0;height:100%;background:#07040a;color:#fff;font:16px/1.4 Inter
 :focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
 .bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
 </style>
+<link rel="stylesheet" href="../mobile.css?v=1">
 </head>
-<body>
+<body data-orient="portrait">
 <div class="top"><b>Pac-John</b><button id="snd">Sound on</button><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
 <div class="stage"><canvas id="cv" tabindex="0" aria-label="Pac-John game"></canvas></div>
 <div class="pad"><button class="u" data-d="0,-1" aria-label="Up">▲</button><button class="l" data-d="-1,0" aria-label="Left">◀</button><button class="d" data-d="0,1" aria-label="Down">▼</button><button class="r" data-d="1,0" aria-label="Right">▶</button></div>
@@ -196,5 +197,6 @@ resetDots();fit();requestAnimationFrame(frame);
 window.__pac={get state(){return state},get score(){return score},get pl(){return pl},get gh(){return gh},get dots(){return dots},newGame,want,count};
 })();
 </script>
+<script src="../mobile.js?v=1"></script>
 </body>
 </html>

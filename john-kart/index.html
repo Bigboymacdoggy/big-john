@@ -32,6 +32,7 @@ button{font:inherit;color:inherit}
 .seg button{border:0;background:none;border-radius:9px;padding:.4em 1em;font-weight:800;cursor:pointer;font-size:clamp(12px,1.6vw,16px)}
 .seg button[aria-pressed=true]{background:#fff;color:#111}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+a.btn{color:#fff;text-decoration:none}
 .btn{background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:.5em 1.2em;font-weight:900;cursor:pointer;font-size:clamp(13px,1.8vw,18px)}
 .btn.go{background:#c8102e;border-color:#ff8a9a;font-size:clamp(16px,2.4vw,26px);padding:.4em 2em}
 .small{font-size:clamp(10px,1.3vw,14px);opacity:.85;text-align:center;margin:0}
@@ -61,6 +62,7 @@ button{font:inherit;color:inherit}
 #online{z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(5,10,20,.6);padding:2%}
 .opanel{--line:#3a4a66;--mut:#a9b6c9;--panel:#16213a;--red:#c8102e;--ink:#fff;background:#0f1830;border:2px solid #3a4a66;border-radius:18px;padding:16px;width:min(520px,96%);max-height:96%;overflow:auto}
 </style>
+<link rel="stylesheet" href="../mobile.css?v=1">
 </head>
 <body>
 <div class="top"><b>John Kart</b><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
@@ -92,5 +94,6 @@ button{font:inherit;color:inherit}
 <script src="../chess/presence.js?v=4"></script>
 <script src="../chess/lobby.js?v=3"></script>
 <script type="module" src="kart.js?v=3"></script>
+<script src="../mobile.js?v=1"></script>
 </body>
 </html>

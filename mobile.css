@@ -1,0 +1,31 @@
+/* Phones and tablets: games fill the screen, menus scroll, and nothing zooms by accident. */
+html.touchdev,html.touchdev body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+html.touchdev .tip{display:none!important}
+html.touchdev.hasstage .wrap{padding:0!important}
+html.touchdev.hasstage #stage{width:100vw!important;height:calc(100dvh - var(--topH,46px))!important;aspect-ratio:auto!important;max-width:none!important;border-radius:0!important;box-shadow:none!important}
+html.touchdev.hasstage body{overflow:hidden}
+html.touchdev .card{justify-content:safe center!important;overflow-y:auto;-webkit-overflow-scrolling:touch}
+html.touchdev .btn{min-height:42px}
+html.touchdev input,html.touchdev select,html.touchdev textarea{font-size:16px}
+.bjfloat{display:none!important}
+@media (orientation:landscape) and (max-height:520px){
+ html.touchdev.notop .top{display:none!important}
+ html.touchdev.notop #stage{height:100dvh!important}
+ html.touchdev.notop .bjfloat{display:inline-flex!important;position:fixed;left:6px;top:6px;z-index:60;padding:3px!important;opacity:.85}
+ html.touchdev.notop .bjfloat span{display:none}
+ html.touchdev.notop #hud .tl{left:50px!important}
+ html.touchdev .card h1{font-size:min(9vw,12vh)!important}
+ html.touchdev .card h2{font-size:min(7vw,9vh)!important}
+ html.touchdev .card p{font-size:13px!important;line-height:1.3}
+ html.touchdev .card{gap:7px!important;padding:10px 14px!important}
+ html.touchdev .card .btn.go{font-size:18px!important}
+}
+@media (orientation:portrait){html.touchdev .card h1{font-size:min(11vw,64px)!important}}
+.rotate-ov{position:fixed;inset:0;z-index:999;background:#120810;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;font:800 20px/1.3 Inter,system-ui,sans-serif}
+.rotate-ov.on{display:flex}
+.rotate-ov .ph{width:70px;height:120px;border:5px solid #fff;border-radius:14px;position:relative;animation:rot 1.8s ease-in-out infinite}
+.rotate-ov .ph:after{content:"";position:absolute;left:50%;bottom:6px;width:14px;height:4px;margin-left:-7px;background:#fff;border-radius:2px}
+.rotate-ov.port .ph{animation-name:rotp}
+@keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@keyframes rotp{0%,20%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
+.rotate-ov a{color:#c8102e;background:#fff;border-radius:999px;padding:6px 16px;text-decoration:none;font-size:15px}

@@ -50,7 +50,9 @@ button{font:inherit;color:inherit}
 .opts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-weight:700;font-size:14px}
 .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .card h1{font-size:clamp(30px,6vw,70px)}
+html.touchdev .keys{display:none!important}
 </style>
+<link rel="stylesheet" href="../mobile.css?v=1">
 </head>
 <body>
 <div class="top"><b>John Ragdoll Engine</b><a class="bjhome" href="../">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
@@ -61,7 +63,7 @@ button{font:inherit;color:inherit}
   <div class="opts"><label><input type="checkbox" id="botsC"> Crew bots</label><label><input type="checkbox" id="bpC"> Bots push you</label><label><input type="checkbox" id="autoC"> Get up by yourself</label></div>
   <div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="full">Full screen</button><a class="btn" href="../avatar/">Change your John</a></div><p class="small" id="who"></p></div>
  <div class="layer hidden" id="hud"><div class="tl"><span id="pushes">0 pushes</span><br><span id="netBox" class="hidden"><span id="netS">Connecting…</span> · <span id="count">1 here</span></span></div>
-  <div class="tr">WASD move · Space jump<br>E: push · <span id="ragK">R: ragdoll</span><br>Drag to look · scroll to zoom</div><button class="btn" id="quit">Menu</button></div>
+  <div class="tr keys">WASD move · Space jump<br>E: push · <span id="ragK">R: ragdoll</span><br>Drag to look · scroll to zoom</div><button class="btn" id="quit">Menu</button></div>
  <div id="toast"></div>
  <div class="layer hidden" id="touch"><div class="joy" id="joy"><div id="knob"></div></div><button class="tb" id="jumpB">JUMP</button><button class="tb" id="pushB">PUSH</button><button class="tb" id="ragB">Ragdoll</button></div>
  <div class="layer" id="loading">Loading the ragdolls…</div>
@@ -72,5 +74,6 @@ button{font:inherit;color:inherit}
 <script src="../chess/vendor/mqtt.min.js"></script>
 <script src="../chess/net.js"></script>
 <script type="module" src="rag.js?v=2"></script>
+<script src="../mobile.js?v=1"></script>
 </body>
 </html>

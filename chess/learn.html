@@ -60,6 +60,7 @@ header .back{white-space:nowrap}
 @media (max-width:480px){.ctabs a{font-size:13px;padding:8px 9px;flex:1;text-align:center}.ctabs .in2{width:100%}}
 .bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
 </style>
+<link rel="stylesheet" href="../mobile.css?v=1">
 </head>
 <body>
 <header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Big John Chess</h1><span class="sp"></span><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div></header>
@@ -176,5 +177,6 @@ $('#hint').onclick=()=>{const l=L[i];if(l.type==='targets'){say('Move to '+l.tar
  if(l.hint)say(l.hint)};
 load();
 </script>
+<script src="../mobile.js?v=1"></script>
 </body>
 </html>

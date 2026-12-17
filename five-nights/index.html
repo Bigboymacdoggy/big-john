@@ -95,8 +95,9 @@ button{font:inherit;color:inherit}
 @media (orientation:portrait) and (max-width:700px){.tip.rot{display:block}}
 .bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
 </style>
+<link rel="stylesheet" href="../mobile.css?v=1">
 </head>
-<body>
+<body data-orient="landscape">
 <div class="top"><b>5 Nights at John’s</b><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
 <p class="tip rot">Turn your phone sideways, or press Full screen on the menu.</p>
 <div class="wrap"><div id="stage">
@@ -138,5 +139,6 @@ button{font:inherit;color:inherit}
 <p class="tip">Look left and right by moving to the edges of the screen (or dragging on a phone). Doors and lights use power. Keys: A/D doors, Q/E lights, space cameras.</p>
 <script type="module" src="game.js?v=4"></script>
 <script>setTimeout(()=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('hidden'))l.textContent='Couldn’t start 3D. This game needs WebGL. Try another browser.'},15000)</script>
+<script src="../mobile.js?v=1"></script>
 </body>
 </html>

@@ -39,8 +39,9 @@ button{font:inherit;color:inherit}
 .keys{color:#a998b3;font-size:12px;text-align:center;margin:0 10px 10px}
 .bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
 </style>
+<link rel="stylesheet" href="../mobile.css?v=1">
 </head>
-<body>
+<body data-orient="portrait">
 <div class="top"><b>Johntris</b><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
 <div class="game">
  <div class="side"><div class="box"><h3>HOLD</h3><canvas id="hold" width="180" height="120"></canvas></div>
@@ -142,5 +143,6 @@ requestAnimationFrame(frame);
 window.__tris={get over(){return over},get score(){return score},get lines(){return lines},start,hard,move,rotate};
 })();
 </script>
+<script src="../mobile.js?v=1"></script>
 </body>
 </html>

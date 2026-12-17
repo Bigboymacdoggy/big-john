@@ -38,6 +38,9 @@ main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;displ
 .panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
 .panel+.panel{margin-top:14px}
 .say{display:flex;gap:10px;align-items:flex-start}
+.say.top{margin-bottom:8px}.say.top .bubble{flex:1;min-height:56px;transition:background .3s}
+.bubble.bad{border-color:#e0353b}.bubble.great{border-color:#1f9d55}
+#moves .a{font-weight:800}#moves .a.b2{color:#d4202f}#moves .a.b1{color:#e07b12}#moves .a.ok{color:#1f9d55}
 .say img{width:52px;flex:none}
 .bubble{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 14px;font-weight:600;min-height:48px}
 .levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
@@ -73,6 +76,7 @@ footer a{color:inherit}
 <header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Chess with Big John</h1><span class="sp"></span><a href="../#chat">← Back to Big John</a></div></header>
 <main>
  <div>
+  <div class="say top"><img src="../head.png" alt="Big John"><div class="bubble" id="say" aria-live="polite">Fancy a game? Pick how hard you want me to try.</div></div>
   <div class="who" id="top"><img src="../head-icon.png" alt=""><span id="bjname">Big John</span><span class="cap" id="capTop"></span></div>
   <div class="boardbox">
    <div id="board" class="brown"></div>
@@ -83,8 +87,9 @@ footer a{color:inherit}
  </div>
  <div>
   <div class="panel">
-   <div class="say"><img src="../head.png" alt="Big John"><div class="bubble" id="say" aria-live="polite">Fancy a game? Pick how hard you want me to try.</div></div>
-   <p class="status" id="status"></p>
+   <p class="status" id="status" style="margin:0"></p>
+   <label class="muted" for="tone" style="display:block;margin-top:8px">Trash talk</label>
+   <select id="tone"><option value="cheeky">Cheeky (default)</option><option value="savage">Savage 🔥</option><option value="polite">Polite coach</option></select>
   </div>
   <div class="panel">
    <h2 style="font-size:20px">Big John’s level</h2>
@@ -155,13 +160,13 @@ function render(){
  cg.set({fen:game.fen(),turnColor:color(),lastMove:lastMove(),check:game.inCheck()?color():false,
   movable:{color:over||busy?undefined:me,dests:dests()}});
  markBjKing();
- const h=game.history();let html='';for(let i=0;i<h.length;i+=2)html+=`<li>${i/2+1}. ${h[i]} ${h[i+1]||''}</li>`;$('#moves').innerHTML=html;$('#moves').scrollTop=1e6;
+ const h=game.history();const A=i=>{const x=ann[i];return x?`<span class="a ${x.includes('??')?'b2':x.includes('?')?'b1':'ok'}">${x}</span>`:''};let html='';for(let i=0;i<h.length;i+=2)html+=`<li>${i/2+1}. ${h[i]}${A(i)} ${h[i+1]||''}${A(i+1)}</li>`;$('#moves').innerHTML=html;$('#moves').scrollTop=1e6;
  // captured pieces
  const cnt={w:{},b:{}};for(const r of game.board())for(const s of r)if(s)cnt[s.color][s.type]=(cnt[s.color][s.type]||0)+1;
  const start={p:8,n:2,b:2,r:2,q:1};const lost=c=>Object.keys(start).map(t=>GLY[c][t].repeat(Math.max(0,start[t]-(cnt[c][t]||0)))).join('');
  const mat=c=>Object.keys(start).reduce((a,t)=>a+(cnt[c][t]||0)*VAL[t],0);const diff=mat(me[0])-mat(bj[0]);
  $('#capBot').textContent=lost(bj[0])+(diff>0?' +'+diff:'');$('#capTop').textContent=lost(me[0])+(diff<0?' +'+(-diff):'');
- $('#status').textContent=over?'':busy?`${LEVELS[lv].name} is thinking…`:(color()===me?'Your move':'');
+ $('#status').textContent=over?'':busy?(color()===me?'Big John is judging your move…':`${LEVELS[lv].name} is thinking…`):(color()===me?'Your move':'');
  $('#undo').disabled=busy||over||game.history().length<(me==='white'?1:2);$('#hint').disabled=busy||over||color()!==me;$('#resign').disabled=busy||over||game.history().length<2;
  LS.set('bj_chess',{pgn:game.pgn(),me,lv,over});
 }
@@ -186,17 +191,26 @@ function engine(){
  }).then(()=>{$('#eng').textContent='Big John’s chess brain is loaded (Stockfish, running in your browser).'}).catch(e=>{engineOk=false;$('#eng').textContent='Couldn’t load the full chess brain, so Big John is using his simple backup brain.';console.warn(e)});
  return sfReady;
 }
-function sfMove(fen,o){
- return new Promise(res=>{
-  const h=e=>{const l=String(e.data);if(l.startsWith('bestmove')){sf.removeEventListener('message',h);res(l.split(' ')[1])}};
+let sfq=Promise.resolve();
+/* every engine job goes through one queue; returns {best, cp} with cp from the side to move's view (mate = ±100000) */
+function sfRun(fen,o){
+ const job=sfq.then(()=>new Promise(res=>{
+  let cp=null,mate=null;
+  const h=e=>{const l=String(e.data);
+   if(l.startsWith('info')&&l.includes(' score ')){const m=l.match(/score (cp|mate) (-?\d+)/);if(m){if(m[1]==='cp'){cp=+m[2];mate=null}else mate=+m[2]}}
+   if(l.startsWith('bestmove')){sf.removeEventListener('message',h);let sc=cp;if(mate!=null)sc=mate>0?100000-mate:-100000-mate;if(mate===0)sc=-100000;res({best:l.split(' ')[1],cp:sc,mate})}};
   sf.addEventListener('message',h);
   sf.postMessage('setoption name UCI_LimitStrength value '+(o.limit?'true':'false'));
   if(o.limit)sf.postMessage('setoption name UCI_Elo value '+o.limit);
   sf.postMessage('setoption name Skill Level value '+(o.skill==null?20:o.skill));
   sf.postMessage('position fen '+fen);
   sf.postMessage(o.depth?'go depth '+o.depth:'go movetime '+(o.movetime||500));
- });
+ }));
+ sfq=job.catch(()=>{});return job;
 }
+const sfMove=(fen,o)=>sfRun(fen,o).then(r=>r.best);
+/* full-strength look at a position, used for commentary and hints */
+async function analyse(fen){await engine();if(!engineOk)return null;return sfRun(fen,{movetime:180})}
 /* backup brain: grab material, avoid hanging pieces (2-ply) */
 function simpleMove(){
  const ms=game.moves({verbose:true});let best=null,bs=-1e9;
@@ -206,30 +220,155 @@ function simpleMove(){
   const s=(m.captured?VAL[m.captured]:0)+(m.promotion?8:0)+(worst===1e9?0:worst)+Math.random()*.3;game.undo();if(s>bs){bs=s;best=m}}
  return best;
 }
+/* ---------- Big John's commentary: judges your moves and trash-talks ---------- */
+let pre=null;            // analysis of the position before your move: {fen, cp (your view), best}
+let lastUserView=null,lastBj=null;   // your evaluation just after your previous move (to spot Big John's own blunders)
+const ann=[];            // annotation symbol for each ply (your moves)
+const tone=()=>$('#tone').value;
+const sq=s=>s;           // square names are fine as they are
+const fill=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]!=null?o[k]:m);
+function sayT(lines,o,mood){const set=lines[tone()]||lines.cheeky;let t=fill(pick(set),o||{});$('#say').textContent=t;const b=$('#say');b.classList.remove('bad','great');if(mood)b.classList.add(mood)}
+const T={
+ blunder:{cheeky:['{san}?? Oh no. Oh no no no. Thanks very much!','{san}?? Did you mean to do that? Because I’m not giving it back.','{san}?? I’ve seen pigeons play better. Cheers for the gift.','{san}?? Bold strategy: give Big John everything.'],
+  savage:['{san}?? That’s the worst move on the board and you found it. Impressive.','{san}?? My nan wouldn’t play that, and she thinks the horse moves in a straight line.','{san}?? Are you even trying, or is your cat walking on the screen?','{san}?? Unreal. Shall I just set the board up again?'],
+  polite:['{san} is a blunder, unfortunately. {best} was much stronger.','Careful: {san} loses material. Look at {best} instead next time.']},
+ mistake:{cheeky:['{san}? Hmm, not your finest. {best} was better.','{san}? I’ll take that, thank you.','{san}? You’re making this easy for me.'],
+  savage:['{san}? Woof. {best} was right there, mate.','{san}? I’d say “nice try” but it wasn’t.','{san}? Keep playing like that and this will be quick.'],
+  polite:['{san} is a mistake. {best} would have kept you in a better position.']},
+ inacc:{cheeky:['{san}?! Meh. {best} was a bit sharper.','{san}?! Not terrible, not great either.','{san}?! I’d have played {best}, but you do you.'],
+  savage:['{san}?! Lukewarm. Like your chess.','{san}?! Okay… {best} was better, but sure.'],
+  polite:['{san} is fine, but {best} was slightly more accurate.']},
+ good:{cheeky:['{san}. Okay, decent move. Don’t let it go to your head.','{san}. Fine. I was expecting that.','{san}. Solid. Boring, but solid.','{san}. Hmm. Annoyingly reasonable.'],
+  savage:['{san}. Even a broken clock is right twice a day.','{san}. Lucky. Won’t last.','{san}. Wow, a normal move. Proud of you.'],
+  polite:['{san} is a good move.','Nice, {san} is a sensible choice.']},
+ best:{cheeky:['{san}! That’s exactly what I’d have played. Stop copying me.','{san}! Okay, that was the best move. Who’s helping you?','{san}! Annoying. Very annoying.'],
+  savage:['{san}! The engine’s top move. Are you cheating?','{san}! Fine, you’re not completely hopeless.'],
+  polite:['{san}! That’s the best move here. Well spotted.']},
+ brill:{cheeky:['{san}!! A sacrifice?! Who taught you that?','{san}!! Wait… that’s actually brilliant. I’m scared.'],
+  savage:['{san}!! Okay, I didn’t see that. Don’t tell anyone.'],polite:['{san}!! A brilliant sacrifice. Excellent chess.']},
+ hang:{cheeky:['And your {piece} on {sq} is just hanging there. Yum.','Your {piece} on {sq} looks very lonely…'],
+  savage:['Your {piece} on {sq} is free real estate.','You left your {piece} on {sq} undefended. Free {piece}!'],polite:['Watch out: your {piece} on {sq} can be taken.']},
+ allowMate:{cheeky:['{san}?? You’ve just allowed checkmate. Can you see it? Because I can.'],savage:['{san}?? Checkmate incoming. Say goodbye to your king.'],polite:['{san} allows a forced checkmate. Try to spot it next time.']},
+ bjOops:{cheeky:['Wait… I definitely meant to do that. It’s a trap. Probably.','Oops. My hand slipped. Totally not a blunder.','Hmm. Pretend you didn’t see that.'],savage:['Okay, that was a bad move. You’ll still mess it up though.','I let you off there. Don’t get used to it.'],polite:['I made a mistake there. See if you can punish it!']},
+ bjWinning:{cheeky:['I’m miles ahead. Fancy resigning?','This is going brilliantly. For me.','Getting nervous yet?'],savage:['I’m winning by a mile. Resign button’s on the right.','This is painful to watch, honestly.'],polite:['I’m ahead now. Look for active moves to fight back.']},
+ bjLosing:{cheeky:['This is fine. Everything is fine. 🔥','Hmm. You’re actually winning. I don’t like this.'],savage:['Alright, you’re winning. Don’t choke it.'],polite:['You’re ahead! Keep it simple and trade pieces.']},
+ mateSoon:{cheeky:['I smell checkmate…','I see mate in {n}. Do you?'],savage:['Mate in {n}. Start saying your goodbyes.'],polite:['There’s a forced mate in {n} for me. Can you defend?']}
+};
+const SPECIAL={
+ castle:{cheeky:['Castling. Hiding your king won’t save him.','Tucking your king away. Smart. Still losing though.'],savage:['Castling? Your king’s scared of me. Good.'],polite:['Castling: good for king safety.']},
+ ep:{cheeky:['En passant! Holy hell. You know your rules.'],savage:['En passant?! Okay, nerd.'],polite:['En passant: nicely spotted special rule.']},
+ promo:{cheeky:['A new {piece}. Fine. I’ll just take that one too.'],savage:['Promotion? You’d better not waste it.'],polite:['Promotion to a {piece}. Excellent.']},
+ earlyQueen:{cheeky:['Queen out already? I’m going to chase her round the board.','Early queen. Classic beginner energy.'],savage:['Bringing the queen out on move {n}? Bless.'],polite:['Bringing the queen out early can let me attack her with tempo.']},
+ kingWalk:{cheeky:['Taking the king for a walk? He’s not on holiday.'],savage:['Your king’s wandering about like he’s lost in Tesco.'],polite:['Moving the king early can leave it exposed.']},
+ fork:{cheeky:['A fork on my {a} and {b}?! Rude.','Ugh, a fork. That’s annoying.'],savage:['Fine, a fork. Even you get lucky.'],polite:['A fork attacking my {a} and {b}. Great tactic!']},
+ trade:{cheeky:['Trading {piece}s? Scared of a complicated game?','Swap swap. Simplifying, are we?'],savage:['Trading pieces because you can’t handle the pressure.'],polite:['An equal trade of {piece}s.']},
+ check:{cheeky:['Check? I’ve had worse.','Check. Cute.'],savage:['Check? That’s all you’ve got?'],polite:['Check! Good, forcing move.']},
+ rookPawn:{cheeky:['{san} on move one? Brave. Or confused.'],savage:['{san} as your first move? Who taught you chess, a goldfish?'],polite:['{san} is an unusual first move. Central pawns usually work better.']},
+ f3:{cheeky:['f3?! Opening the door for my queen, cheers.'],savage:['f3. Your king is crying already.'],polite:['f3 weakens your king. Be careful.']},
+ opening:{cheeky:['{san}, the classic. Let’s dance.','{san}. Straight out of the textbook.'],savage:['{san}. Predictable.'],polite:['{san} is a strong, classic opening move.']}
+};
+function uciToSan(fen,u){try{const g=new Chess(fen);return g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined}).san}catch(e){return u}}
+function clampCp(v){return v==null?0:Math.max(-3000,Math.min(3000,v))}
+function forkTargets(res){const myC=res.color,them=myC==='w'?'b':'w',hit=[];
+ for(const r of game.board())for(const p of r)if(p&&p.color===them&&(p.type==='k'||VAL[p.type]>=3)){try{if(game.attackers(p.square,myC).includes(res.to))hit.push(p.type)}catch(e){}}
+ return hit}
+function specialRemark(res){
+ const n=Math.ceil(game.history().length/2),o={san:res.san,piece:PN[res.promotion||res.piece],n};
+ if(res.flags.includes('e'))return['ep',o];
+ if(res.promotion)return['promo',o];
+ if(res.flags.includes('k')||res.flags.includes('q'))return['castle',o];
+ const f=forkTargets(res);if(f.length>=2&&res.piece!=='p'||f.length>=2&&res.piece==='p'){o.a=PN[f[0]];o.b=PN[f[1]];return['fork',o]}
+ if(game.inCheck())return['check',o];
+ if(n===1&&/^[ah][34]$/.test(res.san))return['rookPawn',o];
+ if(n===1&&res.san==='f3')return['f3',o];
+ if(n===1&&/^(e4|d4|c4|Nf3)$/.test(res.san))return['opening',o];
+ if(res.piece==='q'&&n<=4&&!res.captured)return['earlyQueen',o];
+ if(res.piece==='k'&&n<=12&&!res.flags.includes('k')&&!res.flags.includes('q'))return['kingWalk',o];
+ const h=game.history({verbose:true});const prev=h[h.length-2];
+ if(res.captured&&prev&&prev.captured&&prev.to===res.to&&VAL[res.captured]===VAL[prev.captured])return['trade',{...o,piece:PN[res.captured]}];
+ return null;
+}
+async function preAnalyse(){ // runs while you think
+ if(over||color()!==me){pre=null;return}
+ const fen=game.fen();const r=await analyse(fen);if(!r||game.fen()!==fen){return}
+ pre={fen,cp:clampCp(r.cp),raw:r.cp,best:r.best,mate:r.mate};
+ // react to Big John's own last move (only when he isn't already commenting on a capture/check)
+ if(lastUserView!=null&&!busy&&game.history().length>1&&!game.inCheck()){
+  const swing=pre.cp-lastUserView;
+  if(swing>=220&&pre.cp>-300&&lastBj!=='oops'){sayT(T.bjOops);lastBj='oops'}
+  else if(r.mate!=null&&r.mate<0&&-r.mate<=5&&lastBj!=='mate'){sayT(T.mateSoon,{n:-r.mate},'bad');lastBj='mate'}
+  else if(pre.cp<=-600&&Math.random()<.4&&lastBj!=='win'){sayT(T.bjWinning,{},'bad');lastBj='win'}
+  else if(pre.cp>=500&&Math.random()<.4&&lastBj!=='lose'){sayT(T.bjLosing,{},'great');lastBj='lose'}
+  else lastBj=null;
+ }
+}
+async function judge(res,fenBefore){
+ const ply=game.history().length-1;
+ let cls=null,o={san:res.san};
+ const p0=pre&&pre.fen===fenBefore?pre:null;
+ const post=await analyse(game.fen());
+ if(p0&&post){
+  const after=clampCp(-post.cp);lastUserView=after;
+  const bestSan=uciToSan(fenBefore,p0.best);o.best=bestSan;
+  const loss=p0.cp-after;
+  const isBest=bestSan===res.san;
+  // a sacrifice: you put a piece where it can be taken for less than it's worth, and it's still the best move
+  const sac=isBest&&res.piece!=='p'&&VAL[res.piece]>(res.captured?VAL[res.captured]:0)+1&&game.attackers(res.to,res.color==='w'?'b':'w').length>0;
+  if(post.mate!=null&&post.mate>0&&p0.cp>-90000)cls='allowMate';
+  else if(isBest&&sac&&p0.cp>-200)cls='brill';
+  else if(isBest&&game.history().length<=8)cls='good';   // opening book moves aren't impressive
+  else if(isBest)cls='best';
+  else if(p0.cp>700&&after>500)cls='good';            // already winning: don't nitpick
+  else if(p0.cp<-700&&after<-700)cls=loss>=400?'mistake':'good';
+  else if(loss>=250)cls='blunder';
+  else if(loss>=110)cls='mistake';
+  else if(loss>=50)cls='inacc';
+  else cls='good';
+  ann[ply]={blunder:'??',allowMate:'??',mistake:'?',inacc:'?!',best:'!',brill:'!!'}[cls]||'';
+  // name a piece you just left hanging, using Big John's best reply
+  if((cls==='blunder'||cls==='mistake')&&post.best){const to=post.best.slice(2,4);const vic=game.get(to);if(vic&&vic.color===res.color){o.piece=PN[vic.type];o.sq=to}}
+ }
+ const sp=specialRemark(res);
+ const mood={blunder:'bad',allowMate:'bad',mistake:'bad',brill:'great',best:'great'}[cls];
+ let line='';
+ const strong=cls&&cls!=='good'&&cls!=='inacc';
+ if(cls){const set=T[cls][tone()]||T[cls].cheeky;line=fill(pick(set),o)}
+ if(sp&&(!strong||sp[0]==='fork'||sp[0]==='ep')){const set=SPECIAL[sp[0]][tone()]||SPECIAL[sp[0]].cheeky;const extra=fill(pick(set),{...o,...sp[1]});line=strong?line+' '+extra:(cls==='inacc'?line+' '+extra:extra)}
+ if(!line)line=fill(pick(T.good[tone()]||T.good.cheeky),o);
+ if(o.piece&&o.sq&&(cls==='blunder'||cls==='mistake')){const set=T.hang[tone()]||T.hang.cheeky;line+=' '+fill(pick(set),o)}
+ if(res.captured&&!strong&&!sp)line+=' '+fill(pick(SAY.youCapture),{}).replace('{p}',PN[res.captured]).replace('piece',PN[res.captured]);
+ $('#say').textContent=line;const b=$('#say');b.classList.remove('bad','great');if(mood)b.classList.add(mood);
+ render();
+}
 async function bjMove(){
- if(over)return;busy=true;render();say('think');
+ if(over)return;busy=true;render();
  const L=LEVELS[lv];const t0=performance.now();let mv=null;
  const ms=game.moves({verbose:true});const r=Math.random();
  if(r<L.rand)mv=pick(ms);
  else if(r<L.rand+L.greedy){const caps=ms.filter(m=>m.captured);mv=caps.length?caps.sort((a,b)=>VAL[b.captured]-VAL[a.captured])[0]:pick(ms)}
  else{await engine();if(engineOk){const u=await sfMove(game.fen(),L);if(u&&u!=='(none)')mv={from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined}}if(!mv)mv=simpleMove()}
- const wait=Math.max(0,450+Math.random()*500-(performance.now()-t0));await new Promise(r=>setTimeout(r,wait));
+ const wait=Math.max(0,900+Math.random()*700-(performance.now()-t0));await new Promise(r=>setTimeout(r,wait)); // time to read the comment
  if(over)return;
  const res=game.move(mv);busy=false;
  cg.move(res.from,res.to);render();
  if(finish())return;
- if(game.inCheck())say('bjCheck');else if(res.captured)say('bjCapture',PN[res.captured]);else say('calm');
+ const b=$('#say');b.classList.remove('bad','great');
+ if(game.inCheck())say('bjCheck');else if(res.captured)say('bjCapture',PN[res.captured]);
+ else if(Math.random()<.35)$('#say').textContent=pick([`${PN[res.piece][0].toUpperCase()+PN[res.piece].slice(1)} to ${res.to}. Your move.`,`${res.san}. Beat that.`,`${res.san}. Didn’t see that coming, did you?`,`${res.san}. Your turn, if you dare.`]);
+ preAnalyse();
 }
 function afterUser(from,to){
  const p=game.get(from);
  if(p&&p.type==='p'&&(to[1]==='8'||to[1]==='1')){askPromo(from,to);return}
  play(from,to);
 }
-function play(from,to,promotion){
+async function play(from,to,promotion){
+ const fenBefore=game.fen();
  let res;try{res=game.move({from,to,promotion})}catch(e){render();return}
- render();if(finish())return;
- if(game.inCheck())say('youCheck');else if(res.captured)say('youCapture',PN[res.captured]);
- setTimeout(bjMove,60);
+ busy=true;render();cg.setAutoShapes([]);
+ if(finish()){busy=false;return}
+ await judge(res,fenBefore);
+ busy=false;if(!over)bjMove();
 }
 function askPromo(from,to){
  const c=me[0];const box=$('#promo');box.innerHTML='';
@@ -238,14 +377,14 @@ function askPromo(from,to){
 }
 
 function newGame(fromSave){
- $('#banner').classList.remove('on');over=false;busy=false;
+ $('#banner').classList.remove('on');over=false;busy=false;ann.length=0;pre=null;lastUserView=null;
  if(fromSave&&saved&&saved.pgn&&!saved.over){game=new Chess();try{game.loadPgn(saved.pgn)}catch(e){game=new Chess()}me=saved.me||'white';}
  else{game=new Chess();const c=$('#colour').value;me=c==='random'?(Math.random()<.5?'white':'black'):c}
  bj=me==='white'?'black':'white';
  $('#bjname').textContent=`${LEVELS[lv].name} (${LEVELS[lv].elo})`;
  cg.set({orientation:me});cg.setAutoShapes([]);render();showStats();
  if(lv>=2||!fromSave)engine();
- if(color()===bj){say('startBj');bjMove()}else if(!fromSave||!game.history().length)say('start');else say('calm');
+ if(color()===bj){say('startBj');bjMove()}else{if(!fromSave||!game.history().length)say('start');else say('calm');preAnalyse()}
 }
 
 function buildLevels(){const box=$('#levels');box.innerHTML='';LEVELS.forEach((L,i)=>{const b=document.createElement('button');b.innerHTML=`<b>${L.elo}</b>${L.name}`;b.title=L.blurb;b.setAttribute('aria-pressed',i===lv);b.onclick=()=>{lv=i;LS.set('bj_chess_lv',lv);[...box.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===lv));$('#say').textContent=`${L.name}: ${L.blurb} Press New game when you’re ready.`;showStats()};box.appendChild(b)})}
@@ -258,12 +397,12 @@ cg=Chessground($('#board'),{
  events:{change:markBjKing}
 });
 new ResizeObserver(()=>{sizeVar();cg.redrawAll();markBjKing()}).observe($('#board'));sizeVar();
-buildLevels();showStats();
+buildLevels();showStats();$('#tone').value=LS.get('bj_chess_tone','cheeky');$('#tone').onchange=()=>{LS.set('bj_chess_tone',$('#tone').value);sayT({cheeky:['Cheeky mode. I’ll keep it friendly… ish.'],savage:['Savage mode on. Don’t cry. 🔥'],polite:['Polite coach mode. I’ll explain your moves kindly.']})};
 $('#new').onclick=()=>newGame(false);
 $('#bAgain').onclick=()=>newGame(false);
 $('#flip').onclick=()=>{cg.toggleOrientation();markBjKing()};
 $('#resign').onclick=()=>{if(over||busy)return;over=true;record('l');say('resign');$('#bTitle').textContent='Big John wins';$('#bText').textContent='You resigned. Rematch?';$('#banner').classList.add('on');render()};
-$('#undo').onclick=()=>{if(busy||over)return;game.undo();if(color()!==me)game.undo();cg.setAutoShapes([]);say('undo');render();if(color()!==me)bjMove()};
+$('#undo').onclick=()=>{if(busy||over)return;game.undo();if(color()!==me)game.undo();cg.setAutoShapes([]);ann.length=game.history().length;lastUserView=null;say('undo');render();if(color()!==me)bjMove();else preAnalyse()};
 $('#hint').onclick=async()=>{if(busy||over||color()!==me)return;$('#hint').disabled=true;await engine();let u=null;
  if(engineOk)u=await sfMove(game.fen(),{movetime:600});else{const m=simpleMove();u=m.from+m.to}
  if(u&&u!=='(none)'){cg.setAutoShapes([{orig:u.slice(0,2),dest:u.slice(2,4),brush:'green'}]);say('hint')}render()};

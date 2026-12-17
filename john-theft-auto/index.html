@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>John Theft Auto | Big John</title>
+<meta name="description" content="An open city full of Johns. Borrow cars without asking, race, deliver pizzas, hit stunt ramps and lose the police.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120810;color:#fff;font:16px/1.4 Inter,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#c8102e}
+.top b{flex:1;font:400 18px/1 "Archivo Black",sans-serif}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}.bjhome img{width:24px;height:24px}
+.wrap{display:flex;justify-content:center;padding:8px}
+#stage{position:relative;width:min(100vw - 16px,(100dvh - 70px)*1.6,1300px);aspect-ratio:16/10;overflow:hidden;border-radius:14px;background:#000;touch-action:none}
+@media (orientation:portrait){#stage{aspect-ratio:3/4;width:min(100vw - 16px,(100dvh - 70px)*.75)}}
+#stage:fullscreen{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0}.hidden{display:none!important}
+#loading{display:grid;place-items:center;background:#120810;font-weight:800;z-index:30;text-align:center;padding:20px}
+.card{z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.65));padding:16px}
+.card h1,.card h2{margin:0;font:400 clamp(34px,7vw,80px)/.95 "Archivo Black",sans-serif;-webkit-text-stroke:2px #1a0a20;text-shadow:0 6px 0 #c8102e,0 12px 0 #5a0815}
+.card h2{font-size:clamp(28px,5vw,56px)}
+.card p{margin:0;font-weight:700;max-width:560px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:.5em 1.2em;font-weight:900;cursor:pointer;text-decoration:none;color:#fff}
+.btn.go{background:#c8102e;border-color:#ff8a9a;font-size:clamp(18px,2.6vw,26px);padding:.4em 2em}
+.small{font-size:14px;opacity:.85}
+
+#stage{background:#ffb36b}
+#hud{pointer-events:none;z-index:5}
+#topR{position:absolute;right:2.5%;top:2.5%;text-align:right}
+#cash{font:400 clamp(22px,3.6vw,38px)/1 "Archivo Black",sans-serif;color:#7dff9b;-webkit-text-stroke:2px #0a2a12;text-shadow:0 3px 0 #0a2a12}
+#stars{font-size:clamp(20px,3vw,32px);letter-spacing:2px;margin-top:4px}#stars i{font-style:normal;color:rgba(0,0,0,.35);-webkit-text-stroke:1px rgba(255,255,255,.5)}#stars i.on{color:#fff;-webkit-text-stroke:1.5px #111;text-shadow:0 2px 0 #111}#stars i.dim{color:rgba(255,255,255,.35)}
+#stars.flash{animation:sfl .9s 3}@keyframes sfl{50%{transform:scale(1.25)}}
+#cashUp{position:absolute;right:0;top:110%;font:400 20px/1 "Archivo Black",sans-serif;color:#7dff9b;-webkit-text-stroke:1px #0a2a12;opacity:0}#cashUp.on{animation:cu 1.6s}@keyframes cu{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#mini{position:absolute;left:2.5%;bottom:3%;width:clamp(110px,18vw,160px);height:clamp(110px,18vw,160px);border-radius:50%;box-shadow:0 0 0 3px rgba(0,0,0,.4)}
+#speedo{position:absolute;right:2.5%;bottom:4%;text-align:right;font:400 clamp(28px,4.4vw,52px)/1 "Archivo Black",sans-serif;-webkit-text-stroke:2px #111;text-shadow:0 3px 0 #111}#speedo small{font-size:.35em;-webkit-text-stroke:0;text-shadow:0 2px 0 #000;margin-left:4px}
+.hpb{width:clamp(90px,14vw,150px);height:7px;border-radius:4px;background:rgba(0,0,0,.5);margin:6px 0 0 auto;overflow:hidden}#hp{height:100%;background:linear-gradient(90deg,#ff3b3b,#ffe14a,#3ddc84)}
+#mission{position:absolute;left:50%;top:2.5%;transform:translateX(-50%);text-align:center;background:rgba(0,0,0,.55);border-radius:12px;padding:6px 16px;font-weight:900}#mTime{font:400 clamp(20px,3vw,30px)/1 "Archivo Black",sans-serif;color:#ffe14a}
+#big{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;opacity:0;pointer-events:none;z-index:7;white-space:nowrap}#big b{display:block;font:400 clamp(34px,7vw,84px)/1 "Archivo Black",sans-serif;-webkit-text-stroke:2px #111;text-shadow:0 5px 0 #111}#big span{display:block;font-weight:900;font-size:clamp(14px,2vw,20px);text-shadow:0 2px 4px #000;margin-top:6px}
+#big.on{animation:bg 2.6s forwards}@keyframes bg{0%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}10%{opacity:1;transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:5px 14px;border-radius:999px;font-weight:900;opacity:0;transition:opacity .25s;z-index:6;pointer-events:none}#toast.on{opacity:1}
+#say{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);font-weight:900;font-size:clamp(14px,2vw,19px);text-shadow:0 2px 4px #000;opacity:0;transition:opacity .25s;z-index:6;pointer-events:none;white-space:nowrap}#say.on{opacity:1}
+#hint{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font-weight:800;background:rgba(0,0,0,.5);border-radius:8px;padding:3px 10px;font-size:14px}#hint:empty{display:none}
+#touch{z-index:6;pointer-events:none}
+.joy{pointer-events:auto;position:absolute;left:24%;bottom:5%;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.4);touch-action:none}
+#knob{position:absolute;left:32px;top:32px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.65)}
+.tb{pointer-events:auto;position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.8);font-weight:900;font-size:13px;touch-action:none;color:#fff;background:rgba(0,0,0,.45)}.tb.on{background:rgba(200,16,46,.75)}
+#gasB{right:3%;bottom:18%;width:84px;height:84px;background:rgba(61,220,132,.55)}#brakeB{right:calc(3% + 92px);bottom:6%;width:72px;height:72px;background:rgba(255,59,59,.55)}
+#jumpB{right:3%;bottom:4%;width:64px;height:64px}#carB{right:3%;top:30%;width:70px;height:70px;background:rgba(47,111,214,.7);border-radius:16px}
+#hornB{right:calc(3% + 80px);top:30%;width:54px;height:54px}#radioB{right:calc(3% + 142px);top:30%;width:54px;height:54px}
+.card h1{font-size:clamp(34px,7vw,84px)!important}
+.stats{font-weight:800;font-size:14px;opacity:.9}
+.keys{font-size:13px;opacity:.85;max-width:560px}
+</style>
+</head>
+<body>
+<div class="top"><b>John Theft Auto</b><a class="bjhome" href="../">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
+<div class="wrap"><div id="stage">
+ <canvas id="gl"></canvas>
+ <div class="layer card hidden" id="menu"><h1>JOHN THEFT AUTO</h1><p>Welcome to John City. Borrow any car you like (the owners will mind), deliver pizzas, win street races, hit the stunt ramps and find the golden Big John heads. Just don't get caught.</p>
+  <div class="row"><button class="btn go" id="playB">Play</button></div>
+  <div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="full">Full screen</button><a class="btn" href="../avatar/">Change your John</a></div>
+  <p class="stats" id="mStats"></p>
+  <p class="keys">On foot: WASD move, Shift run, Space jump, E get in a car. Driving: W/S gas and brake, A/D steer, Space drift, E get out, H horn, R radio. Drag to look around.</p></div>
+ <div class="layer hidden" id="hud">
+  <div id="topR"><div id="cash">$0</div><div id="stars"></div><div id="cashUp"></div></div>
+  <div id="mission" class="hidden"><div id="mText"></div><div id="mTime"></div></div>
+  <canvas id="mini" width="160" height="160"></canvas>
+  <div id="speedo" class="hidden"><span id="mph">0</span><small>mph</small><div class="hpb"><div id="hp"></div></div></div>
+  <div id="hint"></div>
+ </div>
+ <div id="big"></div><div id="toast"></div><div id="say"></div>
+ <div class="layer hidden" id="touch"><div class="joy" id="joy"><div id="knob"></div></div><button class="tb hidden" id="gasB">GAS</button><button class="tb hidden" id="brakeB">BRAKE</button><button class="tb" id="jumpB">JUMP</button><button class="tb" id="carB">CAR</button><button class="tb hidden" id="hornB">HORN</button><button class="tb hidden" id="radioB">RADIO</button></div>
+ <div class="layer card hidden" id="paused"><h2>PAUSED</h2><div class="row"><button class="btn go" id="resume">Resume</button><button class="btn" id="quitB">Save and quit</button></div></div>
+ <div class="layer" id="loading">Building John City…</div>
+</div></div>
+<p class="tip">Cars, cash and golden heads save on this device. Q quits a job. Esc pauses.</p>
+<script src="../avatar.js?v=1"></script>
+<script src="../chess/profile.js?v=2"></script>
+<script type="module" src="jta.js?v=1"></script>
+</body>
+</html>

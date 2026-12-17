@@ -1,4 +1,5 @@
 -- Builds John's Obby in Workspace.Zones.Obby, the same 14 stages as the website, scaled up for Roblox.
+local Tex = require(game.ReplicatedStorage.BJ.Tex3D)
 return function()
 	local zones = workspace:FindFirstChild("Zones") or Instance.new("Folder", workspace); zones.Name = "Zones"
 	local old = zones:FindFirstChild("Obby"); if old then old:Destroy() end
@@ -12,14 +13,20 @@ return function()
 	local function box(x, y, z, w, h, d, opt)
 		opt = opt or {}
 		local p = Instance.new("Part")
-		p.Anchored = true; p.TopSurface = Enum.SurfaceType.Studs; p.BottomSurface = Enum.SurfaceType.Inlet
+		p.Anchored = true; p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Size = Vector3.new(w * S, h * S, d * S); p.Position = O + Vector3.new(x * S, y * S, z * S)
+		if opt.fade then opt.col = opt.col or Color3.fromRGB(240, 240, 240) end
+		-- same colour order as the website: the next colour is used up only when a block has no colour of its own
+		local col = opt.col
+		if not col then ci += 1; col = COLS[(ci - 1) % #COLS + 1] end
 		if opt.lava then
-			p.Color = Color3.fromRGB(255, 59, 31); p.Material = Enum.Material.Neon; p.TopSurface = Enum.SurfaceType.Smooth; p:SetAttribute("Kind", "lava")
+			p.Color = Color3.fromRGB(255, 59, 31); p.Material = Enum.Material.Neon; p:SetAttribute("Kind", "lava")
 		else
-			ci += 1; p.Color = opt.col or COLS[(ci - 1) % #COLS + 1]; p.Material = Enum.Material.Plastic
+			p.Color = col; p.Material = Enum.Material.SmoothPlastic
+			-- the website's stud texture: one stud every 2 website units, tinted by the block colour
+			Tex.tex(p, "obby_stud", 2 * S, nil, { Color3 = p.Color })
 		end
-		if opt.fade then p:SetAttribute("Kind", "fade"); p.Color = Color3.fromRGB(240, 240, 240); p.Material = Enum.Material.Glass; p.Transparency = .15 end
+		if opt.fade then p:SetAttribute("Kind", "fade") end
 		if opt.move then p:SetAttribute("Kind", "move"); p:SetAttribute("Ax", opt.move.ax); p:SetAttribute("Amp", opt.move.amp * S); p:SetAttribute("Sp", opt.move.sp); p:SetAttribute("Ph", opt.move.ph) end
 		p.Name = p:GetAttribute("Kind") or "Block"
 		p.Parent = F

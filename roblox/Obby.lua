@@ -10,7 +10,11 @@ return function(gui, ctx)
 	local total = F:GetAttribute("Total") or 14
 	local S = 2.2
 	ctx.setMove(20, 60)
+	Z.sky(j, "obby", { color = Color3.fromRGB(191, 227, 255), start = 60 * S, ["end"] = 160 * S })
+	Z.lighting(j, { Ambient = Color3.fromRGB(110, 120, 110), OutdoorAmbient = Color3.fromRGB(150, 165, 150), Brightness = 2.4, ClockTime = 13, GlobalShadows = false })
 
+	-- fade a block and its stud texture together
+	local function setAlpha(p, a) p.Transparency = a; for _, t in ipairs(p:GetChildren()) do if t:IsA("Texture") then t.Transparency = a end end end
 	local movers, spinners, fades, pads, checks, lava = {}, {}, {}, {}, {}, {}
 	for _, p in ipairs(F:GetChildren()) do
 		local k = p:GetAttribute("Kind")
@@ -62,8 +66,8 @@ return function(gui, ctx)
 		end
 		for _, s in ipairs(spinners) do s.a = t * s.sp; s.p.CFrame = s.o * CFrame.Angles(0, s.a, 0) end
 		for p, f in pairs(fades) do
-			if f.t and not f.gone then f.t += dt; p.Transparency = math.min(.85, .15 + f.t / .7 * .7); if f.t > .7 then f.gone = true; f.back = 2.5; p.CanCollide = false; p.Transparency = 1 end end
-			if f.gone then f.back -= dt; if f.back <= 0 then f.gone = false; f.t = nil; p.CanCollide = true; p.Transparency = .15 end end
+			if f.t and not f.gone then f.t += dt; setAlpha(p, 1 - math.max(.2, 1 - f.t / .7)); if f.t > .7 then f.gone = true; f.back = 2.5; p.CanCollide = false; setAlpha(p, 1) end end
+			if f.gone then f.back -= dt; if f.back <= 0 then f.gone = false; f.t = nil; p.CanCollide = true; setAlpha(p, 0) end end
 		end
 		local r = Z.hrp(); local h = Z.hum(); if not r or not h or not spawnCF then return end
 		if not won then timeT += dt end
@@ -99,7 +103,7 @@ return function(gui, ctx)
 	panel = Z.panel(gui, "JOHN'S OBBY", "14 stages. Green pads save your place. Don't touch the lava or the red spinners.<br/>Best: " .. (Z.best("Obby") and Z.fmt(Z.best("Obby")) or "none yet"), { { "Play", begin, ctx.UI.GREEN } }, ctx)
 
 	return {
-		stop = function() if panel then panel:Destroy() end j:clean() end,
+		stop = function() if panel then panel:Destroy() end for p in pairs(fades) do setAlpha(p, 0); p.CanCollide = true end j:clean() end,
 		onSpawn = function() if spawnCF then task.wait(.1); respawn() end end,
 	}
 end

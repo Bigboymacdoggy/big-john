@@ -95,6 +95,19 @@ function Z.lighting(j, props)
 	j:add(function() for k, v in pairs(old) do Lighting[k] = v end end)
 end
 
+-- the website's sky for a game: swaps in its skybox (and fog) and puts the old sky back afterwards
+function Z.sky(j, name, fog)
+	local T = require(script.Parent:WaitForChild("Tex3D"))
+	local hidden = {}
+	for _, o in ipairs(Lighting:GetChildren()) do
+		if o:IsA("Sky") or o:IsA("Atmosphere") or o:IsA("Clouds") then table.insert(hidden, o); o.Parent = nil end
+	end
+	local sk = T.sky(name, Lighting)
+	j:add(function() if sk then sk:Destroy() end for _, o in ipairs(hidden) do o.Parent = Lighting end end)
+	if fog then Z.lighting(j, { FogColor = fog.color, FogStart = fog.start, FogEnd = fog["end"] }) end
+	return sk
+end
+
 -- movement input as a 2D vector (keyboard, thumbstick or touch) from the default controls
 function Z.moveVector()
 	local h = Z.hum()

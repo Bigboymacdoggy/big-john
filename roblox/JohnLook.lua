@@ -39,20 +39,17 @@ local function weld(a, b, c0)
 end
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- Roblox cylinders lie along X; this stands them up
 
--- the face from the website: oval eyes and a thick curved smile (or the scream face)
-function L.face(parent, mood)
+-- the face from the website: its own canvas face texture (colour, shading, grime and face), per colour and mood
+local Tex3D = script.Parent:FindFirstChild("Tex3D") and require(script.Parent.Tex3D)
+function L.face(parent, mood, colour)
 	local old = parent:FindFirstChild("Face") if old then old:Destroy() end
-	local sg = Instance.new("SurfaceGui"); sg.Name = "Face"; sg.Face = Enum.NormalId.Front; sg.CanvasSize = Vector2.new(256, 256); sg.LightInfluence = 1; sg.Parent = parent
-	local function ell(cx, cy, rx, ry, col) local f = Instance.new("Frame"); f.BorderSizePixel = 0; f.BackgroundColor3 = col or Color3.fromRGB(11, 11, 11); f.Position = UDim2.fromOffset(cx - rx, cy - ry); f.Size = UDim2.fromOffset(rx * 2, ry * 2); f.Parent = sg; local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(.5, 0); c.Parent = f return f end
-	if mood == "scream" then
-		ell(84, 96, 26, 34); ell(172, 96, 26, 34); ell(128, 190, 70, 52)
-		ell(84, 98, 6, 6, Color3.fromRGB(255, 42, 42)); ell(172, 98, 6, 6, Color3.fromRGB(255, 42, 42))
-	else
-		ell(88, 100, 16, 24); ell(168, 100, 16, 24)
-		for i = 0, 24 do local t = i / 24; local x = (1 - t) ^ 2 * 58 + 2 * (1 - t) * t * 128 + t * t * 200; local y = (1 - t) ^ 2 * 160 + 2 * (1 - t) * t * 236 + t * t * 150; ell(x, y, 6.5, 6.5) end
-		if mood == "creepy" then ell(90, 104, 5, 5, Color3.new(1, 1, 1)); ell(166, 104, 5, 5, Color3.new(1, 1, 1)) end
-	end
-	return sg
+	mood = mood or parent:GetAttribute("JohnMood") or "normal"
+	local key = tostring(colour or parent:GetAttribute("JohnColour") or L.DEFAULT.c):gsub("#", ""):lower()
+	local set = Tex3D and (Tex3D.FACE[key] or Tex3D.FACE["c8102e"])
+	local d = Instance.new("Decal"); d.Name = "Face"; d.Face = Enum.NormalId.Front
+	d.Texture = set and (set[mood] or set.normal) or ""
+	d.Parent = parent
+	return d
 end
 
 local function hat(kind, H, folder, s)
@@ -151,14 +148,14 @@ function L.apply(char, d)
 	if char:GetAttribute("JohnRig") then
 		-- our own John character: the head already is the square John head
 		H, s = head, 1; head.Color = col
-		if not head:FindFirstChild("Face") then L.face(head) end
+		L.face(head, char:GetAttribute("JohnMood"), d.c)
 	else
 		for _, o in ipairs(head:GetChildren()) do if o:IsA("Decal") then o.Transparency = 1 end end
 		head.Transparency = 1
 		s = head.Size.Y / 1.2
 		H = part({ Name = "JohnHead", Size = Vector3.new(2, 1.8, 1.9) * s, Color = col })
 		H.Parent = folder; weld(head, H, CFrame.new(0, .28 * s, 0))
-		L.face(H)
+		L.face(H, char:GetAttribute("JohnMood"), d.c)
 	end
 	local bodyF = char:FindFirstChild("Body")
 	if bodyF then
@@ -176,6 +173,21 @@ function L.apply(char, d)
 	end
 	suit(d.s, char, folder, col)
 	if d.h ~= "none" then hat(d.h, H, folder, s) end
+	-- website details: a tear in the suit with a wire showing, and a black bow tie when there is no hat or outfit
+	local upT = bodyF and bodyF:FindFirstChild("TorsoFur") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	if upT and d.s == "none" then
+		local hz, hy, hx = -upT.Size.Z / 2, upT.Size.Y / 2, upT.Size.X / 2
+		local tear = part({ Name = "Tear", Shape = Enum.PartType.Cylinder, Size = Vector3.new(.04, hx * .36, hx * .36), Color = Color3.fromRGB(17, 17, 17) })
+		tear.Parent = folder; weld(upT, tear, CFrame.new(hx * .56, hy * .45, hz - .01) * CFrame.Angles(0, math.rad(90), 0))
+		local wire = part({ Name = "Wire", Shape = Enum.PartType.Cylinder, Size = Vector3.new(hx * .4, .05, .05), Color = Color3.fromRGB(184, 92, 30) })
+		wire.Parent = folder; weld(upT, wire, CFrame.new(hx * .56, hy * .3, hz - .03) * CFrame.Angles(0, 0, math.rad(90) - .4))
+		if d.h == "none" then
+			for _, sx in ipairs({ -1, 1 }) do
+				local w = part({ Name = "BowTie", Size = Vector3.new(hx * .2, hx * .2, .06), Color = Color3.fromRGB(17, 17, 17) })
+				w.Parent = folder; weld(upT, w, CFrame.new(sx * hx * .1, hy * .82, hz - .03) * CFrame.Angles(0, 0, math.rad(45)))
+			end
+		end
+	end
 end
 
 -- a stand-alone John model (no Humanoid) for previews and statues

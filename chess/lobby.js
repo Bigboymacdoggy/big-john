@@ -56,7 +56,7 @@ window.BJLobby={mount(el,o){
  let searching=false,matching=null,timer=null,t0=0,started=false;
  const go=info=>{if(started)return;started=true;stop();o.onStart(info)};
  function who(){const p=BJP.get();
-  if(p.name){$('.who').innerHTML=`<p class="me">${esc(p.name)} <span>#${p.tag}</span></p><p class="muted">This is the username other players see.</p>`;return}
+  if(p.name){$('.who').innerHTML=`<p class="me">${esc(p.name)} <span>${p.auto?'':'#'+p.tag}</span></p><p class="muted">This is the username other players see. <a href="../avatar/" style="color:var(--red)">Change it in Your John</a></p>`;return}
   $('.who').innerHTML=`<p class="muted">Pick a username first (3–16 letters, numbers or _). A #number is added so it’s unique.</p><div class="row"><input maxlength="16" placeholder="e.g. ChessGoblin" autocomplete="off"><button class="go">Save</button></div><p class="muted" data-err></p>`;
   const inp=$('.who input');const save=()=>{const e=BJP.setName(inp.value);if(e){$('[data-err]').textContent=e;return}who();P.start();list(P.list())};
   $('.who button').onclick=save;inp.onkeydown=e=>{if(e.key==='Enter')save()}}

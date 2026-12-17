@@ -40,6 +40,7 @@ section h3{margin:0 0 10px;font:400 18px/1 "Archivo Black",sans-serif}
 .opts button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
 .opts canvas{width:70px;height:70px}
 .used{font-size:14px;color:var(--mut)}
+.namerow{display:flex;gap:8px;flex-wrap:wrap}.namerow input{flex:1 1 180px;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--panel)}
 .used a{color:var(--red);font-weight:700}
 </style>
 </head>
@@ -49,15 +50,23 @@ section h3{margin:0 0 10px;font:400 18px/1 "Archivo Black",sans-serif}
  <div class="stagebox"><canvas id="preview" width="600" height="600" aria-label="Your John"></canvas><h2 id="who">Your John</h2><p id="desc"></p>
   <div class="row"><button class="btn" id="rand">Surprise me</button><button class="btn" id="reset">Back to Big John</button></div></div>
  <div>
+  <section><h3>Username</h3><p class="used" style="margin:0 0 8px">This is the name other players see in online games. <span id="nameNow"></span></p>
+   <div class="namerow"><input id="nameIn" maxlength="16" autocomplete="off" placeholder="e.g. ChessGoblin" aria-label="Username"><button class="btn go" id="nameSave">Save name</button></div>
+   <p class="used" id="nameMsg" style="margin:6px 0 0">3 to 16 letters, numbers or _. A #number is added so it’s unique.</p></section>
   <section><h3>Colour</h3><div class="sw" id="colors"></div></section>
   <section><h3>Hat</h3><div class="opts" id="hats"></div></section>
   <section><h3>Suit</h3><div class="opts" id="suits"></div></section>
   <section><h3>Where he shows up</h3><p class="used">Your John is saved on this device and used in: <a href="../chess/">Chess</a> (your king), <a href="../flappy/">Flappy John</a>, <a href="../johnnetry-dash/">Johnnetry Dash</a> (your cube), <a href="../pac-john/">Pac-John</a>, <a href="../john-jump/">John Jump</a>, <a href="../connect4/">Connect 4</a> (your counters) and <a href="../john-kart/">John Kart</a> (drive as yourself, suit and all).</p></section>
  </div>
 </main>
+<script src="../chess/profile.js?v=2"></script>
 <script src="../avatar.js?v=1"></script>
 <script>
 const $=s=>document.querySelector(s);
+function nameUI(){const p=BJP.get();$('#nameNow').innerHTML=p.auto?`Right now you’re <b>${p.name}</b>. Pick your own:`:`You’re <b>${p.name}</b> <span style="opacity:.7">#${p.tag}</span> · ${p.elo} chess rating.`;$('#who').textContent=p.name;if(!$('#nameIn').value&&!p.auto)$('#nameIn').value=p.name}
+$('#nameSave').onclick=()=>{const e=BJP.setName($('#nameIn').value);$('#nameMsg').textContent=e||'Saved! Your new name is used in every online game.';$('#nameMsg').style.color=e?'#c8102e':'';nameUI()};
+$('#nameIn').onkeydown=e=>{if(e.key==='Enter')$('#nameSave').click()};
+nameUI();
 BJAvatar.ready(()=>{
  function ui(){const cfg=BJAvatar.get();
   const pv=$('#preview'),g=pv.getContext('2d');g.clearRect(0,0,600,600);g.drawImage(BJAvatar.bust(600),0,0);

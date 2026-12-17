@@ -134,7 +134,7 @@ header .back{white-space:nowrap}
 </main>
 <script src="../avatar.js?v=1"></script>
 <script>window.BJAvatar&&BJAvatar.ready(()=>{if(!BJAvatar.isDefault())document.documentElement.style.setProperty('--myhead',`url(${BJAvatar.headURL()})`);document.documentElement.classList.toggle('hasav',!BJAvatar.isDefault())})</script>
-<script src="profile.js?v=1"></script>
+<script src="profile.js?v=2"></script>
 <script src="vendor/mqtt.min.js"></script>
 <script src="net.js?v=1"></script>
 <script src="presence.js?v=3"></script>
@@ -226,7 +226,7 @@ function join(c0){if(!needName()){$('#joinCode').value=String(c0||'');return}
 }
 /* ---------- profile ---------- */
 function showProfile(){const p=BJP.get();const has=!!p.name;$('#pView').hidden=!has;$('#pForm').hidden=has;
- if(has){$('#pName').textContent=p.name;$('#pTag').textContent='#'+p.tag;$('#pElo').textContent=p.elo;$('#pRec').textContent=`${p.w} won · ${p.l} lost · ${p.d} drawn`}}
+ if(has){$('#pName').textContent=p.name;$('#pTag').textContent=p.auto?'':'#'+p.tag;$('#pElo').textContent=p.elo;$('#pRec').textContent=`${p.w} won · ${p.l} lost · ${p.d} drawn`}}
 function needName(){if(BJP.get().name)return true;$('#profile').hidden=false;$('#pForm').hidden=false;$('#pErr').textContent='Pick a username first.';$('#pIn').focus();return false}
 $('#pSave').onclick=()=>{const e=BJP.setName($('#pIn').value);if(e){$('#pErr').textContent=e;return}showProfile();window.BJPresence&&BJPresence.start()};
 $('#pIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#pSave').click()});

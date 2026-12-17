@@ -1,145 +1,295 @@
--- Pac-John: eat every pizza slice; the crew chase you. Whole pizzas make them run.
+-- Pac-John, ported from the website: same maze, speeds, scatter/chase timing, each crew member's chase style,
+-- whole pizzas, bonus cup, extra life at 10,000, levels.
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local MAZE = {
-"###################",
-"#........#........#",
-"#o##.###.#.###.##o#",
-"#.................#",
-"#.##.#.#####.#.##.#",
-"#....#...#...#....#",
-"####.###.#.###.####",
-"XXX#.#.......#.#XXX",
-"####.#.##-##.#.####",
-"    ...#GGG#...    ",
-"####.#.#####.#.####",
-"XXX#.#.......#.#XXX",
-"####.#.#####.#.####",
-"#........#........#",
-"#.##.###.#.###.##.#",
-"#o.#.....P.....#.o#",
-"##.#.#.#####.#.#.##",
-"#....#...#...#....#",
-"#.######.#.######.#",
-"#.................#",
-"###################" }
-local C, R = 19, 21
-local DIRS = { L = { -1, 0 }, R = { 1, 0 }, U = { 0, -1 }, D = { 0, 1 } }
-local OPP = { L = "R", R = "L", U = "D", D = "U" }
-local CREW = { { "Jumbo Janice", Color3.fromRGB(255, 61, 127) }, { "Johnny Johnson", Color3.fromRGB(245, 197, 24) }, { "Jeff", Color3.fromRGB(61, 200, 110) }, { "Party John", Color3.fromRGB(53, 201, 240) } }
+local MAZE = { "###################", "#........#........#", "#o##.###.#.###.##o#", "#.................#", "#.##.#.#####.#.##.#", "#....#...#...#....#", "####.###.#.###.####", "XXX#.#.......#.#XXX", "####.#.##-##.#.####", "    ...#GGG#...    ", "####.#.#####.#.####", "XXX#.#.......#.#XXX", "####.#.#####.#.####", "#........#........#", "#.##.###.#.###.##.#", "#o.#.....P.....#.o#", "##.#.#.#####.#.#.##", "#....#...#...#....#", "#.######.#.######.#", "#.................#", "###################" }
+local C, R, T, TOP = 19, 21, 24, 48
+local W, H = C * T, R * T + TOP + 40
+local function ch(x, y) local row = MAZE[y + 1]; if not row then return nil end return row:sub(x + 1, x + 1) end
+local function wall(x, y) if y < 0 or y >= R then return true end if x < 0 or x >= C then return ch(x < 0 and 0 or C - 1, y) ~= " " end local c = ch(x, y) return c == "#" or c == "X" end
+local function isDoor(x, y) return ch(x, y) == "-" end
+local CREW = { { name = "Jumbo Janice", look = { c = "#e0569b", h = "bow" }, corner = { C - 2, -2 }, home = { 9, 9 }, exitDelay = 0 }, { name = "Johnny Johnson", look = { c = "#e8b31a", h = "chef" }, corner = { 1, -2 }, home = { 8, 9 }, exitDelay = 3 }, { name = "Jeff", look = { c = "#2f9d55", h = "cap" }, corner = { C - 1, R }, home = { 10, 9 }, exitDelay = 7 }, { name = "Party John", look = { c = "#2f6fd6", h = "party" }, corner = { 0, R }, home = { 9, 9 }, exitDelay = 11 } }
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 
 return function(root, ctx)
-	local UI = ctx.UI
-	local Look = require(game:GetService("ReplicatedStorage").BJ.JohnLook)
+	local UI, LS, Art = ctx.UI, ctx.LS, ctx.UI.Art
+	LS.ready()
+	root.BackgroundColor3 = rgb(7, 4, 10)
 	local conns = {}
-	local T = math.floor(math.min((root.AbsoluteSize.Y - 130) / R, (root.AbsoluteSize.X - 40) / C))
-	local field = UI.new("Frame", { AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 100), Size = UDim2.fromOffset(C * T, R * T), BackgroundColor3 = Color3.fromRGB(8, 4, 12), BorderSizePixel = 0 }, root)
-	local hud = UI.label(root, "", 22, { AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 62), Size = UDim2.fromOffset(C * T, 30) })
-	local walls, dots = {}, {}
-	local wallC = Color3.fromRGB(255, 40, 90)
-	for y = 1, R do for x = 1, C do
-		local ch = MAZE[y]:sub(x, x)
-		if ch == "#" then local w = UI.new("Frame", { Position = UDim2.fromOffset((x - 1) * T + 2, (y - 1) * T + 2), Size = UDim2.fromOffset(T - 4, T - 4), BackgroundColor3 = Color3.fromRGB(40, 6, 20), BorderSizePixel = 0 }, field); UI.corner(w, 4); UI.stroke(w, wallC, 2) end
-		if ch == "-" then UI.new("Frame", { Position = UDim2.fromOffset((x - 1) * T, (y - .5) * T - 2), Size = UDim2.fromOffset(T, 4), BackgroundColor3 = Color3.fromRGB(255, 200, 220), BorderSizePixel = 0 }, field) end
+	local look = ctx.look()
+	local best, muted = LS.get("bj_pac_best", 0), LS.get("bj_pac_mute", false)
+	local dots, pl, gh, score, lives, level, state, stateT, fright, eatChain, modeT, scatter, bonus, dotsEaten, extra, msg, msgT = nil, nil, nil, 0, 0, 1, "title", 0, 0, 0, 0, true, nil, 0, false, "", 0
+	local sb; sb = ctx.headerButton(muted and "Sound off" or "Sound on", function() muted = not muted; LS.set("bj_pac_mute", muted); sb.Text = muted and "Sound off" or "Sound on" end)
+	if sb then sb.Size = UDim2.fromOffset(86, 34); sb.TextSize = 13 end
+
+	------------------------------------------------------------ the canvas
+	local touch = UIS.TouchEnabled
+	local stage = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, touch and -140 or -44) }, root)
+	local cv = UI.new("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.fromScale(.5, 0), Size = UDim2.fromOffset(W, H), BackgroundColor3 = rgb(7, 4, 10), BorderSizePixel = 0, ClipsDescendants = true, Selectable = false }, stage)
+	local sc = UI.new("UIScale", {}, cv)
+	local function fit() local s = math.min(stage.AbsoluteSize.X / W, math.min(stage.AbsoluteSize.Y, 860) / H) sc.Scale = math.max(.3, s) end
+	table.insert(conns, stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)); fit()
+	local board = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, TOP), Size = UDim2.fromOffset(C * T, R * T) }, cv)
+	UI.new("ImageLabel", { BackgroundTransparency = 1, Image = Art.PAC and Art.id(Art.PAC.maze) or "", Size = UDim2.fromScale(1, 1) }, board)
+	if not (Art.PAC and Art.PAC.maze) then -- until the picture is uploaded, draw plain wall blocks
+		for y = 0, R - 1 do for x = 0, C - 1 do if ch(x, y) == "#" then local f = UI.new("Frame", { BackgroundColor3 = rgb(255, 61, 90), BackgroundTransparency = .7, BorderSizePixel = 0, Position = UDim2.fromOffset(x * T + 2, y * T + 2), Size = UDim2.fromOffset(T - 4, T - 4) }, board) end end end
+		UI.new("Frame", { BackgroundColor3 = rgb(255, 208, 216), BorderSizePixel = 0, Position = UDim2.fromOffset(9 * T + 2, 8 * T + T / 2 - 2), Size = UDim2.fromOffset(T - 4, 4) }, board)
+	end
+	local dotF = {}
+	for y = 0, R - 1 do dotF[y] = {} for x = 0, C - 1 do
+		local c = ch(x, y)
+		if c == "." then
+			dotF[y][x] = Art.PAC and UI.new("ImageLabel", { BackgroundTransparency = 1, Image = Art.id(Art.PAC.slice), AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromOffset(x * T + T / 2, y * T + T / 2), Size = UDim2.fromOffset(10, 10) }, board)
+				or UI.new("Frame", { BackgroundColor3 = rgb(245, 194, 107), BorderSizePixel = 0, AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromOffset(x * T + T / 2, y * T + T / 2), Size = UDim2.fromOffset(6, 6) }, board)
+		elseif c == "o" then
+			local f = Art.PAC and UI.new("ImageLabel", { BackgroundTransparency = 1, Image = Art.id(Art.PAC.pizza), AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromOffset(x * T + T / 2, y * T + T / 2), Size = UDim2.fromOffset(18, 18) }, board)
+				or UI.new("Frame", { BackgroundColor3 = rgb(214, 64, 43), BorderSizePixel = 0, AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromOffset(x * T + T / 2, y * T + T / 2), Size = UDim2.fromOffset(16, 16) }, board)
+			if f:IsA("Frame") then UI.corner(f, 8) end
+			f:SetAttribute("big", true); dotF[y][x] = f
+		end
 	end end
-	local function isWall(x, y, ghost) if y < 1 or y > R then return true end if x < 1 or x > C then return false end local ch = MAZE[y]:sub(x, x) return ch == "#" or ch == "X" or (ch == "-" and not ghost) end
-	local pac = UI.head(field, Look.hex(ctx.look().c), T * 1.05); pac.AnchorPoint = Vector2.new(.5, .5); pac.ZIndex = 5
-	for _, d in ipairs(pac:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 5 end end
-	local ghosts = {}
-	for i, c in ipairs(CREW) do local g = UI.head(field, c[2], T * 1.05); g.AnchorPoint = Vector2.new(.5, .5); g.ZIndex = 4; ghosts[i] = { f = g, col = c[2], name = c[1] } end
-	local P, score, lives, level, state, scaredT, left, best = {}, 0, 3, 1, "ready", 0, 0, 0
-	local want = "L"
-	local function placeDots()
-		for _, d in pairs(dots) do d.f:Destroy() end dots, left = {}, 0
-		for y = 1, R do for x = 1, C do local ch = MAZE[y]:sub(x, x)
-			if ch == "." or ch == "o" then
-				local big = ch == "o"; local s = big and T * .55 or T * .22
-				local f = UI.new("Frame", { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromOffset((x - .5) * T, (y - .5) * T), Size = UDim2.fromOffset(s, s), BackgroundColor3 = big and Color3.fromRGB(255, 180, 60) or Color3.fromRGB(255, 220, 140), BorderSizePixel = 0, ZIndex = 2 }, field)
-				UI.corner(f, big and 6 or 2); if big then UI.stroke(f, Color3.fromRGB(200, 40, 20), 2) end
-				dots[x .. "," .. y] = { f = f, big = big }; left += 1
-			end
-		end end
+	local bonusF = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = Art.PAC and Art.id(Art.PAC.bonus) or "", BackgroundColor3 = rgb(200, 16, 46), AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromOffset(9 * T + T / 2, 11 * T + T / 2 - 2), Size = UDim2.fromOffset(16, 24), Visible = false }, board)
+	-- crew sprites (1.85 tiles, the head sits low like the website's)
+	local S = T * 1.85
+	local ghostF = {}
+	for i, g in ipairs(CREW) do
+		local f = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(S, S) }, board)
+		local normal = Art.head(f, g.look, S)
+		local scared = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = Art.CREW and Art.id(Art.CREW.scared) or "", ImageColor3 = Art.CREW and UI.WHITE or rgb(59, 70, 214), Size = UDim2.fromScale(1, 1), Visible = false }, f)
+		local flashI = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = Art.CREW and Art.id(Art.CREW.scaredFlash) or "", Size = UDim2.fromScale(1, 1), Visible = false }, f)
+		if not Art.CREW then scared.Image = Art.id(Art.HEAD["#8c8c96"]); flashI.Image = Art.id(Art.HEAD["#8c8c96"]); flashI.ImageColor3 = rgb(240, 240, 250) end
+		local eyes = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, .5), Size = UDim2.fromOffset(16, 10), Visible = false }, board)
+		local pupils = {}
+		for k, ex in ipairs({ -4, 4 }) do
+			local e = UI.new("Frame", { BackgroundColor3 = UI.WHITE, AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromOffset(8 + ex, 1), Size = UDim2.fromOffset(6.8, 8.4) }, eyes); UI.corner(e, 4)
+			pupils[k] = UI.new("Frame", { BackgroundColor3 = rgb(17, 17, 17), AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromOffset(8 + ex, 1), Size = UDim2.fromOffset(3.6, 3.6), ZIndex = 2 }, eyes); UI.corner(pupils[k], 2)
+		end
+		ghostF[i] = { f = f, normal = normal, scared = scared, flash = flashI, eyes = eyes, pupils = pupils }
 	end
-	local function reset()
-		P = { x = 10, y = 16, fx = 10, fy = 16, dir = "L", t = 0 }; want = "L"
-		local starts = { { 9, 10 }, { 10, 10 }, { 11, 10 }, { 10, 8 } }
-		for i, g in ipairs(ghosts) do g.x, g.y, g.dir, g.t, g.home, g.eaten = starts[i][1], starts[i][2], "U", 0, (i - 1) * 2.5 + .5, false end
-		scaredT = 0
+	-- Big John: your own head. Faces left by flipping the picture, like the website
+	local plF = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, .5), Size = UDim2.fromOffset(80, 80), ZIndex = 3 }, board)
+	local PD = T * 1.1 / .64
+	local plHead = Art.head(plF, look, PD, { Position = UDim2.fromOffset(40 - PD / 2, 40 - PD * .636), ZIndex = 3 })
+	local function flip(on) for _, im in ipairs(plHead:GetChildren()) do if im:IsA("ImageLabel") then im.ImageRectOffset = on and Vector2.new(256, 0) or Vector2.zero; im.ImageRectSize = on and Vector2.new(-256, 256) or Vector2.zero end end end
+	-- HUD
+	local scoreL = UI.label(cv, "0", 20, { FontFace = UI.H, TextColor3 = UI.WHITE, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(10, 14), Size = UDim2.fromOffset(200, 24), TextWrapped = false })
+	local bestL = UI.label(cv, "BEST 0", 12, { TextColor3 = rgb(255, 138, 154), Position = UDim2.fromOffset(0, 10), Size = UDim2.fromOffset(W, 14) })
+	local levelL = UI.label(cv, "LEVEL 1", 12, { TextColor3 = UI.WHITE, Position = UDim2.fromOffset(0, 26), Size = UDim2.fromOffset(W, 14) })
+	local livesF = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, cv)
+	local msgL = UI.label(board, "", 18, { FontFace = UI.H, TextColor3 = rgb(127, 227, 255), AnchorPoint = Vector2.new(.5, 1), Size = UDim2.fromOffset(120, 22), ZIndex = 5, Visible = false })
+	local midL = UI.label(cv, "", 20, { FontFace = UI.H, Position = UDim2.fromOffset(0, TOP + 11 * T + 2), Size = UDim2.fromOffset(W, 24), ZIndex = 5 })
+	local panelF = UI.new("Frame", { BackgroundColor3 = rgb(7, 4, 10), BackgroundTransparency = .14, Position = UDim2.fromOffset(30, TOP + 6 * T), Size = UDim2.fromOffset(W - 60, T * 7), ZIndex = 6 }, cv)
+	UI.stroke(panelF, rgb(255, 61, 90), 3)
+	local pl1 = UI.label(panelF, "PAC-JOHN", 30, { FontFace = UI.H, TextColor3 = UI.HI, Position = UDim2.fromOffset(0, 1.8 * T - 28), Size = UDim2.new(1, 0, 0, 36), ZIndex = 7 })
+	local pl2 = UI.label(panelF, "", 15, { FontFace = UI.TB, TextColor3 = UI.WHITE, Position = UDim2.fromOffset(0, 3.4 * T - 16), Size = UDim2.new(1, 0, 0, 20), ZIndex = 7 })
+	local pl3 = UI.label(panelF, "", 15, { FontFace = UI.TB, TextColor3 = UI.WHITE, Position = UDim2.fromOffset(0, 4.4 * T - 16), Size = UDim2.new(1, 0, 0, 20), ZIndex = 7 })
+	local pl4 = UI.label(panelF, "", 15, { TextColor3 = rgb(255, 138, 154), Position = UDim2.fromOffset(0, 6 * T - 16), Size = UDim2.new(1, 0, 0, 20), ZIndex = 7 })
+	UI.label(cv, "Jumbo Janice · Johnny Johnson · Jeff · Party John", 11, { FontFace = UI.TB, TextColor3 = UI.WHITE, TextTransparency = .5, Position = UDim2.fromOffset(0, H - 24), Size = UDim2.fromOffset(W, 16) })
+	-- phone pad, and the tip line
+	local pad = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -10), Size = UDim2.fromOffset(204, 118), Visible = touch }, root)
+	UI.label(root, "Arrow keys or WASD to move (D-pad or stick on a controller). Eat a whole pizza to scare the crew, then chase them.", 13, { FontFace = UI.T, TextColor3 = rgb(170, 153, 153), AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 20), Visible = not touch })
+
+	------------------------------------------------------------ the game (same rules and numbers as the website)
+	local function resetDots()
+		dots = {}
+		for y = 0, R - 1 do dots[y] = {} for x = 0, C - 1 do local c = ch(x, y); dots[y][x] = c == "." and 1 or c == "o" and 2 or 0 end end
 	end
-	local function newGame() score, lives, level = 0, 3, 1; placeDots(); reset(); state = "ready" end
-	local function canGo(x, y, d, ghost) local v = DIRS[d] return not isWall(x + v[1], y + v[2], ghost) end
-	local function wrapX(x) if x < 1 then return C elseif x > C then return 1 end return x end
-	local speed = function() return 7 + level * .4 end
-	local function moveEnt(e, d, dt, sp, ghost)
-		e.t += dt * sp
-		while e.t >= 1 do
-			e.t -= 1
-			if e.choose then e.choose(e) end
-			if canGo(e.x, e.y, e.dir, ghost) then e.x = wrapX(e.x + DIRS[e.dir][1]); e.y += DIRS[e.dir][2] else e.t = 0 end
+	local function count() local n = 0 for y = 0, R - 1 do for x = 0, C - 1 do if dots[y][x] > 0 then n += 1 end end end return n end
+	local function place()
+		pl = { x = 9, y = 15, px = 9, py = 15, dx = 0, dy = 0, want = { -1, 0 }, mouth = 0, face = -1 }
+		gh = {}
+		for i, g in ipairs(CREW) do
+			local first = i == 1
+			gh[i] = { i = i - 1, corner = g.corner, home = g.home, exitDelay = g.exitDelay, x = first and 9 or g.home[1], y = first and 7 or 9, px = first and 9 or g.home[1], py = first and 7 or 9, dx = first and -1 or 0, dy = 0, state = first and "out" or "home", t = 0, eaten = false, immune = false }
+		end
+		fright = 0; modeT = 0; scatter = true
+	end
+	local function newGame() score = 0; lives = 3; level = 1; extra = false; resetDots(); dotsEaten = 0; place(); state = "ready"; stateT = 0 end
+	local function SPEED() return 7.2 + math.min(2, level * .25) end
+	local function speedOf(g)
+		if g.state == "eyes" then return 15 end
+		if fright > 0 and not g.eaten and not g.immune and g.state == "out" then return 4.2 end
+		if g.state == "home" or g.state == "leaving" then return 4 end
+		if g.y == 9 and (g.x < 4 or g.x > 14) then return 3.5 end
+		if fright > 0 and not g.eaten then return 4.2 end
+		return 6.0 + math.min(2.4, level * .35)
+	end
+	local function opposite(a, b) return a[1] == -b[1] and a[2] == -b[2] end
+	local function canGo(x, y, d, ghost)
+		local nx, ny = x + d[1], y + d[2]
+		if ny == 9 and (nx < 0 or nx >= C) then return true end
+		if isDoor(nx, ny) then return (ghost and ghost.state ~= "out") or (ghost and ghost.state == "eyes") or false end
+		if ch(nx, ny) == "G" then return ghost and (ghost.state == "eyes" or ghost.state == "home") or false end
+		return not wall(nx, ny)
+	end
+	local function stepEntity(e, spd, dt, choose)
+		local dist = spd * dt
+		local guard = 0
+		while dist > 0 and guard < 20 do
+			guard += 1
+			local tx, ty = e.x + e.dx, e.y + e.dy
+			local rem = math.abs(tx - e.px) + math.abs(ty - e.py)
+			if e.dx == 0 and e.dy == 0 then choose(e); if e.dx == 0 and e.dy == 0 then return end continue end
+			if dist < rem then e.px += e.dx * dist; e.py += e.dy * dist; return end
+			dist -= rem; e.x = tx; e.y = ty; e.px = tx; e.py = ty
+			if e.x < -1 then e.x = C; e.px = C elseif e.x > C then e.x = -1; e.px = -1 end
+			choose(e)
 		end
 	end
-	P.choose = nil
-	local function pacChoose()
-		if canGo(P.x, P.y, want) then P.dir = want end
-		local k = P.x .. "," .. P.y; local dt = dots[k]
-		if dt then dt.f:Destroy(); dots[k] = nil; left -= 1; score += dt.big and 50 or 10
-			if dt.big then scaredT = math.max(2, 7 - level); for _, g in ipairs(ghosts) do g.scared = true; g.dir = OPP[g.dir] or g.dir end end
+	local function eatAt(x, y)
+		if not dots[y] or not dots[y][x] or dots[y][x] == 0 then return end
+		local v = dots[y][x]; dots[y][x] = 0; dotsEaten += 1
+		if v == 1 then score += 10 else
+			score += 50; fright = math.max(3, 8 - level * .7); eatChain = 0
+			for _, g in ipairs(gh) do if g.state == "out" and not g.eaten then g.dx = -g.dx; g.dy = -g.dy end end
 		end
+		if dotsEaten == 70 or dotsEaten == 150 then bonus = { x = 9, y = 11, t = 9 } end
+		if not extra and score >= 10000 then extra = true; lives += 1 end
+		if count() == 0 then state = "clear"; stateT = 0 end
 	end
-	local function ghostChoose(g)
-		local opts = {}
-		for d, v in pairs(DIRS) do if d ~= OPP[g.dir] and canGo(g.x, g.y, d, true) then opts[#opts + 1] = d end end
-		if #opts == 0 then g.dir = OPP[g.dir] return end
-		local tx, ty
-		if g.eaten then tx, ty = 10, 9 elseif g.scared then g.dir = opts[math.random(#opts)] return
+	local function chooseP(e)
+		if e.y == 9 and (e.x < 0 or e.x >= C) then return end
+		if canGo(e.x, e.y, e.want) then e.dx = e.want[1]; e.dy = e.want[2] elseif not canGo(e.x, e.y, { e.dx, e.dy }) then e.dx = 0; e.dy = 0 end
+		eatAt(e.x, e.y)
+	end
+	local function target(g)
+		local p = pl
+		if g.state == "eyes" then return { 9, 9 } end
+		if scatter then return g.corner end
+		if g.i == 0 then return { p.x, p.y } end
+		if g.i == 1 then return { p.x + pl.dx * 4, p.y + pl.dy * 4 } end
+		if g.i == 2 then local d = math.sqrt((g.x - p.x) ^ 2 + (g.y - p.y) ^ 2) return d > 7 and { p.x, p.y } or g.corner end
+		local a = gh[1]
+		return { p.x + pl.dx * 2 * 2 - a.x + p.x, p.y + pl.dy * 2 * 2 - a.y + p.y }
+	end
+	local function chooseG(g)
+		if g.y == 9 and (g.x < 0 or g.x >= C) then return end
+		if g.state == "eyes" and g.x == 9 and g.y == 9 then g.state = "leaving"; g.eaten = false; g.immune = fright > 0 end
+		if g.state == "leaving" or (g.state == "home" and g.t > g.exitDelay) then
+			g.state = "leaving"
+			if g.x ~= 9 then g.dx = math.sign(9 - g.x); g.dy = 0 return end
+			if g.y > 7 then g.dx = 0; g.dy = -1 return end
+			g.state = "out"; g.dx = -1; g.dy = 0
+		end
+		if g.state == "home" then g.dx = 0; g.dy = g.y == 9 and 0 or 1 return end
+		local dirs = {}
+		for _, d in ipairs({ { 0, -1 }, { -1, 0 }, { 0, 1 }, { 1, 0 } }) do if not opposite(d, { g.dx, g.dy }) and canGo(g.x, g.y, d, g) then table.insert(dirs, d) end end
+		if #dirs == 0 then g.dx = -g.dx; g.dy = -g.dy return end
+		if fright > 0 and not g.eaten and not g.immune and g.state == "out" then local d = dirs[math.random(#dirs)]; g.dx = d[1]; g.dy = d[2] return end
+		local t = target(g); local bestD, bd = nil, 1e9
+		for _, d in ipairs(dirs) do local dd = (g.x + d[1] - t[1]) ^ 2 + (g.y + d[2] - t[2]) ^ 2 if dd < bd then bd = dd; bestD = d end end
+		g.dx = bestD[1]; g.dy = bestD[2]
+	end
+	local function update(dt)
+		stateT += dt
+		if state == "title" or state == "over" then return end
+		if state == "ready" then if stateT > 2 then state = "play" end return end
+		if state == "dying" then
+			if stateT > 2 then lives -= 1; if lives <= 0 then state = "over"; stateT = 0; if score > best then best = score; LS.set("bj_pac_best", best) end else place(); state = "ready"; stateT = 0 end end
+			return
+		end
+		if state == "clear" then if stateT > 2 then level += 1; resetDots(); dotsEaten = 0; place(); state = "ready"; stateT = 0 end return end
+		if fright > 0 then fright -= dt; if fright <= 0 then eatChain = 0; for _, g in ipairs(gh) do g.immune = false end end
 		else
-			tx, ty = P.x, P.y
-			if g.name == "Johnny Johnson" then tx += DIRS[P.dir][1] * 4; ty += DIRS[P.dir][2] * 4 end
-			if g.name == "Jeff" and (math.abs(g.x - P.x) + math.abs(g.y - P.y)) < 8 then tx, ty = 2, 20 end
-			if g.name == "Party John" and math.random() < .3 then g.dir = opts[math.random(#opts)] return end
+			modeT += dt
+			local sc2 = (modeT % 27) < 7
+			if sc2 ~= scatter then scatter = sc2; for _, g in ipairs(gh) do if g.state == "out" then g.dx = -g.dx; g.dy = -g.dy end end end
 		end
-		local best, bd = nil, math.huge
-		for _, d in ipairs(opts) do local nx, ny = g.x + DIRS[d][1], g.y + DIRS[d][2]; local dd = (nx - tx) ^ 2 + (ny - ty) ^ 2; if dd < bd then bd, best = dd, d end end
-		g.dir = best
-		if g.eaten and g.x == 10 and g.y == 9 then g.eaten = false; g.scared = false end
+		if bonus then bonus.t -= dt; if bonus.t <= 0 then bonus = nil end end
+		local spd = SPEED() * ((pl.y == 9 and (pl.x < 3 or pl.x > 15)) and .9 or 1)
+		stepEntity(pl, spd, dt, chooseP)
+		if pl.dx ~= 0 or pl.dy ~= 0 then pl.mouth += dt * 14; pl.face = pl.dx ~= 0 and pl.dx or pl.face end
+		if bonus and math.abs(pl.px - bonus.x) < .6 and math.abs(pl.py - bonus.y) < .6 then score += 200 * level; bonus = nil; msg = "+" .. 200 * level; msgT = 1 end
+		for _, g in ipairs(gh) do
+			g.t += dt; stepEntity(g, speedOf(g), dt, chooseG)
+			if g.state == "out" and math.abs(g.px - pl.px) < .6 and math.abs(g.py - pl.py) < .6 then
+				if fright > 0 and not g.eaten and not g.immune then g.eaten = true; g.state = "eyes"; eatChain += 1; local pts = 200 * 2 ^ (eatChain - 1); score += pts; msg = "+" .. pts; msgT = 1
+				elseif not g.eaten then state = "dying"; stateT = 0 return end
+			end
+		end
 	end
-	for _, g in ipairs(ghosts) do g.choose = ghostChoose end
-	local function key(io, gp)
-		if gp and not io.KeyCode.Name:find("DPad") then return end
-		local m = ({ Left = "L", A = "L", DPadLeft = "L", Right = "R", D = "R", DPadRight = "R", Up = "U", W = "U", DPadUp = "U", Down = "D", S = "D", DPadDown = "D" })[io.KeyCode.Name]
-		if io.KeyCode == Enum.KeyCode.Thumbstick1 then local p = io.Position; if math.abs(p.X) > .5 then m = p.X > 0 and "R" or "L" elseif math.abs(p.Y) > .5 then m = p.Y > 0 and "U" or "D" end end
-		if m then want = m; if state == "ready" then state = "play" end end
-		if (io.KeyCode == Enum.KeyCode.Space or io.KeyCode == Enum.KeyCode.ButtonA) and state == "over" then newGame() end
-	end
-	table.insert(conns, UIS.InputBegan:Connect(key)); table.insert(conns, UIS.InputChanged:Connect(function(io, gp) if io.KeyCode == Enum.KeyCode.Thumbstick1 then key(io, gp) end end))
-	-- swipe and on-screen arrows for touch
-	local pad = UI.new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = UDim2.fromOffset(180, 120), BackgroundTransparency = 1, Visible = UIS.TouchEnabled }, root)
-	for _, b in ipairs({ { "▲", "U", 60, 0 }, { "◀", "L", 0, 60 }, { "▼", "D", 60, 60 }, { "▶", "R", 120, 60 } }) do
-		local btn = UI.button(pad, b[1], { Position = UDim2.fromOffset(b[3], b[4]), Size = UDim2.fromOffset(56, 56), TextSize = 22, BackgroundColor3 = Color3.fromRGB(60, 30, 70), Selectable = false })
-		btn.MouseButton1Down:Connect(function() want = b[2]; if state ~= "play" and state ~= "dying" then if state == "over" then newGame() end state = "play" end end)
-	end
-	table.insert(conns, RunService.RenderStepped:Connect(function(dt)
-		dt = math.min(dt, 1 / 30)
-		if state == "play" then
-			P.choose = pacChoose; moveEnt(P, P.dir, dt, speed(), false)
-			if scaredT > 0 then scaredT -= dt; if scaredT <= 0 then for _, g in ipairs(ghosts) do g.scared = false end end end
-			for _, g in ipairs(ghosts) do
-				if g.home > 0 then g.home -= dt; if g.home <= 0 then g.x, g.y = 10, 8 end
-				else moveEnt(g, g.dir, dt, g.eaten and 14 or g.scared and 4.5 or (speed() - .6), true) end
-				if g.home <= 0 and g.x == P.x and g.y == P.y then
-					if g.scared and not g.eaten then g.eaten = true; g.scared = false; score += 200; ctx.toast(g.name .. " has had enough pizza.")
-					elseif not g.eaten then state = "dying"; lives -= 1
-						task.delay(1.2, function() if lives <= 0 then state = "over"; best = math.max(best, score) else reset(); state = "ready" end end)
-					end
+	local livesN = -1
+	local function draw(t, dt)
+		for y = 0, R - 1 do for x = 0, C - 1 do local f = dotF[y][x] if f then local v = dots and dots[y][x] or 0; f.Visible = v > 0 and (v == 1 or math.sin(t * 8) > -.3) end end end
+		bonusF.Visible = bonus ~= nil
+		local showCrew = gh and (state ~= "dying" or stateT < .6)
+		for i, G in ipairs(ghostF) do
+			local g = gh and gh[i]
+			if not g or not showCrew then G.f.Visible = false; G.eyes.Visible = false
+			else
+				local X, Y = g.px * T + T / 2, g.py * T + T / 2
+				local scared = fright > 0 and not g.eaten and not g.immune and g.state ~= "eyes"
+				local fl = scared and fright < 2 and math.sin(t * 16) > 0
+				if g.state == "eyes" then
+					G.f.Visible = false; G.eyes.Visible = true; G.eyes.Position = UDim2.fromOffset(X, Y - 4)
+					for k, ex in ipairs({ -4, 4 }) do G.pupils[k].Position = UDim2.fromOffset(8 + ex + g.dx * 2, 1 + g.dy * 2) end
+				else
+					G.eyes.Visible = false; G.f.Visible = true
+					local bob = math.sin(t * 10 + g.i) * 1.2
+					G.f.Position = UDim2.fromOffset(X - S / 2, Y - S * .66 + bob)
+					G.normal.Visible = not scared; G.scared.Visible = scared and not fl; G.flash.Visible = scared and fl
 				end
 			end
-			if left <= 0 then level += 1; placeDots(); reset(); state = "ready"; ctx.toast("Level " .. level .. "! The crew are faster.") end
 		end
-		local function pos(e) local v = DIRS[e.dir]; local t = (state == "play" and e.t or 0); if not canGo(e.x, e.y, e.dir, e ~= P) then t = 0 end return UDim2.fromOffset((e.x - .5 + v[1] * t) * T, (e.y - .5 + v[2] * t) * T) end
-		pac.Position = pos(P); pac.Rotation = ({ L = 0, R = 0, U = 0, D = 0 })[P.dir]
-		for _, g in ipairs(ghosts) do g.f.Position = pos(g); g.f.BackgroundColor3 = g.eaten and Color3.fromRGB(40, 40, 60) or g.scared and (scaredT < 1.5 and math.floor(os.clock() * 6) % 2 == 0 and Color3.new(1, 1, 1) or Color3.fromRGB(60, 80, 230)) or g.col end
-		hud.Text = state == "over" and ("GAME OVER · Score %d · Best %d · Ⓐ / Space to play again"):format(score, best) or state == "ready" and ("Score %d · Lives %d · Press an arrow to start"):format(score, lives) or ("Score %d · Lives %d · Level %d"):format(score, lives, level)
+		if pl then
+			local X, Y = pl.px * T + T / 2, pl.py * T + T / 2
+			plF.Position = UDim2.fromOffset(X, Y); plF.Visible = state ~= "title" or true
+			if state == "dying" then
+				local k = math.max(0, 1 - (stateT - .6) / 1.2)
+				plF.Rotation = math.deg(stateT * 10); plF.Size = UDim2.fromOffset(80 * k, 80 * k)
+				plHead.Size = UDim2.fromOffset(PD * k, PD * k); plHead.Position = UDim2.fromOffset(40 * k - PD * k / 2, 40 * k - PD * k * .636)
+			else
+				flip(pl.face < 0)
+				local ang = pl.dy ~= 0 and (pl.dy > 0 and 90 or -90) * (pl.face < 0 and -1 or 1) or 0
+				plF.Rotation = ang * (pl.face < 0 and -1 or 1); plF.Size = UDim2.fromOffset(80, 80)
+				local s = 1 + math.abs(math.sin(pl.mouth)) * .12
+				plHead.Size = UDim2.fromOffset(PD * s, PD / s); plHead.Position = UDim2.fromOffset(40 - PD * s / 2, 40 - PD / s * .636)
+			end
+		end
+		scoreL.Text = tostring(score or 0); bestL.Text = "BEST " .. math.max(best, score or 0); levelL.Text = "LEVEL " .. (level or 1)
+		if livesN ~= lives then
+			livesN = lives; livesF:ClearAllChildren()
+			for i = 0, (lives or 0) - 2 do Art.icon(livesF, { c = "#c8102e" }, 20, { Position = UDim2.fromOffset(W - 30 - i * 24, 12) }) end
+		end
+		if msgT > 0 and msg ~= "" then msgT -= dt; msgL.Visible = true; msgL.Text = msg; msgL.Position = UDim2.fromOffset(pl.px * T + T / 2, pl.py * T - 6) else msgL.Visible = false end
+		if state == "ready" then midL.Visible = true; midL.Text = "READY!"; midL.TextColor3 = UI.HI
+		elseif state == "clear" then midL.Visible = math.sin(t * 12) > 0; midL.Text = "LEVEL CLEAR!"; midL.TextColor3 = rgb(127, 227, 255)
+		else midL.Visible = false end
+		panelF.Visible = state == "title" or state == "over"
+		if state == "title" then pl1.Text = "PAC-JOHN"; pl2.Text = "Eat every pizza slice."; pl3.Text = "Whole pizzas scare the crew."
+		elseif state == "over" then pl1.Text = "GAME OVER"; pl2.Text = "Score " .. score; pl3.Text = score >= best and "New best!" or ("Best " .. best) end
+		pl4.Text = "Tap or press any key"; pl4.Visible = math.sin(t * 5) > -.3
+	end
+	local tt = 0
+	table.insert(conns, RunService.RenderStepped:Connect(function(dt) dt = math.min(.033, dt); tt += dt; update(dt); draw(tt, dt) end))
+
+	------------------------------------------------------------ input
+	local function want(d) if pl then pl.want = d end end
+	local function anyStart() if state == "title" or (state == "over" and stateT > 1) then newGame() return true end return false end
+	local DIRS = { Up = { 0, -1 }, W = { 0, -1 }, Down = { 0, 1 }, S = { 0, 1 }, Left = { -1, 0 }, A = { -1, 0 }, Right = { 1, 0 }, D = { 1, 0 }, DPadUp = { 0, -1 }, DPadDown = { 0, 1 }, DPadLeft = { -1, 0 }, DPadRight = { 1, 0 } }
+	table.insert(conns, UIS.InputBegan:Connect(function(io, gp)
+		if io.UserInputType == Enum.UserInputType.Keyboard or io.UserInputType.Name:find("Gamepad") then
+			if io.KeyCode == Enum.KeyCode.ButtonB then return end
+			if anyStart() then return end
+			local d = DIRS[io.KeyCode.Name]; if d then want(d) end
+		end
 	end))
-	newGame()
+	table.insert(conns, UIS.InputChanged:Connect(function(io)
+		if io.KeyCode == Enum.KeyCode.Thumbstick1 then local v = io.Position; if v.Magnitude > .6 then want(math.abs(v.X) > math.abs(v.Y) and { math.sign(v.X), 0 } or { 0, -math.sign(v.Y) }) end end
+	end))
+	local sw = nil
+	cv.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then if anyStart() then return end sw = io.Position end end)
+	table.insert(conns, UIS.InputChanged:Connect(function(io)
+		if not sw or not (io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseMovement) then return end
+		local d = io.Position - sw
+		if d.Magnitude > 24 then want(math.abs(d.X) > math.abs(d.Y) and { math.sign(d.X), 0 } or { 0, math.sign(d.Y) }); sw = io.Position end
+	end))
+	table.insert(conns, UIS.InputEnded:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then sw = nil end end))
+	for _, d in ipairs({ { "▲", { 0, -1 }, 1, 0 }, { "◀", { -1, 0 }, 0, 1 }, { "▼", { 0, 1 }, 1, 1 }, { "▶", { 1, 0 }, 2, 1 } }) do
+		local b = UI.button(pad, d[1], { BackgroundColor3 = rgb(31, 16, 24), TextSize = 22, Position = UDim2.fromOffset(d[3] * 70, d[4] * 62), Size = UDim2.fromOffset(64, 56) })
+		b.Border.Color = rgb(74, 42, 58); b.UICorner.CornerRadius = UDim.new(0, 14)
+		b.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then if anyStart() then return end want(d[2]) end end)
+	end
+	resetDots()
 	return function() for _, c in ipairs(conns) do c:Disconnect() end end
 end

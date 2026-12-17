@@ -60,6 +60,15 @@ button{font:inherit;color:inherit}
 .card p{font-weight:600}
 .btn{font-family:VT323,monospace;font-size:20px}.btn.go{background:#c9b04a;border-color:#f3e9b5;color:#1a1500}
 #intro{z-index:12;background:#000!important}
+.ot{font-style:normal;font-size:12px;background:#1f9d55;color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:2px;font-family:Inter,sans-serif;font-weight:900}
+#mpCode{font:400 26px VT323,monospace;width:5.2em;text-align:center;text-transform:uppercase;letter-spacing:.2em;background:#000;color:#f3e9b5;border:2px solid #c9b04a;border-radius:8px;padding:2px 6px}
+#roomCode{color:#ffe14a;letter-spacing:.15em}
+#lobbyList{list-style:none;padding:0;margin:0;font:400 24px VT323,monospace;color:#f3e9b5}#lobbyList b{font-size:14px;background:#c9b04a;color:#000;padding:0 6px;border-radius:4px}
+#spec{position:absolute;left:50%;top:10%;transform:translateX(-50%);z-index:6;text-align:center;font:400 22px VT323,monospace;background:rgba(0,0,0,.6);padding:6px 14px;border-radius:8px;cursor:pointer}
+#qc{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);display:flex;gap:6px;z-index:6}
+#qc button{font:400 16px VT323,monospace;background:rgba(0,0,0,.55);color:#f3e9b5;border:1px solid rgba(243,233,181,.5);border-radius:8px;padding:3px 8px;cursor:pointer}
+#plist{position:absolute;right:3%;top:10%;z-index:5;font:400 18px VT323,monospace;color:#9effb8;text-align:right;pointer-events:none;text-shadow:0 2px 0 #000}#plist .out{color:#ff6a6a;text-decoration:line-through}
+@media (pointer:coarse){#qc{bottom:auto;top:16%;flex-wrap:wrap;justify-content:center;width:60%}#qc button{font-size:14px}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 </head>
@@ -68,13 +77,23 @@ button{font:inherit;color:inherit}
 <div class="wrap"><div id="stage">
  <canvas id="gl"></canvas><div id="vig"></div><div id="grainB"></div>
  <div class="layer card hidden" id="menu"><h1>THE BACKROOMS</h1><p>You've noclipped out of reality into endless yellow rooms. The lights buzz. The carpet is damp. And Big John is in here with you.</p>
-  <div class="row"><button class="btn go" id="newB">Enter</button><button class="btn go hidden" id="contB">Continue</button></div>
+  <div class="row"><button class="btn go" id="newB">Enter alone</button><button class="btn go hidden" id="contB">Continue</button><button class="btn go" id="mpB">With friends <em class="ot">ONLINE</em></button></div>
   <div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="full">Full screen</button></div>
   <p class="small">Find the tapes; the signal beeps faster when you're close. Sprinting is loud. If he sees you, break his line of sight. Headphones help. Contains jump scares.</p><p class="small" id="mDone"></p></div>
  <div class="layer hidden" id="hud"><div class="tl"><span id="tapes">Tapes 0/5</span><br><span id="lvName"></span></div><div id="sig">SIGNAL <span id="sigBars">▮▯▯▯▯</span></div>
   <div class="bars">STAMINA<div class="bar"><i id="stam"></i></div>TORCH<div class="bar"><i id="batt"></i></div></div></div>
  <div id="say"></div><div id="clickHint" class="hidden">Click to look around</div><div id="fx"></div>
  <div class="layer hidden" id="touch"><div class="joy" id="joy"><div id="knob"></div></div><button class="tb" id="runB">RUN</button><button class="tb" id="lightB">TORCH</button></div>
+ <div class="layer card hidden" id="mpMenu"><h2>WITH FRIENDS</h2><p>Up to 4 players. Big John hunts whoever is loudest. If he gets you, you watch the others until the next level.</p>
+  <div class="row"><button class="btn go" id="mpQuick">Quick play</button><button class="btn go" id="mpCreate">Create room</button></div>
+  <label class="small"><input type="checkbox" id="mpPublic" checked> Let anyone join with Quick play</label>
+  <div class="row"><input id="mpCode" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Room code"><button class="btn" id="mpJoin">Join room</button></div>
+  <p class="small" id="mpMsg"></p><p class="small" id="mpName"></p><div class="row"><button class="btn" id="mpBack">Back</button></div></div>
+ <div class="layer card hidden" id="lobby"><h2>ROOM <span id="roomCode">----</span></h2><p class="small">Tell your friends this code. <button class="btn" id="copyCode" style="font-size:14px;padding:2px 10px">Copy</button> · <span id="netS">Connecting…</span> · <span id="lobbyN"></span></p>
+  <ul id="lobbyList"></ul><div class="row"><button class="btn go hidden" id="lobbyStart">Start</button><span id="lobbyWait" class="small hidden">Waiting for the host to start…</span><button class="btn" id="lobbyLeave">Leave</button></div></div>
+ <div id="spec" class="hidden"><span id="specT"></span><br><small>Click to watch someone else</small></div>
+ <div id="qc" class="hidden"><button>1 Over here!</button><button>2 RUN!</button><button>3 Found something</button><button>4 Wait for me!</button></div>
+ <div id="plist"></div>
  <div class="layer card hidden" id="intro"><h1 id="introN">Level 0</h1><p id="introS"></p></div>
  <div class="layer card hidden" id="paused"><h2>PAUSED</h2><div class="row"><button class="btn go" id="resume">Resume</button><button class="btn" id="menuB3">Menu</button></div></div>
  <div class="layer card hidden" id="dead"><h2>CAUGHT</h2><p id="deadT"></p><div class="row"><button class="btn go" id="retryB">Try again</button><button class="btn" id="menuB">Menu</button></div></div>
@@ -82,6 +101,10 @@ button{font:inherit;color:inherit}
  <div class="layer" id="loading">Noclipping…</div>
 </div></div>
 <p class="tip">Keys: WASD move · Shift run · F torch · mouse to look (click first) · Esc pause. Phones: joystick, drag to look, RUN and TORCH buttons.</p>
-<script type="module" src="bk.js?v=1"></script>
+<script src="../avatar.js?v=1"></script>
+<script src="../chess/profile.js?v=2"></script>
+<script src="../chess/vendor/mqtt.min.js"></script>
+<script src="../chess/net.js?v=1"></script>
+<script type="module" src="bk.js?v=2"></script>
 </body>
 </html>

@@ -32,12 +32,19 @@ local function weld(a, b, c0)
 end
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- Roblox cylinders lie along X; this stands them up
 
--- the face: two square eyes and a wide smile, like the website's Big John
+-- the face from the website: oval eyes and a thick curved smile (or the scream face)
 function L.face(parent, mood)
-	local sg = Instance.new("SurfaceGui"); sg.Name = "Face"; sg.Face = Enum.NormalId.Front; sg.CanvasSize = Vector2.new(200, 180); sg.LightInfluence = 1; sg.Parent = parent
-	local function f(x, y, w, h) local fr = Instance.new("Frame"); fr.BorderSizePixel = 0; fr.BackgroundColor3 = Color3.fromRGB(17, 17, 17); fr.Position = UDim2.fromOffset(x, y); fr.Size = UDim2.fromOffset(w, h); fr.Parent = sg return fr end
-	f(50, 48, 28, 36); f(122, 48, 28, 36)
-	if mood == "scream" then f(70, 104, 60, 50) else f(58, 118, 84, 14); f(46, 104, 14, 22); f(140, 104, 14, 22) end
+	local old = parent:FindFirstChild("Face") if old then old:Destroy() end
+	local sg = Instance.new("SurfaceGui"); sg.Name = "Face"; sg.Face = Enum.NormalId.Front; sg.CanvasSize = Vector2.new(256, 256); sg.LightInfluence = 1; sg.Parent = parent
+	local function ell(cx, cy, rx, ry, col) local f = Instance.new("Frame"); f.BorderSizePixel = 0; f.BackgroundColor3 = col or Color3.fromRGB(11, 11, 11); f.Position = UDim2.fromOffset(cx - rx, cy - ry); f.Size = UDim2.fromOffset(rx * 2, ry * 2); f.Parent = sg; local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(.5, 0); c.Parent = f return f end
+	if mood == "scream" then
+		ell(84, 96, 26, 34); ell(172, 96, 26, 34); ell(128, 190, 70, 52)
+		ell(84, 98, 6, 6, Color3.fromRGB(255, 42, 42)); ell(172, 98, 6, 6, Color3.fromRGB(255, 42, 42))
+	else
+		ell(88, 100, 16, 24); ell(168, 100, 16, 24)
+		for i = 0, 24 do local t = i / 24; local x = (1 - t) ^ 2 * 58 + 2 * (1 - t) * t * 128 + t * t * 200; local y = (1 - t) ^ 2 * 160 + 2 * (1 - t) * t * 236 + t * t * 150; ell(x, y, 6.5, 6.5) end
+		if mood == "creepy" then ell(90, 104, 5, 5, Color3.new(1, 1, 1)); ell(166, 104, 5, 5, Color3.new(1, 1, 1)) end
+	end
 	return sg
 end
 
@@ -91,9 +98,12 @@ local function hat(kind, H, folder, s)
 end
 
 local function suit(kind, char, folder, col)
-	local up = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	local bodyF = char:FindFirstChild("Body")
+	local up = bodyF and bodyF:FindFirstChild("TorsoFur") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	if bodyF and bodyF:FindFirstChild("Belly") then bodyF.Belly.Transparency = kind == "none" and 0 or 1 end
 	if not up or kind == "none" then return end
 	local function paint(c, armsToo)
+		if bodyF then for _, p in ipairs(bodyF:GetChildren()) do local sl = p:GetAttribute("Slot") if sl == "fur_torso" or (armsToo and sl == "fur_arm") then p.Color = c end end return end
 		for _, n in ipairs({ "UpperTorso", "LowerTorso", "Torso" }) do local p = char:FindFirstChild(n) if p then p.Color = c end end
 		if armsToo then for _, n in ipairs({ "LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm", "Left Arm", "Right Arm", "LeftArm", "RightArm" }) do local p = char:FindFirstChild(n) if p then p.Color = c end end end
 	end
@@ -143,12 +153,17 @@ function L.apply(char, d)
 		H.Parent = folder; weld(head, H, CFrame.new(0, .28 * s, 0))
 		L.face(H)
 	end
-	for _, p in ipairs(char:GetChildren()) do
-		if p:IsA("BasePart") and p ~= head and p.Name ~= "HumanoidRootPart" then
-			p.Color = (p.Name:find("Leg") or p.Name:find("Foot")) and dark or col
+	local bodyF = char:FindFirstChild("Body")
+	if bodyF then
+		for _, p in ipairs(bodyF:GetChildren()) do local sl = p:GetAttribute("Slot") if sl == "dark" then p.Color = dark elseif sl and sl:sub(1, 3) == "fur" then p.Color = col end end
+	else
+		for _, p in ipairs(char:GetChildren()) do
+			if p:IsA("BasePart") and p ~= head and p.Name ~= "HumanoidRootPart" then
+				p.Color = (p.Name:find("Leg") or p.Name:find("Foot")) and dark or col
+			end
 		end
 	end
-	if d.s == "none" then
+	if d.s == "none" and not bodyF then
 		local up = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
 		if up then local bp = part({ Name = "Belly", Size = Vector3.new(up.Size.X * .55, up.Size.Y * .5, .06), Color = col:Lerp(Color3.new(1, 1, 1), .35) }); bp.Parent = folder; weld(up, bp, CFrame.new(0, -up.Size.Y * .15, -up.Size.Z / 2 - .02)) end
 	end
@@ -159,6 +174,19 @@ end
 -- a stand-alone John model (no Humanoid) for previews and statues
 function L.model(d, scale)
 	d = L.sanitize(d); scale = scale or 1
+	local tpl = script.Parent:FindFirstChild("JohnRig")
+	if tpl then
+		local m = tpl:Clone(); m.Name = "John"
+		for _, x in ipairs(m:GetDescendants()) do if x:IsA("Humanoid") or x:IsA("Script") or x:IsA("LocalScript") then x:Destroy() end end
+		L.apply(m, d)
+		local root = m:FindFirstChild("HumanoidRootPart"); local done = { [root] = true }
+		for _ = 1, 8 do for _, w in ipairs(m:GetDescendants()) do
+			if w:IsA("JointInstance") and w.Part0 and w.Part1 and done[w.Part0] and not done[w.Part1] then w.Part1.CFrame = w.Part0.CFrame * w.C0 * w.C1:Inverse(); done[w.Part1] = true end
+		end end
+		for _, x in ipairs(m:GetDescendants()) do if x:IsA("BasePart") then x.Anchored = true end end
+		m.PrimaryPart = root
+		return m
+	end
 	local m = Instance.new("Model"); m.Name = "John"
 	local col = L.hex(d.c); local dark = col:Lerp(Color3.new(0, 0, 0), .4)
 	local function p(name, size, cf, c) local x = part({ Name = name, Size = size * scale, Color = c, Anchored = true, CFrame = cf }); x.Parent = m return x end

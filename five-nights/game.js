@@ -169,6 +169,12 @@ let callTimer = null;
 function startCall(n) { const c = CALLS[Math.min(n, 6)]; let i = 0; $('#call').classList.remove('hidden'); const step = () => { if (i >= c.length) { $('#call').classList.add('hidden'); return } $('#callTxt').textContent = c[i++]; callTimer = setTimeout(step, 6200) }; step() }
 $('#callX').onclick = () => { clearTimeout(callTimer); $('#call').classList.add('hidden') };
 
+/* ---------- mid-night save: rejoin where you left off ---------- */
+const MID = 'bj_5n_mid';
+function saveMid() { if (!G || G.over || mode !== 'play' || G.out) return; LS.set(MID, { n: G.n, t: G.t, power: G.power, doorL: G.doorL, doorR: G.doorR, ai: G.ai, hourShown: G.hourShown, m: G.m, cow: G.cow, at: Date.now() }) }
+function clearMid() { try { localStorage.removeItem(MID) } catch (e) { } }
+const midSave = () => { const m = LS.get(MID, null); return m && m.n && m.t < HOUR * 6 ? m : null };
+setInterval(saveMid, 2000); addEventListener('pagehide', saveMid); document.addEventListener('visibilitychange', () => { if (document.hidden) saveMid() });
 /* ---------- game tick (10x per second) ---------- */
 let tickT = null;
 const chance = ai => rnd(20) + 1 <= ai;
@@ -208,7 +214,7 @@ function tick(dt) {
  hud();
 }
 function scare(who) {
- const g = G; if (g.over) return; g.over = true; clearInterval(tickT); stopHum(); setCams(false); $('#call').classList.add('hidden');
+ const g = G; if (g.over) return; g.over = true; clearMid(); clearInterval(tickT); stopHum(); setCams(false); $('#call').classList.add('hidden');
  $('#hudL').classList.add('hidden');
  scareWho = who; scareT = 0; const j = johns[who]; j.face('scream'); j.root.visible = true;
  L.office.intensity = baseI.office * 1.4; yawT = yaw; S.scare(); if (navigator.vibrate) try { navigator.vibrate(500) } catch (e) { }
@@ -217,19 +223,21 @@ function scare(who) {
  setTimeout(() => { mode = 'dead'; $('#dead').classList.remove('hidden'); const l = lines[who]; $('#deadTxt').textContent = l[rnd(l.length)] }, save.soft ? 1000 : 1500);
 }
 function win() {
- const g = G; g.over = true; clearInterval(tickT); stopHum(); setCams(false); S.chime(); mode = 'six';
+ const g = G; g.over = true; clearMid(); clearInterval(tickT); stopHum(); setCams(false); S.chime(); mode = 'six';
  if (g.n >= save.night && g.n < 6) save.night = g.n + 1; if (g.n === 5) save.stars = Math.max(save.stars, 1); if (g.n === 6) save.stars = 2; LS.set('bj_5n2', save);
  $('#six').classList.remove('hidden');
  $('#sixTxt').textContent = g.n === 5 ? 'You survived all five nights. Big John is… proud? Night 6 is now open.' : g.n === 6 ? 'You beat Night 6. Nobody beats Night 6.' : `Night ${g.n} survived. ${['', 'Not bad for a first shift.', 'Jumbo Janice is sulking.', 'Jeff wants a rematch.', 'One more night.'][g.n] || ''}`;
  $('#nextN').textContent = g.n >= 6 ? 'Play Night 6 again' : 'Night ' + (g.n + 1); $('#nextN').dataset.n = Math.min(g.n + 1, 6);
 }
-function begin(n) {
+function begin(n, resume) {
  A(); if (ac && ac.state === 'suspended') ac.resume();
  ['menu', 'dead', 'six', 'crew'].forEach(x => $('#' + x).classList.add('hidden')); $('#hudL').classList.remove('hidden'); $('#playUI').classList.remove('hidden');
  for (const j of Object.values(johns)) { scene.add(j.root); j.root.scale.setScalar(1) }
- newNight(n); setCams(false); yaw = yawT = 0; scareWho = null; mode = 'intro';
- $('#introN').textContent = 'Night ' + n; $('#intro').classList.remove('hidden'); hud();
- setTimeout(() => { $('#intro').classList.add('hidden'); mode = 'play'; startHum(); startCall(n); let last = performance.now(); clearInterval(tickT); tickT = setInterval(() => { const now = performance.now(); tick(Math.min(.25, (now - last) / 1000)); last = now }, 100) }, 2400);
+ newNight(n);
+ if (resume) { Object.assign(G, { t: resume.t, power: resume.power, doorL: resume.doorL, doorR: resume.doorR, ai: resume.ai, hourShown: resume.hourShown, m: resume.m, cow: resume.cow }); G.cow.lastSeen = -9; G.t -= 0; placeAll(); for (const s of ['L', 'R']) G.doorAnim[s] = G['door' + s] ? 1 : 0 }
+ clearMid(); setCams(false); yaw = yawT = 0; scareWho = null; mode = 'intro';
+ $('#introN').textContent = 'Night ' + n; $('#introT').textContent = resume ? `${Math.floor(G.t / HOUR) || 12}:00 AM · Power ${Math.ceil(G.power)}%` : '12:00 AM'; $('#intro').classList.remove('hidden'); hud();
+ setTimeout(() => { $('#intro').classList.add('hidden'); mode = 'play'; startHum(); if (!resume) startCall(n); let last = performance.now(); clearInterval(tickT); tickT = setInterval(() => { const now = performance.now(); tick(Math.min(.25, (now - last) / 1000)); last = now }, 100) }, 2400);
 }
 
 /* ---------- main menu scene ---------- */
@@ -246,18 +254,21 @@ menuScene.add(new THREE.AmbientLight(0x404060, .25));
 let menuView = 'title';
 function menuUI() {
  $('#bCont').textContent = `Continue: Night ${save.night}`; $('#bCont').classList.toggle('hidden', save.night <= 1); $('#bSix').classList.toggle('hidden', save.stars < 1);
- $('#stars').textContent = save.stars ? '★'.repeat(save.stars) : ''; $('#bScare').textContent = 'Jump scares: ' + (save.soft ? 'softer' : 'full');
+ $('#stars').textContent = save.stars ? '★'.repeat(save.stars) : '';
+ const ms = midSave(); $('#bResume').classList.toggle('hidden', !ms); if (ms) $('#bResume').textContent = `Resume Night ${ms.n} (${Math.floor(ms.t / HOUR) || 12} AM)`; $('#bScare').textContent = 'Jump scares: ' + (save.soft ? 'softer' : 'full');
 }
 function toMenu() { clearInterval(tickT); stopHum(); G = null; mode = 'menu'; menuView = 'title'; ['dead', 'six', 'intro', 'crew', 'playUI'].forEach(x => $('#' + x).classList.add('hidden')); $('#menu').classList.remove('hidden'); setCamsOff(); menuUI() }
 function setCamsOff() { $('#camUI').classList.add('hidden'); $('#stage').classList.remove('camview') }
-$('#bNew').onclick = () => { if (save.night > 1 && !confirm('Start again from Night 1? Your progress will reset.')) return; save.night = 1; LS.set('bj_5n2', save); begin(1) };
-$('#bCont').onclick = () => begin(save.night); $('#bSix').onclick = () => begin(6);
+$('#bNew').onclick = () => { if ((save.night > 1 || midSave()) && !confirm('Start again from Night 1? Your progress will reset.')) return; clearMid(); save.night = 1; LS.set('bj_5n2', save); begin(1) };
+$('#bCont').onclick = () => begin(save.night);
+$('#bResume').onclick = () => { const ms = midSave(); if (ms) begin(ms.n, ms) }; $('#bSix').onclick = () => begin(6);
 $('#bScare').onclick = () => { save.soft = !save.soft; LS.set('bj_5n2', save); menuUI() };
 $('#bCrew').onclick = () => { menuView = 'crew'; $('#menu').classList.add('hidden'); $('#crew').classList.remove('hidden') };
 $('#crewBack').onclick = () => { menuView = 'title'; $('#crew').classList.add('hidden'); $('#menu').classList.remove('hidden') };
 $('#bFull').onclick = async () => { const st = $('#stage'); try { if (document.fullscreenElement) await document.exitFullscreen(); else { await (st.requestFullscreen || st.webkitRequestFullscreen).call(st); try { await screen.orientation.lock('landscape') } catch (e) { } } } catch (e) { } };
 if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('#bFull').classList.add('hidden');
-$('#toTitle').onclick = toMenu; $('#toTitle2').onclick = toMenu; $('#retry').onclick = () => begin(G.n); $('#nextN').onclick = e => begin(+e.target.dataset.n);
+$('#toTitle').onclick = toMenu; $('#toTitle2').onclick = toMenu;
+$('#pauseOut').onclick = () => { saveMid(); toMenu() }; $('#retry').onclick = () => begin(G.n); $('#nextN').onclick = e => begin(+e.target.dataset.n);
 
 /* ---------- render loop ---------- */
 const clock = new THREE.Timer(); let flick = 0, frame = 0;

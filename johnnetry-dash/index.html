@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Johnnetry Dash | Big John</title>
+<meta name="description" content="Jump and fly Big John's head through spikes to the beat. Three levels, practice mode, and music made live in your browser.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0a0610;color:#fff;font:16px/1.4 Inter,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#140a1c}
+.top b{flex:1;font:400 18px/1 "Archivo Black",sans-serif}
+.top a{color:#ffb3c0;font-weight:700;font-size:14px}
+.wrap{display:flex;justify-content:center;padding:8px}
+#stage{position:relative;width:min(100vw - 16px,(100dvh - 70px)*1.78,1400px);aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#000;touch-action:none}
+#stage:fullscreen{width:min(100vw,100dvh*1.78);border-radius:0;margin:auto}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0}
+.hidden{display:none!important}
+.logo{font:400 clamp(28px,6vw,72px)/.95 "Archivo Black",sans-serif;text-align:center;letter-spacing:.02em;color:#fff;-webkit-text-stroke:2px #1a0a20;text-shadow:0 5px 0 #c8102e,0 10px 0 #5a0815,0 0 30px rgba(255,80,120,.6);margin:3% 0 2%}
+.logo span{color:#ffe14a}
+#menu{display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse at 50% 30%,rgba(255,60,100,.25),transparent 60%)}
+.levels{display:flex;gap:2%;width:92%;justify-content:center;align-items:stretch}
+.lv{flex:1;max-width:30%;background:rgba(0,0,0,.45);border:3px solid rgba(255,255,255,.25);border-radius:16px;padding:2% 2% 2.4%;cursor:pointer;text-align:center;transition:transform .12s,border-color .12s}
+.lv:hover,.lv:focus-visible{transform:translateY(-4px) scale(1.02);border-color:#fff}
+.lv h3{margin:0;font:400 clamp(14px,2.2vw,26px)/1.1 "Archivo Black",sans-serif}
+.lv .d{font-weight:800;font-size:clamp(11px,1.4vw,16px);margin-top:4px}
+.lv .face{width:38%;max-width:90px;margin:6% auto 4%;display:block;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+.bar{height:clamp(10px,1.6vw,18px);background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin-top:5%;position:relative}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3ddc84,#b6ff5c)}
+.bar.pr i{background:linear-gradient(90deg,#4fc3ff,#a0e4ff)}
+.bar span{position:absolute;inset:0;font-size:clamp(9px,1.1vw,12px);font-weight:800;line-height:clamp(10px,1.6vw,18px);text-shadow:0 1px 2px #000}
+.lv small{display:block;margin-top:3%;opacity:.7;font-size:clamp(9px,1.1vw,12px)}
+.mbtns{display:flex;gap:2%;margin-top:3%}
+.mbtns button,.pbtn{white-space:nowrap;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.35);border-radius:12px;padding:.5em 1.1em;font-weight:800;font-size:clamp(12px,1.6vw,18px);cursor:pointer}
+.mbtns button:hover,.pbtn:hover{border-color:#fff}
+.hint{position:absolute;bottom:3%;left:0;right:0;text-align:center;font-size:clamp(10px,1.3vw,14px);opacity:.75}
+#hud{pointer-events:none}
+#prog{position:absolute;top:3%;left:30%;right:30%;height:clamp(8px,1.4vw,16px);background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.6);border-radius:99px;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ddc84,#b6ff5c)}
+#pct{position:absolute;top:3%;left:71%;font:400 clamp(12px,1.8vw,20px)/1 "Archivo Black",sans-serif;text-shadow:0 2px 0 #000}
+#pauseBtn{position:absolute;top:2.5%;right:2%;width:clamp(34px,4.5vw,52px);aspect-ratio:1;border-radius:10px;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.4);font-weight:900;cursor:pointer;pointer-events:auto}
+#prac{position:absolute;top:3%;left:2%;font-weight:800;font-size:clamp(11px,1.5vw,16px);color:#7fd9ff;text-shadow:0 2px 0 #000}
+.card{background:rgba(5,2,10,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5%;text-align:center}
+.card h2{margin:0;font:400 clamp(26px,5.2vw,62px)/1 "Archivo Black",sans-serif;-webkit-text-stroke:2px #1a0a20;text-shadow:0 4px 0 #c8102e}
+.card p{margin:0;font-weight:700;font-size:clamp(13px,2vw,22px)}
+.card .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.pbtn.go{background:#c8102e;border-color:#ff6a7f}
+#bubble{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#fff;color:#111;font-weight:900;font-size:clamp(13px,2vw,22px);padding:.3em .8em;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+#bubble.on{opacity:1}
+.tip{color:#a99;font-size:13px;text-align:center;margin:6px 12px}
+</style>
+</head>
+<body>
+<div class="top"><b>Johnnetry Dash</b><a href="../">Back to Big John</a></div>
+<div class="wrap"><div id="stage">
+ <canvas id="cv"></canvas>
+ <div class="layer" id="menu">
+  <div class="logo">JOHNNETRY <span>DASH</span></div>
+  <div class="levels" id="levels"></div>
+  <div class="mbtns"><button id="bMusic">Music: on</button><button id="bFull">Full screen</button></div>
+  <p class="hint">Tap, click or hold space to jump. In flying parts, hold to go up.</p>
+ </div>
+ <div class="layer hidden" id="hud"><div id="prog"><i></i></div><div id="pct">0%</div><div id="prac" class="hidden">PRACTICE</div><button id="pauseBtn" aria-label="Pause">II</button><div id="bubble"></div></div>
+ <div class="layer card hidden" id="pause"><h2>Paused</h2><p id="pInfo"></p><div class="row"><button class="pbtn go" id="pResume">Resume</button><button class="pbtn" id="pRestart">Restart</button><button class="pbtn" id="pPractice">Practice mode</button><button class="pbtn" id="pMenu">Menu</button></div></div>
+ <div class="layer card hidden" id="done"><h2>LEVEL COMPLETE!</h2><p id="dInfo"></p><div class="row"><button class="pbtn go" id="dAgain">Play again</button><button class="pbtn" id="dMenu">Menu</button></div></div>
+</div></div>
+<p class="tip">Practice mode drops checkpoints as you go, so you can learn a level bit by bit.</p>
+<script src="engine.js?v=1"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const {P,LEVELS,newState,clone,step,prepare,updateNear}=JD;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const save=LS.get('bj_jd',{best:{},prac:{},att:{},music:true});
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const head=new Image();head.src='../head-icon.png';
+let W=0,H=0,TS=40,dpr=1;
+function resize(){const r=$('#stage').getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);TS=H/11}
+addEventListener('resize',()=>setTimeout(resize,50));document.addEventListener('fullscreenchange',()=>setTimeout(resize,100));
+/* ---------- music (made on the fly) ---------- */
+let ac=null,master=null,musicT=null,nextT=0,beat=0,lv=null,beatPulse=0;
+function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination)}catch(e){}}return ac}
+function env(o,g,t,a,d,v){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);o.connect(g);g.connect(master)}
+function osc(type,f,t,dur,v,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(o,g,t,.005,dur,v);o.start(t);o.stop(t+dur+.05)}
+function hat(t,v){const n=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=n;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const g=ac.createGain();s.connect(f);env(f,g,t,.001,.05,v);s.start(t)}
+let rng=1;const R=()=>{rng=(rng*1103515245+12345)&0x7fffffff;return rng/0x7fffffff};
+let song=null;
+function makeSong(L){rng=L.seed*7919;const scale=[0,3,5,7,10,12,15,17];const roots=[[0,-4,-2,-7],[0,-5,-3,-7],[0,3,-2,5]][L.seed%3];
+ const lead=[];for(let i=0;i<32;i++)lead.push(R()<.7?scale[Math.floor(R()*scale.length)]:null);
+ return{roots,lead,base:L.seed%2?55:49}}
+function schedule(){if(!ac||!lv)return;const spb=60/lv.bpm/2;// eighth notes
+ while(nextT<ac.currentTime+.15){const t=nextT,b=beat,bar=Math.floor(b/8)%4,root=song.base*Math.pow(2,song.roots[bar]/12);
+  if(save.music){
+   if(b%2===0){osc('sine',150,t,.18,.9,40)}
+   hat(t,b%2?.12:.05);
+   if(b%4===2)hat(t,.2);
+   osc('sawtooth',root,t,spb*.9,.09);osc('square',root*2,t,spb*.5,.03);
+   const n=song.lead[b%32];if(n!=null&&Math.floor(b/32)%2===1||n!=null&&b%3===0)osc('triangle',root*4*Math.pow(2,n/12),t,spb*1.6,.07);
+  }
+  if(b%2===0)setTimeout(()=>{beatPulse=1},Math.max(0,(t-ac.currentTime)*1000));
+  nextT+=spb;beat++}}
+function startMusic(){if(!A())return;if(ac.state==='suspended')ac.resume();nextT=ac.currentTime+.05;beat=0;clearInterval(musicT);musicT=setInterval(schedule,40)}
+function stopMusic(){clearInterval(musicT);musicT=null}
+const sfx={die:()=>{if(!ac)return;const t=ac.currentTime;osc('sawtooth',300,t,.35,.25,40);hat(t,.4)},win:()=>{if(!ac)return;const t=ac.currentTime;[523,659,784,1047].forEach((f,i)=>osc('triangle',f,t+i*.12,.4,.15))}};
+/* ---------- game ---------- */
+let mode='menu',L=null,S=null,hold=false,acc=0,last=0,attempt=1,jumps=0,practice=false,checkpoints=[],deadT=0,parts=[],rot=0,trail=[],paused=false,startedAt=0,bestThisRun=0,cpTimer=0,wasGround=true;
+const pct=()=>Math.min(100,Math.max(0,Math.floor(S.x/L.endX*100)));
+function menuUI(){
+ $('#levels').innerHTML=LEVELS.map((l,i)=>{const b=save.best[l.id]||0,p=save.prac[l.id]||0;return `<div class="lv" tabindex="0" role="button" data-i="${i}" style="background:linear-gradient(180deg,rgba(${l.color},.55),rgba(0,0,0,.55))">
+  <h3>${l.name}</h3><div class="d">${l.diff}${b>=100?' · done':''}</div><img class="face" src="../head-icon.png" alt="" style="filter:${['none','hue-rotate(40deg) saturate(1.3)','hue-rotate(220deg) saturate(1.2)'][i]} drop-shadow(0 4px 0 rgba(0,0,0,.4))">
+  <div class="bar"><i style="width:${b}%"></i><span>Normal ${b}%</span></div><div class="bar pr"><i style="width:${p}%"></i><span>Practice ${p}%</span></div><small>${save.att[l.id]||0} attempts</small></div>`}).join('');
+ document.querySelectorAll('.lv').forEach(el=>{el.onclick=()=>play(+el.dataset.i,false);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play(+el.dataset.i,false)}}});
+ $('#bMusic').textContent='Music: '+(save.music?'on':'off')}
+$('#bMusic').onclick=()=>{save.music=!save.music;LS.set('bj_jd',save);menuUI()};
+$('#bFull').onclick=async()=>{const st=$('#stage');try{if(document.fullscreenElement)await document.exitFullscreen();else{await st.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){}};
+if(!document.fullscreenEnabled)$('#bFull').classList.add('hidden');
+function play(i,prac){L=LEVELS[i];prepare(L);lv=L;song=makeSong(L);practice=prac;attempt=1;checkpoints=[];jumps=0;startedAt=performance.now();
+ ['menu','pause','done'].forEach(x=>$('#'+x).classList.add('hidden'));$('#hud').classList.remove('hidden');$('#prac').classList.toggle('hidden',!practice);
+ mode='play';paused=false;reset();startMusic()}
+let steps=0;
+function reset(){S=newState();rot=0;parts=[];trail=[];deadT=0;cpTimer=0;steps=0;
+ if(practice&&checkpoints.length){S=clone(checkpoints[checkpoints.length-1].s)}
+ updateNear(L,S.x)}
+function die(){S.dead=true;deadT=0;sfx.die();save.att[L.id]=(save.att[L.id]||0)+1;
+ const p=pct();if(practice){if(p>(save.prac[L.id]||0))save.prac[L.id]=p}else if(p>(save.best[L.id]||0)){save.best[L.id]=p;bubble(`New best: ${p}%`)}else if(Math.random()<.3)bubble(['Again.','So close.','Unlucky.','Spikes are sharp.','Big John believes in you. Kind of.'][Math.floor(Math.random()*5)]);
+ LS.set('bj_jd',save);
+ const cx=S.x,cy=S.y;for(let i=0;i<26;i++)parts.push({x:cx+.5,y:cy+.5,vx:(Math.random()-.5)*14,vy:(Math.random()-.2)*14,l:1,c:Math.random()<.5?'#ff3d5a':'#ffe14a'})}
+function win(){mode='done';stopMusic();sfx.win();save.att[L.id]=(save.att[L.id]||0)+1;
+ if(practice)save.prac[L.id]=100;else save.best[L.id]=100;LS.set('bj_jd',save);
+ $('#done').classList.remove('hidden');$('#dInfo').innerHTML=`${L.name}${practice?' (practice)':''}<br>Attempts: ${attempt} · Jumps: ${jumps} · Time: ${((performance.now()-startedAt)/1000|0)}s`}
+let bT=null;function bubble(t){const b=$('#bubble');b.textContent=t;b.classList.add('on');clearTimeout(bT);bT=setTimeout(()=>b.classList.remove('on'),1400)}
+/* input */
+function down(){A();if(mode==='play'&&!paused)hold=true}
+function up(){hold=false}
+$('#stage').addEventListener('pointerdown',e=>{if(e.target.closest('button,.lv'))return;e.preventDefault();down()});
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.repeat)return;if([' ','ArrowUp','w','W'].includes(e.key)){e.preventDefault();down()}if(e.key==='Escape'||e.key==='p')togglePause()});
+addEventListener('keyup',e=>{if([' ','ArrowUp','w','W'].includes(e.key))up()});
+function togglePause(){if(mode!=='play')return;paused=!paused;$('#pause').classList.toggle('hidden',!paused);$('#pInfo').textContent=`${L.name} · ${pct()}% · Attempt ${attempt}`;$('#pPractice').textContent=practice?'Normal mode':'Practice mode';if(paused)stopMusic();else{musicT||(nextT=ac?ac.currentTime+.05:0,musicT=setInterval(schedule,40))}}
+$('#pauseBtn').onclick=togglePause;$('#pResume').onclick=togglePause;
+$('#pRestart').onclick=()=>{const i=LEVELS.indexOf(L);play(i,practice)};
+$('#pPractice').onclick=()=>{const i=LEVELS.indexOf(L);play(i,!practice)};
+const toMenu=()=>{mode='menu';stopMusic();['hud','pause','done'].forEach(x=>$('#'+x).classList.add('hidden'));$('#menu').classList.remove('hidden');menuUI()};
+$('#pMenu').onclick=toMenu;$('#dMenu').onclick=toMenu;$('#dAgain').onclick=()=>play(LEVELS.indexOf(L),practice);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!paused)togglePause()});
+/* ---------- loop ---------- */
+function update(dt){
+ if(mode!=='play'||paused)return;
+ if(S.dead){deadT+=dt;if(deadT>.75){attempt++;reset();if(practice){}else{startMusic()}}stepParts(dt);return}
+ acc+=dt;let n=0;
+ while(acc>=P.DT&&n<40){const vy0=S.vy;if(window.__replay)hold=window.__replay[Math.floor(steps/6)]==='1';steps++;updateNear(L,S.x);step(L,S,hold);acc-=P.DT;n++;
+  if(S.vy>vy0+5&&S.mode==='cube')jumps++;
+  if(S.dead){die();break}if(S.done){win();break}}
+ if(acc>P.DT*40)acc=0;
+ // practice checkpoints: drop one every ~2.5 s while safely on the ground
+ if(practice&&!S.dead){cpTimer+=dt;if(cpTimer>2.5&&S.ground&&S.mode==='cube'){cpTimer=0;checkpoints.push({s:clone(S),x:S.x,y:S.y})}}
+ // cube rotation: spin in the air, snap to the nearest quarter on the ground
+ if(S.mode==='cube'){if(S.ground){const q=Math.round(rot/(Math.PI/2))*(Math.PI/2);rot+=(q-rot)*Math.min(1,dt*20)}else rot+=dt*7.2}else rot=Math.atan2(S.vy,P.SPEED)*.7*-1;
+ trail.push({x:S.x+.5,y:S.y+.5});if(trail.length>14)trail.shift();
+ stepParts(dt);
+ $('#prog i').style.width=pct()+'%';$('#pct').textContent=pct()+'%';
+}
+function stepParts(dt){for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=30*dt;p.l-=dt*1.4}parts=parts.filter(p=>p.l>0)}
+let camY=0;
+function draw(t){
+ const c=ctx;const col=L?L.color:[200,16,46];beatPulse*=.9;
+ const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgb(${col.map(v=>Math.round(v*.45+beatPulse*20)).join(',')})`);g.addColorStop(1,`rgb(${col.map(v=>Math.round(v*.15)).join(',')})`);
+ c.fillStyle=g;c.fillRect(0,0,W,H);
+ const camX=(S?S.x:t*P.SPEED*.5)-6;
+ // background squares (parallax)
+ c.save();c.globalAlpha=.12;c.fillStyle='#fff';for(let i=0;i<14;i++){const size=TS*(1.2+(i%4)*.7),px=((i*173-camX*TS*.3)%(W+300)+W+300)%(W+300)-150,py=H*.1+(i*97%(H*.55));c.fillRect(px,py,size,size)}c.restore();
+ // camera: ground sits low; follow the player up, frame the ship area
+ let target=0;if(S){if(S.mode==='ship')target=Math.max(0,(S.ceil-10.2)/2);else target=Math.max(0,S.y-5)}camY+=(target-camY)*.08;
+ const gy=H-TS*1.3+camY*TS; // screen y of ground line
+ const sx=x=>(x-camX)*TS,sy=y=>gy-y*TS;
+ // ground
+ c.fillStyle=`rgb(${col.map(v=>Math.round(v*.25)).join(',')})`;c.fillRect(0,gy,W,H-gy);c.fillStyle='rgba(255,255,255,.85)';c.fillRect(0,gy,W,2);
+ c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;for(let x=Math.floor(camX);x<camX+W/TS+2;x+=2){c.beginPath();c.moveTo(sx(x),gy);c.lineTo(sx(x),H);c.stroke()}
+ if(!L)return;
+ if(S.mode==='ship'){c.fillStyle='rgba(0,0,0,.35)';c.fillRect(0,0,W,sy(S.ceil));c.fillStyle='rgba(255,255,255,.7)';c.fillRect(0,sy(S.ceil)-2,W,2)}
+ // objects
+ for(const o of L.sorted){if(o.x>camX+W/TS+2)break;if(o.x+(o.w||1)<camX-1)continue;
+  if(o.t==='b'){const x=sx(o.x),y=sy(o.y+o.h),w=o.w*TS,h=o.h*TS;c.fillStyle='rgba(10,6,16,.92)';c.fillRect(x,y,w,h);c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=2;c.strokeRect(x+1,y+1,w-2,h-2);c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=1;for(let i=1;i<o.w;i++){c.beginPath();c.moveTo(x+i*TS,y);c.lineTo(x+i*TS,y+h);c.stroke()}for(let j=1;j<o.h;j++){c.beginPath();c.moveTo(x,y+j*TS);c.lineTo(x+w,y+j*TS);c.stroke()}}
+  else if(o.t==='s'||o.t==='d'){const x=sx(o.x),y0=sy(o.y),up=o.t==='s';c.beginPath();if(up){c.moveTo(x+TS*.06,y0);c.lineTo(x+TS*.5,y0-TS*.92);c.lineTo(x+TS*.94,y0)}else{const yt=sy(o.y+1);c.moveTo(x+TS*.06,yt);c.lineTo(x+TS*.5,yt+TS*.92);c.lineTo(x+TS*.94,yt)}c.closePath();c.fillStyle='#0b0710';c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke()}
+  else if(o.t==='p'){const x=sx(o.x),y=sy(o.y);c.fillStyle='#ffe14a';c.shadowColor='#ffe14a';c.shadowBlur=12;c.beginPath();c.ellipse(x+TS*.5,y,TS*.42,TS*.2,0,Math.PI,0);c.fill();c.shadowBlur=0}
+  else if(o.t==='o'){const x=sx(o.x+.5),y=sy(o.y+.5),r=TS*(.36+Math.sin(t*8)*.04);c.strokeStyle=S.used[o.id]?'rgba(255,225,74,.3)':'#ffe14a';c.lineWidth=TS*.1;c.shadowColor='#ffe14a';c.shadowBlur=S.used[o.id]?0:16;c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.fillStyle=S.used[o.id]?'rgba(255,225,74,.15)':'rgba(255,225,74,.55)';c.beginPath();c.arc(x,y,r*.55,0,7);c.fill();c.shadowBlur=0}
+  else if(o.t==='portal'){const x=sx(o.x+.5),y=sy(2.2),clr=o.mode==='ship'?'#ff4fd8':'#3ddc84';c.strokeStyle=clr;c.lineWidth=TS*.16;c.shadowColor=clr;c.shadowBlur=18;c.beginPath();c.ellipse(x,sy(o.mode==='ship'?o.ceil/2:1.6),TS*.4,TS*(o.mode==='ship'?o.ceil/2-.3:1.6),0,0,7);c.stroke();c.shadowBlur=0}
+  else if(o.t==='end'){c.fillStyle='rgba(255,255,255,.25)';c.fillRect(sx(o.x),0,4,gy)}}
+ // practice checkpoints
+ for(const cp of checkpoints){const x=sx(cp.x+.5),y=sy(cp.y+.5);c.fillStyle='#3ddc84';c.beginPath();c.moveTo(x,y-TS*.3);c.lineTo(x+TS*.2,y);c.lineTo(x,y+TS*.3);c.lineTo(x-TS*.2,y);c.fill()}
+ // trail
+ if(!S.dead){c.globalAlpha=.35;trail.forEach((p,i)=>{const s=TS*.5*i/trail.length;c.fillStyle=`rgba(${col.join(',')},1)`;c.fillRect(sx(p.x)-s/2,sy(p.y)-s/2,s,s)});c.globalAlpha=1}
+ // player
+ if(!S.dead){const px=sx(S.x+.5),py=sy(S.y+.5);c.save();c.translate(px,py);c.rotate(rot);
+  if(S.mode==='ship'){c.fillStyle='#c8102e';c.beginPath();c.moveTo(-TS*.75,TS*.25);c.lineTo(TS*.8,TS*.15);c.lineTo(TS*.55,TS*.45);c.lineTo(-TS*.7,TS*.5);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
+   c.fillStyle='#ffe14a';c.beginPath();c.moveTo(-TS*.75,TS*.3);c.lineTo(-TS*(1.05+Math.random()*.25),TS*.38);c.lineTo(-TS*.75,TS*.46);c.fill();
+   if(head.complete)c.drawImage(head,-TS*.42,-TS*.6,TS*.75,TS*.75)}
+  else{c.fillStyle='#fff';c.fillRect(-TS*.5,-TS*.5,TS,TS);if(head.complete)c.drawImage(head,-TS*.5,-TS*.5,TS,TS);c.strokeStyle='#111';c.lineWidth=2;c.strokeRect(-TS*.5,-TS*.5,TS,TS)}
+  c.restore()}
+ for(const p of parts){c.globalAlpha=Math.max(0,p.l);c.fillStyle=p.c;c.fillRect(sx(p.x)-TS*.12,sy(p.y)-TS*.12,TS*.24,TS*.24)}c.globalAlpha=1;
+ // attempt label in the world
+ c.font=`400 ${TS*.8}px "Archivo Black",sans-serif`;c.fillStyle='rgba(255,255,255,.85)';c.textAlign='left';c.fillText(`Attempt ${attempt}`,sx(3),sy(4.6));
+}
+function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(document.hidden)return;
+ if(mode==='menu'){draw(ts/1000);return}
+ update(dt);draw(ts/1000)}
+resize();menuUI();requestAnimationFrame(frame);
+window.__jd={get S(){return S},play,get mode(){return mode},set hold(v){hold=v}};
+})();
+</script>
+</body>
+</html>

@@ -486,13 +486,16 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
  }
  async function turboReply(text,onTok){
   if(st.turbo&&st.turbo.cpu){let {messages,src}=turboPrompt(text,true);let out='';
-   const run=m=>st.turbo.eng.createChatCompletion({messages:m,stream:true,max_tokens:320,temperature:.4,top_p:.9,onData:ch=>{const d=ch&&ch.choices&&ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content;if(d){out+=d;onTok(out)}}});
-   try{await run(messages)}catch(e){if(out)throw e;
+   // small models can get stuck repeating themselves: penalise repeats, and stop as soon as a sentence comes round again
+   let ac=null,looped=false;
+   const loopCut=t=>{const ss=t.match(/[^.!?\n]+[.!?\n]+/g)||[];const seen=new Set();let keep='';for(const x of ss){const k=x.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();if(k.length>=20&&seen.has(k))return keep.trim();seen.add(k);keep+=x}return null};
+   const run=m=>{ac=new AbortController();return st.turbo.eng.createChatCompletion({messages:m,stream:true,max_tokens:260,temperature:.5,top_p:.9,top_k:40,min_p:.05,penalty_repeat:1.15,penalty_last_n:128,penalty_freq:.2,penalty_present:.1,repeat_penalty:1.15,frequency_penalty:.2,presence_penalty:.1,abortSignal:ac.signal,onData:ch=>{if(looped)return;const d=ch&&ch.choices&&ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content;if(d){out+=d;const cut=loopCut(out);if(cut!=null){out=cut;looped=true;onTok(out);try{ac.abort()}catch(e){}return}onTok(out)}}})};
+   try{await run(messages)}catch(e){if(looped){}else{if(out)throw e;
     // prompt too long for the phone model: try again with just the question and a short instruction
-    await run([{role:'system',content:'You are Big John, a friendly revision tutor for UK students aged 16 to 18. Answer clearly and briefly in UK English.'},{role:'user',content:text.slice(0,600)}])}
+    await run([{role:'system',content:'You are Big John, a friendly revision tutor for UK students aged 16 to 18. Answer clearly and briefly in UK English.'},{role:'user',content:text.slice(0,600)}]).catch(e2=>{if(!looped)throw e2})}}
    st.hist.push(['bot',out]);st.lastQ=text;return{text:out,src}}
   const {messages,src}=turboPrompt(text);
-  const stream=await st.turbo.eng.chat.completions.create({messages,stream:true,temperature:.4,max_tokens:420});
+  const stream=await st.turbo.eng.chat.completions.create({messages,stream:true,temperature:.4,max_tokens:420,frequency_penalty:.3,presence_penalty:.1});
   let out='';for await(const ch of stream){const d=ch.choices[0]&&ch.choices[0].delta.content;if(d){out+=d;onTok(out)}}
   st.hist.push(['bot',out]);st.lastQ=text;return{text:out,src};
  }

@@ -439,7 +439,7 @@ async function send(text){
  text=String(text||'').trim();if(!text||busy)return;inp.value='';fit();add('me',E(text));setChips([]);busy=true;
  if(text==='Turn on Turbo'){busy=false;return turboGo()}
  if(text==='Not now'){busy=false;add('bot',md('No problem. The built-in brain is ready when you are.'));setChips(['Quiz me','What can you do?']);return}
- if(/\b(play|game of|fancy|wanna|want to play)\b.*\bchess\b|^chess\b|\bchess\b.*\b(game|play|match)\b/i.test(text)&&!B.state.await){const d=typing();setTimeout(()=>{d.remove();add('bot',md('♟️ You’re on! I play at **five levels**, from Noob John (400) to Big Boss John (2000), and my king has my face on it, obviously.\n\n[Play chess with Big John](chess/)'));setChips(['Tell me a joke','IQ test']);busy=false},350);return}
+ if(/\b(play|game of|fancy|wanna|want to play)\b.*\bchess\b|^chess\b|\bchess\b.*\b(game|play|match)\b/i.test(text)&&!B.state.await){const d=typing();setTimeout(()=>{d.remove();add('bot',md('You’re on! I play at **five levels**, from Noob John (400) to Big Boss John (2000), and my king has my face on it, obviously.\n\n[Play chess with Big John](chess/)'));setChips(['Tell me a joke','IQ test']);busy=false},350);return}
  if(window.BJLM&&BJLM.ready&&!B.state.await&&!BJTALK.state.game&&!/\b(iq|i\.q\.)\b/i.test(text)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question|what should i revise)\b/i.test(text)){
   const d=typing();const bub=d.querySelector('.b');lmHist.push(['user',text]);
   try{const out=await BJLM.reply(lmHist,o=>{bub.innerHTML=md(o||'…');log.scrollTop=log.scrollHeight},{temperature:.7,topK:40,topP:.9});

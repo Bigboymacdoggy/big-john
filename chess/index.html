@@ -60,7 +60,7 @@ main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;displ
 .cg-wrap piece.king.bj{background-image:url(../head.png)!important;background-size:84% auto!important;background-repeat:no-repeat!important;background-position:50% 70%!important}
 .cg-wrap piece.king.bj.white{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 3px #fff)}
 .cg-wrap piece.king.bj.black{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #000)}
-.cg-wrap piece.king.bj::after{content:"👑";position:absolute;left:50%;top:-6%;transform:translateX(-50%);font-size:calc(var(--sq,60px)*.34);line-height:1}
+.cg-wrap piece.king.bj::after{content:"";position:absolute;left:50%;top:-6%;transform:translateX(-50%);font-size:calc(var(--sq,60px)*.34);line-height:1}
 .promo{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;gap:8px;z-index:20;border-radius:4px}
 .promo.on{display:flex}
 .promo button{width:64px;height:64px;font-size:40px;padding:0;background:#fff;color:#000;border:0}
@@ -69,6 +69,7 @@ main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;displ
 .banner img{width:70px}
 .banner h2{font-size:26px;margin:6px 0}
 body.creepy .say.top .bubble{background:#ffe14a;color:#1d1416;border:3px solid #1d1416;font-family:"Archivo Black",Inter,sans-serif;font-size:26px;letter-spacing:.02em;display:flex;align-items:center;min-height:62px;border-radius:18px 18px 18px 4px;box-shadow:4px 4px 0 #1d1416}
+body.creepy .say.top .bubble:empty{visibility:hidden}
 body.creepy .say.top .bubble.hit{animation:pop .5s cubic-bezier(.3,1.8,.5,1) 1}
 body.creepy .say.top img.hit{animation:bob .6s ease 1}
 @keyframes pop{0%{transform:scale(.6) rotate(-4deg)}60%{transform:scale(1.08) rotate(2deg)}100%{transform:none}}
@@ -95,7 +96,7 @@ footer a{color:inherit}
   <div class="panel">
    <p class="status" id="status" style="margin:0"></p>
    <label class="muted" for="tone" style="display:block;margin-top:8px">Trash talk</label>
-   <select id="tone"><option value="creepy">One-word roasts 🤡</option><option value="cheeky">Cheeky</option><option value="savage">Savage 🔥</option><option value="polite">Polite coach</option></select>
+   <select id="tone"><option value="creepy">One-word roasts</option><option value="cheeky">Cheeky</option><option value="savage">Savage</option><option value="polite">Polite coach</option></select>
   </div>
   <div class="panel">
    <h2 style="font-size:20px">Big John’s level</h2>
@@ -103,7 +104,7 @@ footer a{color:inherit}
    <label class="muted" for="colour">You play</label>
    <select id="colour"><option value="white">White (you move first)</option><option value="black">Black</option><option value="random">Random</option></select>
    <div class="row"><button class="go" id="new">New game</button></div>
-   <div class="row"><button id="hint">💡 Hint</button><button id="undo">↶ Take back</button><button id="flip">⇅ Flip</button><button id="resign">🏳️ Resign</button></div>
+   <div class="row"><button id="hint"> Hint</button><button id="undo">↶ Take back</button><button id="flip">⇅ Flip</button><button id="resign"> Resign</button></div>
    <div class="stats" id="stats"></div>
   </div>
   <div class="panel">
@@ -155,7 +156,7 @@ let lv=Math.min(4,Math.max(0,LS.get('bj_chess_lv',1)));
 let me='white',bj='black',game=new Chess(),cg,busy=false,over=false,sf=null,sfReady=null,engineOk=true;
 const stats=LS.get('bj_chess_stats',{});
 
-function say(k,p){if(!Array.isArray(k)&&$('#tone')&&$('#tone').value==='creepy'&&CREEPY[k]){creep(k);return}let t=Array.isArray(k)?pick(k):pick(SAY[k]);$('#say').textContent=t.replace('{p}',p||'piece')}
+function say(k,p){if(k==='think'&&$('#tone').value==='creepy')return;if(!Array.isArray(k)&&$('#tone')&&$('#tone').value==='creepy'&&CREEPY[k]){creep(k);return}let t=Array.isArray(k)?pick(k):pick(SAY[k]);$('#say').textContent=t.replace('{p}',p||'piece')}
 function dests(){const d=new Map();if(over)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
 function color(){return game.turn()==='w'?'white':'black'}
 function lastMove(){const h=game.history({verbose:true});const m=h[h.length-1];return m?[m.from,m.to]:undefined}
@@ -175,7 +176,7 @@ function render(){
  $('#status').textContent=over?'':busy?(color()===me?'Big John is judging your move…':`${LEVELS[lv].name} is thinking…`):(color()===me?'Your move':'');
  $('#undo').disabled=busy||over||game.history().length<(me==='white'?1:2);$('#hint').disabled=busy||over||color()!==me;$('#resign').disabled=busy||over||game.history().length<2;
  LS.set('bj_chess',{pgn:game.pgn(),me,lv,over});
- clearTimeout(window.__idle);if($('#tone').value==='creepy'&&!over&&!busy&&color()===me)window.__idle=setTimeout(()=>{if(!busy&&!over&&color()===me)creep('idle')},20000);
+ clearTimeout(window.__idle);if($('#tone').value==='creepy'&&!over&&!busy&&color()===me)window.__idle=setTimeout(()=>{if(!busy&&!over&&color()===me)creep('idle')},45000);
 }
 function showStats(){const s=stats[lv]||{w:0,l:0,d:0};$('#stats').innerHTML=`<span>vs ${LEVELS[lv].name}:</span><span><b>${s.w}</b> wins</span><span><b>${s.l}</b> losses</span><span><b>${s.d}</b> draws</span>`}
 function record(r){const s=stats[lv]||(stats[lv]={w:0,l:0,d:0});s[r]++;LS.set('bj_chess_stats',stats);showStats()}
@@ -229,7 +230,8 @@ function simpleMove(){
 }
 /* ---------- Big John's commentary: judges your moves and trash-talks ---------- */
 let pre=null;            // analysis of the position before your move: {fen, cp (your view), best}
-let lastUserView=null,lastBj=null;   // your evaluation just after your previous move (to spot Big John's own blunders)
+let lastUserView=null,lastBj=null,lastKey=null;
+function quiet(){const b=$('#say');if(tone()==='creepy')b.textContent=''}   // your evaluation just after your previous move (to spot Big John's own blunders)
 const ann=[];            // annotation symbol for each ply (your moves)
 const tone=()=>$('#tone').value;
 const sq=s=>s;           // square names are fine as they are
@@ -237,7 +239,7 @@ const fill=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]!=null?o[k]:m);
 function sayT(lines,o,mood){if(tone()==='creepy'){const k=Object.keys(T).find(x=>T[x]===lines);if(k&&CREEPY[k]){creep(k,o);return}if(lines.creepy){creep('x',o);$('#say').textContent=fill(pick(lines.creepy),o||{});return}}const set=lines[tone()]||lines.cheeky;let t=fill(pick(set),o||{});$('#say').textContent=t;const b=$('#say');b.classList.remove('bad','great');if(mood)b.classList.add(mood)}
 const T={
  blunder:{cheeky:['{san}?? Oh no. Oh no no no. Thanks very much!','{san}?? Did you mean to do that? Because I’m not giving it back.','{san}?? I’ve seen pigeons play better. Cheers for the gift.','{san}?? Bold strategy: give Big John everything.'],
-  savage:['{san}?? That’s the worst move on the board and you found it. Impressive.','{san}?? My nan wouldn’t play that, and she thinks the horse moves in a straight line.','{san}?? Are you even trying, or is your cat walking on the screen?','{san}?? Unreal. Shall I just set the board up again?'],
+  savage:['{san}?? That’s the worst move on the board and you found it. Impressive.','{san}?? Did you close your eyes before playing that?','{san}?? Are you even trying, or is your cat walking on the screen?','{san}?? Unreal. Shall I just set the board up again?'],
   polite:['{san} is a blunder, unfortunately. {best} was much stronger.','Careful: {san} loses material. Look at {best} instead next time.']},
  mistake:{cheeky:['{san}? Hmm, not your finest. {best} was better.','{san}? I’ll take that, thank you.','{san}? You’re making this easy for me.'],
   savage:['{san}? Woof. {best} was right there, mate.','{san}? I’d say “nice try” but it wasn’t.','{san}? Keep playing like that and this will be quick.'],
@@ -258,25 +260,25 @@ const T={
  allowMate:{cheeky:['{san}?? You’ve just allowed checkmate. Can you see it? Because I can.'],savage:['{san}?? Checkmate incoming. Say goodbye to your king.'],polite:['{san} allows a forced checkmate. Try to spot it next time.']},
  bjOops:{cheeky:['Wait… I definitely meant to do that. It’s a trap. Probably.','Oops. My hand slipped. Totally not a blunder.','Hmm. Pretend you didn’t see that.'],savage:['Okay, that was a bad move. You’ll still mess it up though.','I let you off there. Don’t get used to it.'],polite:['I made a mistake there. See if you can punish it!']},
  bjWinning:{cheeky:['I’m miles ahead. Fancy resigning?','This is going brilliantly. For me.','Getting nervous yet?'],savage:['I’m winning by a mile. Resign button’s on the right.','This is painful to watch, honestly.'],polite:['I’m ahead now. Look for active moves to fight back.']},
- bjLosing:{cheeky:['This is fine. Everything is fine. 🔥','Hmm. You’re actually winning. I don’t like this.'],savage:['Alright, you’re winning. Don’t choke it.'],polite:['You’re ahead! Keep it simple and trade pieces.']},
+ bjLosing:{cheeky:['This is fine. Everything is fine.','Hmm. You’re actually winning. I don’t like this.'],savage:['Alright, you’re winning. Don’t choke it.'],polite:['You’re ahead! Keep it simple and trade pieces.']},
  mateSoon:{cheeky:['I smell checkmate…','I see mate in {n}. Do you?'],savage:['Mate in {n}. Start saying your goodbyes.'],polite:['There’s a forced mate in {n} for me. Can you defend?']}
 };
 /* creepy mode: one word (or close to it), unsettling */
 const CREEPY={
- start:['Fight me. 🥊','Sit down, peasant.','Prepare. 😤','Ready, bozo?','Kneel. 👑'],startBj:['Watch. 😎','Me first, baby.','Bow. 👑'],
- blunder:['BOZO. 🤡','Skill issue.','LOL.','Cooked. 🍳','Yoink. 😈','Clown. 🤡','Thanks, idiot. 💅','Free real estate.','Nom. 🍽️'],
- allowMate:['Cooked. 🍳','Bye bye. 👋','RIP. 🪦','It’s joever.'],
- mistake:['Oof.','Yikes. 😬','Bruh.','Cringe.','Goofy. 🤪','Mid.'],inacc:['Sus. 🤨','Hmm. 🤔','Shaky. 🫨','Nervous? 😏','Eh.'],
- good:['Mid.','Okay. 🙄','Lucky.','Fine. 😒','Meh.','Whatever.','…Sure.'],best:['Who told you? 🤨','Cheater? 🧐','Hmph. 😤','Nerd. 🤓'],brill:['WHAT. 😱','Hacker. 🧑‍💻','No way. 😳'],
- castle:['Coward. 🐔','Hiding? 🫣','Scaredy-cat. 🐱','Wimp.'],retreat:['Coward. 🐔','Wimp. 🥺','Run, baby. 🏃','Chicken. 🐔','Bye then. 👋'],kingWalk:['King’s on holiday? 🏖️','Brave. Stupid. 🤪','Lost? 🗺️'],
- earlyQueen:['Tryhard. 😤','Show-off. 💅','Sweaty. 💦'],check:['Cute. 🥰','Ow. 😐','Rude. 😤','That’s it?'],fork:['Fork?! 🍴 Rude.','Ugh. 🙄','Hacker. 🧑‍💻'],trade:['Scared? 🐔','Wimp.','Boring. 😴'],
- ep:['Holy hell. 🤯','Nerd. 🤓'],promo:['Big deal. 🙄','Show-off. 💅'],opening:['Basic. 🥱','Typical.','NPC move. 🤖'],rookPawn:['…Why? 🤨','Huh? 🤔','Bold. Weird. 🐸'],f3:['Yikes. 😬','LOL. 🤡'],
- youCapture:['Thief! 🦹','Hey! 😠','Give it back. 😤','Rude. 😤'],bjCapture:['Yoink. 😈','Mine. 💅','Nom. 🍽️','Gone. 👋','Delicious. 😋'],bjCheck:['Check, bozo. 😏','Peekaboo. 👀','Knock knock. 🚪','Found you. 👁️'],
- bjMove:['Your move, peasant.','Tick tock. ⏰','I’m waiting. 🥱','I see you. 👁️👄👁️','Go on then. 😏','Scared? 🐔','Think harder. 🧠'],bjOops:['…On purpose. 😅','Trap. Totally. 🙃','Shh. 🤫'],
- bjWinning:['Cooked. 🍳','Just resign. 🏳️','Ratio. 📉','GG go next.'],bjLosing:['Hacks. 🧑‍💻','…Lag. 📶','Impossible. 😤','Mum said it’s my turn.'],mateSoon:['Mate in {n}. 😈','Cooked soon. 🍳','Say goodbye. 👋'],
- think:['…','Hmm. 🤔','Calculating. 🧮','Shh. 🤫'],idle:['Asleep? 😴','Tick tock. ⏰','Hello?? 📞','Scared? 🐔','Still there? 👀'],
- undo:['Coward. 🐔','Cheater. 🧐','Baby. 🍼'],hint:['Cheater. 🧐','Need Mummy? 🍼','Weak. 🥀'],resign:['Coward. 🐔','Rage quit? 😂'],
- bjWin:['GG EZ. 😎','Checkmate, bozo. 👑','Skill issue. 💅'],youWin:['…Lag. 📶','Hacks! 🧑‍💻','Best of 3? 😤']
+ start:['Fight me.','Sit down, peasant.','Prepare.','Ready, bozo?','Kneel.'],startBj:['Watch.','Me first, baby.','Bow.'],
+ blunder:['BOZO.','Skill issue.','LOL.','Cooked.','Yoink.','Clown.','Thanks, idiot.','Free real estate.','Nom.'],
+ allowMate:['Cooked.','Bye bye.','RIP.','It’s joever.'],
+ mistake:['Oof.','Yikes.','Bruh.','Cringe.','Goofy.','Mid.'],inacc:['Sus.','Hmm.','Shaky.','Nervous?','Eh.'],
+ good:['Mid.','Okay.','Lucky.','Fine.','Meh.','Whatever.','…Sure.'],best:['Who told you?','Cheater?','Hmph.','Nerd.'],brill:['WHAT.','Hacker.','No way.'],
+ castle:['Coward.','Hiding?','Scaredy-cat.','Wimp.'],retreat:['Coward.','Wimp.','Run, baby.','Chicken.','Bye then.'],kingWalk:['King’s on holiday?','Brave. Stupid.','Lost?'],
+ earlyQueen:['Tryhard.','Show-off.','Sweaty.'],check:['Cute.','Ow.','Rude.','That’s it?'],fork:['Fork?! Rude.','Ugh.','Hacker.'],trade:['Scared?','Wimp.','Boring.'],
+ ep:['Holy hell.','Nerd.'],promo:['Big deal.','Show-off.'],opening:['Basic.','Typical.','NPC move.'],rookPawn:['…Why?','Huh?','Bold. Weird.'],f3:['Yikes.','LOL.'],
+ youCapture:['Thief!','Hey!','Give it back.','Rude.'],bjCapture:['Yoink.','Mine.','Nom.','Gone.','Delicious.'],bjCheck:['Check, bozo.','Peekaboo.','Knock knock.','Found you.'],
+ bjMove:['Your move, peasant.','Tick tock.','I’m waiting.','I see you.','Go on then.','Scared?','Think harder.'],bjOops:['…On purpose.','Trap. Totally.','Shh.'],
+ bjWinning:['Cooked.','Just resign.','Ratio.','GG go next.'],bjLosing:['Hacks.','…Lag.','Impossible.'],mateSoon:['Mate in {n}.','Cooked soon.','Say goodbye.'],
+ think:['…','Hmm.','Calculating.','Shh.'],idle:['Asleep?','Tick tock.','Hello??','Scared?','Still there?'],
+ undo:['Coward.','Cheater.','Baby.'],hint:['Cheater.','Need help?','Weak.'],resign:['Coward.','Rage quit?'],
+ bjWin:['GG EZ.','Checkmate, bozo.','Skill issue.'],youWin:['…Lag.','Hacks!','Best of 3?']
 };
 function creep(k,o){const w=fill(pick(CREEPY[k]||CREEPY.good),o||{});const b=$('#say'),f=document.querySelector('.say.top img');b.textContent=w;[b,f].forEach(x=>{x.classList.remove('hit');void x.offsetWidth;x.classList.add('hit')});return w}
 const SPECIAL={
@@ -322,7 +324,7 @@ async function preAnalyse(){ // runs while you think
  const fen=game.fen();const r=await analyse(fen);if(!r||game.fen()!==fen){return}
  pre={fen,cp:clampCp(r.cp),raw:r.cp,best:r.best,mate:r.mate};
  // react to Big John's own last move (only when he isn't already commenting on a capture/check)
- if(lastUserView!=null&&!busy&&game.history().length>1&&!game.inCheck()){
+ if(lastUserView!=null&&!busy&&game.history().length>1&&!game.inCheck()&&(tone()!=='creepy'||Math.random()<.35)){
   const swing=pre.cp-lastUserView;
   if(swing>=220&&pre.cp>-300&&lastBj!=='oops'){sayT(T.bjOops);lastBj='oops'}
   else if(r.mate!=null&&r.mate<0&&-r.mate<=5&&lastBj!=='mate'){sayT(T.mateSoon,{n:-r.mate},'bad');lastBj='mate'}
@@ -366,7 +368,11 @@ async function judge(res,fenBefore){
  if(!line)line=fill(pick(T.good[tone()]||T.good.cheeky),o);
  if(o.piece&&o.sq&&(cls==='blunder'||cls==='mistake')){const set=T.hang[tone()]||T.hang.cheeky;line+=' '+fill(pick(set),o)}
  if(res.captured&&!strong&&!sp)line+=' '+fill(pick(SAY.youCapture),{}).replace('{p}',PN[res.captured]).replace('piece',PN[res.captured]);
- if(tone()==='creepy'){const key=(cls&&cls!=='good'&&cls!=='inacc')?cls:(sp?sp[0]:(res.captured?'youCapture':cls||'good'));creep(key,{n:1});render();return}
+ if(tone()==='creepy'){
+  const CH={blunder:1,allowMate:1,brill:1,mistake:.7,best:.3,retreat:.45,castle:.4,kingWalk:.5,earlyQueen:.5,ep:.6,fork:.5,rookPawn:.6,f3:.7,youCapture:.25,trade:.25,check:.2};
+  const key=(cls&&!['good','inacc'].includes(cls))?cls:(sp?sp[0]:(res.captured?'youCapture':null));
+  if(key&&Math.random()<(CH[key]||0)&&!(key===lastKey&&!['blunder','allowMate','brill'].includes(key))){creep(key,{n:1});lastKey=key}else quiet();
+  render();return}
  $('#say').textContent=line;const b=$('#say');b.classList.remove('bad','great');if(mood)b.classList.add(mood);
  render();
 }
@@ -383,8 +389,8 @@ async function bjMove(){
  cg.move(res.from,res.to);render();
  if(finish())return;
  const b=$('#say');b.classList.remove('bad','great');
- if(game.inCheck())say('bjCheck');else if(res.captured)say('bjCapture',PN[res.captured]);
- else if(tone()==='creepy')creep('bjMove');
+ if(tone()==='creepy'){if(game.inCheck()&&Math.random()<.5)creep('bjCheck');else if(res.captured&&VAL[res.captured]>=3&&Math.random()<.5)creep('bjCapture');else if(Math.random()<.06)creep('bjMove');else quiet()}
+ else if(game.inCheck())say('bjCheck');else if(res.captured)say('bjCapture',PN[res.captured]);
  else if(Math.random()<.35)$('#say').textContent=pick([`${PN[res.piece][0].toUpperCase()+PN[res.piece].slice(1)} to ${res.to}. Your move.`,`${res.san}. Beat that.`,`${res.san}. Didn’t see that coming, did you?`,`${res.san}. Your turn, if you dare.`]);
  preAnalyse();
 }
@@ -428,7 +434,7 @@ cg=Chessground($('#board'),{
  events:{change:markBjKing}
 });
 new ResizeObserver(()=>{sizeVar();cg.redrawAll();markBjKing()}).observe($('#board'));sizeVar();
-buildLevels();showStats();$('#tone').value=LS.get('bj_chess_tone','creepy');document.body.classList.toggle('creepy',tone()==='creepy');$('#tone').onchange=()=>{LS.set('bj_chess_tone',$('#tone').value);document.body.classList.toggle('creepy',tone()==='creepy');sayT({creepy:['Roast mode. 🤡'],cheeky:['Cheeky mode. I’ll keep it friendly… ish.'],savage:['Savage mode on. Don’t cry. 🔥'],polite:['Polite coach mode. I’ll explain your moves kindly.']})};
+buildLevels();showStats();$('#tone').value=LS.get('bj_chess_tone','creepy');document.body.classList.toggle('creepy',tone()==='creepy');$('#tone').onchange=()=>{LS.set('bj_chess_tone',$('#tone').value);document.body.classList.toggle('creepy',tone()==='creepy');sayT({creepy:['Roast mode.'],cheeky:['Cheeky mode. I’ll keep it friendly… ish.'],savage:['Savage mode on. Don’t cry.'],polite:['Polite coach mode. I’ll explain your moves kindly.']})};
 $('#new').onclick=()=>newGame(false);
 $('#bAgain').onclick=()=>newGame(false);
 $('#flip').onclick=()=>{cg.toggleOrientation();markBjKing()};

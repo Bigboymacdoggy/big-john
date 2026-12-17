@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;background:#07040a;color:#fff;font:16px/1.4 Inter
 <div class="stage"><canvas id="cv" tabindex="0" aria-label="Pac-John game"></canvas></div>
 <div class="pad"><button class="u" data-d="0,-1" aria-label="Up">▲</button><button class="l" data-d="-1,0" aria-label="Left">◀</button><button class="d" data-d="0,1" aria-label="Down">▼</button><button class="r" data-d="1,0" aria-label="Right">▶</button></div>
 <p class="tip">Arrow keys or WASD to move. Eat a whole pizza to scare the crew, then chase them.</p>
+<script src="../avatar.js?v=1"></script>
 <script src="../crew2d.js?v=1"></script>
 <script>
 (()=>{
@@ -155,7 +156,7 @@ function draw(t){
  if(pl){const X=pl.px*T+T/2,Y=pl.py*T+T/2;c.save();c.translate(X,Y);
   if(state==='dying'){const k=Math.max(0,1-(stateT-.6)/1.2);c.rotate(stateT*10);c.scale(k,k)}
   else{const ang=pl.dy?(pl.dy>0?Math.PI/2:-Math.PI/2)*(pl.face<0?-1:1):0;c.scale(pl.face<0?-1:1,1);c.rotate(ang);const s=1+Math.abs(Math.sin(pl.mouth))*.12;c.scale(s,1/s)}
-  if(head.complete)c.drawImage(head,-T*.62,-T*.62,T*1.24,T*1.24);c.restore()}
+  if(window.BJAvatar&&BJAvatar.drawOn(c,0,0,T*1.1)){}else if(head.complete)c.drawImage(head,-T*.62,-T*.62,T*1.24,T*1.24);c.restore()}
  c.restore();
  // HUD
  c.fillStyle='#fff';c.font='400 20px "Archivo Black",sans-serif';c.textAlign='left';c.fillText(score??0,10,32);c.textAlign='center';c.font='800 12px Inter,sans-serif';c.fillStyle='#ff8a9a';c.fillText('BEST '+Math.max(best,score||0),W/2,20);c.fillStyle='#fff';c.fillText('LEVEL '+(level||1),W/2,36);

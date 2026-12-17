@@ -52,8 +52,9 @@ const lam = (c, o = {}) => new THREE.MeshLambertMaterial(Object.assign({ color: 
 const metal = lam(0x6d6f75), metalDark = lam(0x3c3d42);
 
 /* One animatronic John. ~2.3 m tall, feet at y=0, facing +z. */
-export function makeJohn(kind) {
- const def = CREW[kind];
+/* makeJohn(kind) for the crew, or makeJohn('me', {body, dark, hat, suit}) for a custom John */
+export function makeJohn(kind, custom) {
+ const def = custom || CREW[kind];
  const root = new THREE.Group(); root.name = kind;
  const fur = lam(def.body), furDark = lam(def.dark);
  // legs
@@ -68,16 +69,16 @@ export function makeJohn(kind) {
  const torso = new THREE.Mesh(new RoundedBoxGeometry(.9, .8, .52, 3, .12), fur); torso.position.y = 1.48; root.add(torso);
  const belly = new THREE.Mesh(new RoundedBoxGeometry(.6, .5, .06, 2, .03), lam(0xe9dcc4)); belly.position.set(0, 1.42, .27); root.add(belly);
  // a tear in the suit showing the endoskeleton
- const tear = new THREE.Mesh(new THREE.CircleGeometry(.09, 10), lam(0x111111)); tear.position.set(.28, 1.66, .265); root.add(tear);
- const wire = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .2, 5), lam(0xb85c1e)); wire.position.set(.28, 1.6, .27); wire.rotation.z = .4; root.add(wire);
+ var tear; tear = new THREE.Mesh(new THREE.CircleGeometry(.09, 10), lam(0x111111)); tear.position.set(.28, 1.66, .265); root.add(tear);
+ var wire; wire = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .2, 5), lam(0xb85c1e)); wire.position.set(.28, 1.6, .27); wire.rotation.z = .4; root.add(wire);
  // arms (shoulder pivots so they can sway)
- const arms = [];
+ const arms = [], armMeshes = [];
  for (const sx of [-1, 1]) {
   const sh = new THREE.Group(); sh.position.set(sx * .55, 1.78, 0); root.add(sh);
   const joint = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), metal); sh.add(joint);
-  const up = new THREE.Mesh(new RoundedBoxGeometry(.26, .48, .28, 2, .05), fur); up.position.y = -.3; sh.add(up);
+  const up = new THREE.Mesh(new RoundedBoxGeometry(.26, .48, .28, 2, .05), fur); up.position.y = -.3; sh.add(up); armMeshes.push(up);
   const el = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), metal); el.position.y = -.58; sh.add(el);
-  const fore = new THREE.Mesh(new RoundedBoxGeometry(.22, .42, .24, 2, .05), fur); fore.position.set(0, -.82, .04); sh.add(fore);
+  const fore = new THREE.Mesh(new RoundedBoxGeometry(.22, .42, .24, 2, .05), fur); fore.position.set(0, -.82, .04); sh.add(fore); armMeshes.push(fore);
   const hand = new THREE.Mesh(new RoundedBoxGeometry(.2, .18, .2, 2, .05), metalDark); hand.position.set(0, -1.08, .06); sh.add(hand);
   sh.rotation.x = -.15; sh.rotation.z = sx * .08; arms.push(sh);
  }
@@ -114,10 +115,44 @@ export function makeJohn(kind) {
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(.52, .52, .04, 20), lam(0x6b4423)); brim.position.y = .72; brim.scale.z = .85; headPivot.add(brim);
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(.26, .3, .32, 16), lam(0x6b4423)); crown.position.y = .9; headPivot.add(crown);
   const bandc = new THREE.Mesh(new THREE.CylinderGeometry(.305, .305, .06, 16), lam(0x2a1a0e)); bandc.position.y = .78; headPivot.add(bandc);
- } else {
+ } else if (def.hat === 'tophat') {
+  const blk = lam(0x18161c); const brim = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .04, 24), blk); brim.position.y = .7; headPivot.add(brim);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .5, 24), blk); crown.position.y = .96; headPivot.add(crown);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(.305, .305, .1, 24), lam(0xc8102e)); band.position.y = .77; headPivot.add(band);
+ } else if (def.hat === 'crown') {
+  const gold = lam(0xf5c518, { emissive: 0x3a2a00 }); const ring = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .16, 20, 1, true), gold); ring.position.y = .76; headPivot.add(ring);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, sp = new THREE.Mesh(new THREE.ConeGeometry(.07, .2, 6), gold); sp.position.set(Math.cos(a) * .32, .93, Math.sin(a) * .32); headPivot.add(sp); const gem = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), lam([0xe8364f, 0x2f6fd6, 0x3ddc84][i % 3])); gem.position.set(Math.cos(a) * .345, .76, Math.sin(a) * .345); headPivot.add(gem) }
+ } else if (def.hat === 'beanie') {
+  const knit = lam(0xe8364f); const top = new THREE.Mesh(new THREE.SphereGeometry(.42, 20, 12, 0, 6.283, 0, Math.PI / 2), knit); top.position.y = .62; top.scale.set(1, .7, .92); headPivot.add(top);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.43, .43, .14, 20), lam(0xb0172f)); cuff.position.y = .66; cuff.scale.z = .92; headPivot.add(cuff);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), lam(0xffffff)); pom.position.y = .98; headPivot.add(pom);
+ } else if (def.hat === 'halo') {
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(.3, .04, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffe066 })); halo.rotation.x = Math.PI / 2; halo.position.y = 1.0; headPivot.add(halo);
+ }
+ if ((!def.hat || def.hat === 'none' || !['bow', 'party', 'chef', 'cowboy', 'cap'].includes(def.hat) || custom) && (!def.suit || def.suit === 'none')) {
   const bow = new THREE.Group();
   for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.ConeGeometry(.1, .2, 4), lam(0x111111)); w.rotation.z = sx * Math.PI / 2; w.position.x = sx * .1; bow.add(w) }
-  bow.position.set(0, 1.86, .28); root.add(bow);
+  bow.position.set(0, 1.86, .28); if (def.hat === 'none' || !def.hat || custom) root.add(bow);
+ }
+ // suits
+ if (def.suit && def.suit !== 'none') {
+  const sc = { suit: 0x22232b, tux: 0x111114, hoodie: new THREE.Color(def.body).multiplyScalar(.6).getHex(), tracksuit: 0x1d3fa8, football: 0xffffff }[def.suit];
+  const sm = lam(sc); torso.material = sm; armMeshes.forEach(m => m.material = sm); belly.visible = false; tear.visible = false; wire.visible = false;
+  if (def.suit === 'suit' || def.suit === 'tux') {
+   const shirt = new THREE.Mesh(new THREE.BoxGeometry(.26, .5, .02), lam(0xffffff)); shirt.position.set(0, 1.62, .265); root.add(shirt);
+   for (const sx of [-1, 1]) { const lap = new THREE.Mesh(new THREE.BoxGeometry(.12, .42, .03), sm); lap.position.set(sx * .16, 1.62, .27); lap.rotation.z = sx * .25; root.add(lap) }
+   if (def.suit === 'suit') { const tie = new THREE.Mesh(new THREE.BoxGeometry(.08, .38, .03), lam(0xc8102e)); tie.position.set(0, 1.6, .28); root.add(tie) }
+   else { for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.ConeGeometry(.07, .14, 4), lam(0x111111)); w.rotation.z = sx * Math.PI / 2; w.position.set(sx * .07, 1.82, .29); root.add(w) } }
+  } else if (def.suit === 'hoodie') {
+   const hood = new THREE.Mesh(new THREE.TorusGeometry(.3, .1, 8, 20), sm); hood.position.set(0, 1.9, -.05); hood.rotation.x = Math.PI / 2.4; root.add(hood);
+   const pocket = new THREE.Mesh(new THREE.BoxGeometry(.5, .18, .03), lam(new THREE.Color(sc).multiplyScalar(.8).getHex())); pocket.position.set(0, 1.25, .27); root.add(pocket);
+   for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .3, 5), lam(0xeeeeee)); st.position.set(sx * .08, 1.7, .28); root.add(st) }
+  } else if (def.suit === 'tracksuit') {
+   armMeshes.forEach(m => { const st = new THREE.Mesh(new THREE.BoxGeometry(.04, .44, .3), lam(0xffffff)); st.position.copy(m.position); st.position.x += .12; m.parent.add(st) });
+   const zip = new THREE.Mesh(new THREE.BoxGeometry(.03, .78, .03), lam(0xdddddd)); zip.position.set(0, 1.48, .27); root.add(zip);
+  } else if (def.suit === 'football') {
+   const band = new THREE.Mesh(new THREE.BoxGeometry(.92, .14, .54), lam(0xc8102e)); band.position.y = 1.62; root.add(band);
+  }
  }
  if (def.scale) root.scale.setScalar(def.scale);
  root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false } });

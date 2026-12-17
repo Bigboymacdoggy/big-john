@@ -5,8 +5,11 @@ import { makeJohn } from '../five-nights/models.js';
 const $ = s => document.querySelector(s);
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
 { const tc = document.createElement('canvas'); if (!(tc.getContext('webgl2') || tc.getContext('webgl'))) { $('#loading').textContent = 'John Kart needs 3D graphics (WebGL), which is turned off in this browser. Try Chrome, Safari or Edge.'; throw new Error('No WebGL') } }
-const save = LS.get('bj_kart', { best: {}, wins: 0, char: 'bj', diff: 'normal', sound: true });
+const save = LS.get('bj_kart', { best: {}, wins: 0, char: 'me', diff: 'normal', sound: true });
+const AV = window.BJAvatar ? BJAvatar.get() : { color: '#c8102e', hat: 'none', suit: 'none' };
+const avCol = parseInt(AV.color.slice(1), 16);
 const DRIVERS = {
+ me: { name: 'You', col: avCol, top: 34.5, acc: 23, grip: 2.4, txt: 'Your John', custom: { body: avCol, dark: new THREE.Color(avCol).multiplyScalar(.6).getHex(), hat: AV.hat, suit: AV.suit, name: 'You' } },
  bj: { name: 'Big John', col: 0xc8102e, top: 34, acc: 22, grip: 2.3, txt: 'All-rounder' },
  party: { name: 'Jumbo Janice', col: 0xe0569b, top: 36, acc: 18, grip: 2.0, txt: 'Top speed' },
  chef: { name: 'Johnny Johnson', col: 0xe8b31a, top: 33, acc: 22, grip: 2.7, txt: 'Handling' },
@@ -96,7 +99,7 @@ function makeKart(key) {
  const wheels = [];
  for (const [x, z] of [[-1.05, 1.15], [1.05, 1.15], [-1.1, -1.05], [1.1, -1.05]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .5, 14), lam(0x151515)); w.rotation.z = Math.PI / 2; w.position.set(x, .45, z); g.add(w); wheels.push(w) }
  const wheel = new THREE.Mesh(new THREE.TorusGeometry(.28, .05, 6, 16), lam(0x222222)); wheel.position.set(0, 1.25, .55); wheel.rotation.x = -.9; g.add(wheel);
- const john = makeJohn(key); john.root.scale.setScalar(.74); john.root.position.set(0, .02, -.35); john.arms.forEach(a => { a.rotation.x = -1.15 }); g.add(john.root);
+ const john = makeJohn(key, d.custom); john.root.scale.setScalar(.74); john.root.position.set(0, .02, -.35); john.arms.forEach(a => { a.rotation.x = -1.15 }); g.add(john.root);
  const flame = new THREE.Mesh(new THREE.ConeGeometry(.35, 1.6, 8), new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: .85 })); flame.rotation.x = -Math.PI / 2; flame.position.set(0, .55, -2.1); flame.visible = false; g.add(flame);
  scene.add(g);
  return { key, d, g, wheels, john, flame, x: 0, z: 0, h: 0, v: 0, idx: 0, lap: 0, prog: 0, boost: 0, done: false, time: 0, lane: 0, half: false, drift: 0, driftDir: 0, steer: 0 };
@@ -105,7 +108,7 @@ let racers = [], me = null, mode = 'menu', raceT = 0, count = 0, laps = 3, input
 function nearestIdx(k, x, z) { let best = k.idx, bd = 1e18; for (let o = -25; o <= 40; o++) { const i = (k.idx + o + N) % N; const dd = (pts[i].x - x) ** 2 + (pts[i].z - z) ** 2; if (dd < bd) { bd = dd; best = i } } return best }
 function startRace() {
  for (const r of racers) scene.remove(r.g);
- const order = [save.char, ...Object.keys(DRIVERS).filter(k => k !== save.char)];
+ const order = [save.char, ...Object.keys(DRIVERS).filter(k => k !== save.char && k !== 'me')].slice(0, 4);
  racers = order.map((key, i) => { const k = makeKart(key); const row = Math.floor(i / 2), side = i % 2 ? -1 : 1; const i0 = (N - 6 - row * 6) % N; k.idx = i0; const p = pts[i0].clone().addScaledVector(norm[i0], side * 3.5); k.x = p.x; k.z = p.z; k.h = Math.atan2(tang[i0].x, tang[i0].z); k.lap = 0; k.half = false; k.lane = rnd(-3, 3); k.ai = i !== 0; k.skill = DIFF[save.diff] * rnd(.97, 1.02); return k });
  me = racers[0]; finishOrder = []; raceT = 0; mode = 'count'; count = 3.5; laps = 3; startEngine();
  ['menu', 'results'].forEach(x => $('#' + x).classList.add('hidden')); $('#hud').classList.remove('hidden'); $('#touch').classList.toggle('hidden', !mobile);

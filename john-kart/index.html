@@ -71,6 +71,7 @@ button{font:inherit;color:inherit}
   <div class="row"><button class="btn go" id="go">Race!</button></div>
   <div class="row"><button class="btn" id="sndB">Sound: on</button><button class="btn" id="full">Full screen</button><a class="btn" href="../#games" style="text-decoration:none">Big John home</a></div>
   <p class="small" id="mBest"></p>
+  <p class="small"><a href="../avatar/" style="color:#ffe14a;font-weight:800">Change how your John looks</a></p>
   <p class="small">3 laps. Orange arrows give you a boost. Hold drift while turning, then let go for a boost.</p>
  </div>
  <div class="layer hidden" id="hud"><div id="pos">1<sup>st</sup></div><div id="lap">Lap 1/3</div><div id="time">0:00.00</div><div id="spd">0 km/h</div><canvas id="mini" width="160" height="130"></canvas><div id="count"></div><div id="drift">DRIFT BOOST READY</div><div id="toast"></div><button id="quit">Quit</button></div>
@@ -79,6 +80,7 @@ button{font:inherit;color:inherit}
  <div class="layer" id="loading">Loading the track…</div>
 </div></div>
 <p class="tip">Keys: ↑/W accelerate, ↓/S brake, ←/→ steer, Space or Shift drift, Esc quit. Phones accelerate automatically.</p>
-<script type="module" src="kart.js?v=1"></script>
+<script src="../avatar.js?v=1"></script>
+<script type="module" src="kart.js?v=2"></script>
 </body>
 </html>

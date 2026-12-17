@@ -223,6 +223,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.55}
   <h2 id="gm-h">Fun things</h2>
   <p class="sub">Take a break without leaving Big John.</p>
   <div class="games">
+   <a class="game" href="avatar/" style="border-color:#c8102e"><img class="gimg" id="myJohnCard" src="head-icon.png" alt="" aria-hidden="true"><b>Your John</b><span>Change his colour, give him a hat and a suit. He shows up in the games.</span></a>
    <a class="game" href="chess/"><span class="gi" aria-hidden="true">♚</span><b>Big John Chess</b><span>Play Big John at five levels, find someone online, or learn from scratch.</span></a>
    <a class="game" href="wordle/"><span class="gi" aria-hidden="true">W</span><b>Big John Wordle</b><span>4 to 7 letter words, easy to hard, plus revision words with clues.</span></a>
    <a class="game" href="connect4/"><span class="gi" aria-hidden="true">●</span><b>Connect 4</b><span>Beat Big John on easy, medium or hard, or play anyone online.</span></a>
@@ -556,6 +557,8 @@ try{localStorage.removeItem('bj_turbo')}catch(e){}B.wipeDiskCopies();
 }
 </script>
 
+<script src="avatar.js?v=1"></script>
+<script>window.BJAvatar&&BJAvatar.ready(()=>{const i=document.getElementById('myJohnCard');if(i&&!BJAvatar.isDefault()){i.src=BJAvatar.headURL();i.style.width='52px';i.style.height='52px';i.style.margin='-10px 0 2px -6px'}})</script>
 <script>(()=>{try{const p=JSON.parse(localStorage.bj_profile||'null');const el=document.getElementById('gmProf');if(p&&p.name&&el)el.textContent=`Playing as ${p.name}#${p.tag} · chess rating ${p.elo}`}catch(e){}})()</script>
 <script>document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||a.getAttribute('href').length<2)return;const t=document.querySelector(a.getAttribute('href'));if(!t)return;e.preventDefault();t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});history.replaceState(null,'',location.pathname+location.search)});if(location.hash){const t=document.querySelector(location.hash);history.replaceState(null,'',location.pathname+location.search);if(t)setTimeout(()=>t.scrollIntoView(),50)}</script>
 </body>

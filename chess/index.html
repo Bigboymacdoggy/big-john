@@ -87,6 +87,9 @@ header .back{white-space:nowrap}
 .ctabs a[aria-current=page]{background:#fff;color:var(--red)}
 @media (max-width:480px){.ctabs a{font-size:13px;padding:8px 9px;flex:1;text-align:center}.ctabs .in2{width:100%}}
 .bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
+.cg-wrap piece.king.me{background-image:var(--myhead)!important;background-size:96% auto!important;background-repeat:no-repeat!important;background-position:50% 100%!important}
+.cg-wrap piece.king.me.white{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 3px #fff)}
+.cg-wrap piece.king.me.black{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #000)}
 </style>
 </head>
 <body>
@@ -128,6 +131,8 @@ header .back{white-space:nowrap}
 </main>
 <footer>Chess engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPL-3.0). Board: <a href="https://github.com/lichess-org/chessground">Chessground</a> (GPL-3.0) with cburnett pieces (CC BY-SA 3.0). Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2). Levels are approximate Elo ratings.</footer>
 
+<script src="../avatar.js?v=1"></script>
+<script>window.BJAvatar&&BJAvatar.ready(()=>{if(!BJAvatar.isDefault())document.documentElement.style.setProperty('--myhead',`url(${BJAvatar.headURL()})`);document.documentElement.classList.toggle('hasav',!BJAvatar.isDefault())})</script>
 <script src="profile.js?v=1"></script>
 <script src="vendor/mqtt.min.js"></script>
 <script src="net.js?v=1"></script>
@@ -176,7 +181,7 @@ function say(k,p){if(k==='think'&&$('#tone').value==='creepy')return;if(!Array.i
 function dests(){const d=new Map();if(over)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
 function color(){return game.turn()==='w'?'white':'black'}
 function lastMove(){const h=game.history({verbose:true});const m=h[h.length-1];return m?[m.from,m.to]:undefined}
-function markBjKing(){requestAnimationFrame(()=>{document.querySelectorAll('.cg-wrap piece.king').forEach(p=>p.classList.toggle('bj',p.classList.contains(bj)))})}
+function markBjKing(){requestAnimationFrame(()=>{const av=document.documentElement.classList.contains('hasav');document.querySelectorAll('.cg-wrap piece.king').forEach(p=>{p.classList.toggle('bj',p.classList.contains(bj));p.classList.toggle('me',av&&!p.classList.contains(bj))})})}
 function sizeVar(){const w=$('#board').getBoundingClientRect().width;$('#board').style.setProperty('--sq',(w/8)+'px')}
 
 function render(){

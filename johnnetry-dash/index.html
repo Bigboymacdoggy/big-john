@@ -72,6 +72,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
  <div class="layer card hidden" id="done"><h2>LEVEL COMPLETE!</h2><p id="dInfo"></p><div class="row"><button class="pbtn go" id="dAgain">Play again</button><button class="pbtn" id="dMenu">Menu</button><a class="pbtn" href="../#games" style="text-decoration:none">Big John home</a></div></div>
 </div></div>
 <p class="tip">Practice mode drops checkpoints as you go, so you can learn a level bit by bit.</p>
+<script src="../avatar.js?v=1"></script>
 <script src="engine.js?v=1"></script>
 <script>
 (()=>{
@@ -201,8 +202,8 @@ function draw(t){
  if(!S.dead){const px=sx(S.x+.5),py=sy(S.y+.5);c.save();c.translate(px,py);c.rotate(rot);
   if(S.mode==='ship'){c.fillStyle='#c8102e';c.beginPath();c.moveTo(-TS*.75,TS*.25);c.lineTo(TS*.8,TS*.15);c.lineTo(TS*.55,TS*.45);c.lineTo(-TS*.7,TS*.5);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
    c.fillStyle='#ffe14a';c.beginPath();c.moveTo(-TS*.75,TS*.3);c.lineTo(-TS*(1.05+Math.random()*.25),TS*.38);c.lineTo(-TS*.75,TS*.46);c.fill();
-   if(head.complete)c.drawImage(head,-TS*.42,-TS*.6,TS*.75,TS*.75)}
-  else{c.fillStyle='#fff';c.fillRect(-TS*.5,-TS*.5,TS,TS);if(head.complete)c.drawImage(head,-TS*.5,-TS*.5,TS,TS);c.strokeStyle='#111';c.lineWidth=2;c.strokeRect(-TS*.5,-TS*.5,TS,TS)}
+   if(window.BJAvatar&&BJAvatar.drawOn(c,-TS*.05,-TS*.22,TS*.62)){}else if(head.complete)c.drawImage(head,-TS*.42,-TS*.6,TS*.75,TS*.75)}
+  else{c.fillStyle='#fff';c.fillRect(-TS*.5,-TS*.5,TS,TS);if(window.BJAvatar&&BJAvatar.drawOn(c,0,0,TS*.9)){}else if(head.complete)c.drawImage(head,-TS*.5,-TS*.5,TS,TS);c.strokeStyle='#111';c.lineWidth=2;c.strokeRect(-TS*.5,-TS*.5,TS,TS)}
   c.restore()}
  for(const p of parts){c.globalAlpha=Math.max(0,p.l);c.fillStyle=p.c;c.fillRect(sx(p.x)-TS*.12,sy(p.y)-TS*.12,TS*.24,TS*.24)}c.globalAlpha=1;
  // attempt label in the world

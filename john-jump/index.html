@@ -25,6 +25,7 @@ html,body{margin:0;height:100%;background:#f3ead8;color:#1d1416;font:16px/1.4 In
 <div class="top"><b>John Jump</b><button id="tiltB" hidden>Use tilt</button><button id="snd">Sound on</button><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
 <div class="stage"><canvas id="cv" tabindex="0" aria-label="John Jump game"></canvas></div>
 <p class="tip">Keys: ← → or A D. Phone: hold the left or right side of the screen, or turn on tilt. Tap to shoot.</p>
+<script src="../avatar.js?v=1"></script>
 <script src="../crew2d.js?v=1"></script>
 <script>
 (()=>{
@@ -111,7 +112,7 @@ function draw(t){
  for(const q of parts){c.globalAlpha=Math.max(0,q.l);c.fillStyle=q.c;c.fillRect(q.x-4,sy(q.y)-4,8,8)}c.globalAlpha=1;
  if(p){const x=p.x,y=sy(p.y);c.save();c.translate(x,y);const sq=1+p.squish*.18;c.scale(p.face*(1/sq),sq);if(state==='dead')c.rotate(deadT*6);
   if(rocketT>0){c.fillStyle='#c8102e';c.fillRect(-26,-6,10,30);c.fillRect(16,-6,10,30)}
-  if(head.complete)c.drawImage(head,-24,-24,48,48);else{c.fillStyle='#c8102e';c.fillRect(-20,-20,40,40)}c.restore()}
+  if(window.BJAvatar&&BJAvatar.drawOn(c,0,0,44)){}else if(head.complete)c.drawImage(head,-24,-24,48,48);else{c.fillStyle='#c8102e';c.fillRect(-20,-20,40,40)}c.restore()}
  c.restore();
  // HUD
  c.fillStyle='rgba(255,255,255,.85)';c.fillRect(0,0,W,36);c.fillStyle='#1d1416';c.font='400 22px "Archivo Black",sans-serif';c.textAlign='left';c.fillText(score,12,26);c.font='700 13px Inter,sans-serif';c.textAlign='right';c.fillText(`Best ${best}`,W-12,24);

@@ -65,6 +65,9 @@ header .back{white-space:nowrap}
 .tog{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;font-weight:600}
 .tog input{width:18px;height:18px;min-height:0}
 .bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
+.cg-wrap piece.king.me{background-image:var(--myhead)!important;background-size:96% auto!important;background-repeat:no-repeat!important;background-position:50% 100%!important}
+.cg-wrap piece.king.me.white{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 3px #fff)}
+.cg-wrap piece.king.me.black{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #000)}
 </style>
 </head>
 <body>
@@ -129,6 +132,8 @@ header .back{white-space:nowrap}
   <p class="muted" style="margin-top:12px">Matchmaking and moves go through free public MQTT message brokers (HiveMQ, EMQX and shiftr.io). Your username, rating and online status are visible to other players, and moves are shared with your opponent; nothing else. Ratings are kept on your own device.</p>
  </div>
 </main>
+<script src="../avatar.js?v=1"></script>
+<script>window.BJAvatar&&BJAvatar.ready(()=>{if(!BJAvatar.isDefault())document.documentElement.style.setProperty('--myhead',`url(${BJAvatar.headURL()})`);document.documentElement.classList.toggle('hasav',!BJAvatar.isDefault())})</script>
 <script src="profile.js?v=1"></script>
 <script src="vendor/mqtt.min.js"></script>
 <script src="net.js?v=1"></script>
@@ -156,12 +161,13 @@ class Relay{ // one game's channel, carried by BJNet (MQTT)
 function dests(){const d=new Map();if(over||!conn||!oppReady||colour()!==me)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
 function colour(){return game.turn()==='w'?'white':'black'}
 function toast(t){$('#toast').textContent=t}
+function markMe(){requestAnimationFrame(()=>{const av=document.documentElement.classList.contains('hasav');document.querySelectorAll('.cg-wrap piece.king').forEach(p=>p.classList.toggle('me',av&&p.classList.contains(me)))})}
 function render(){
  const h=game.history({verbose:true}),m=h[h.length-1];
  cg.set({fen:game.fen(),turnColor:colour(),lastMove:m?[m.from,m.to]:undefined,check:game.inCheck()?colour():false,movable:{color:me,dests:dests()}});
  const s=game.history();let html='';for(let i=0;i<s.length;i+=2)html+=`<li>${s[i]} ${s[i+1]||''}</li>`;$('#moves').innerHTML=html;$('#moves').scrollTop=1e6;
  if(!over)$('#status').textContent=!conn?'Friend disconnected':colour()===me?'Your move':'Their move';
- $('#resign').disabled=$('#draw').disabled=over||!conn;
+ $('#resign').disabled=$('#draw').disabled=over||!conn;markMe();
 }
 let opp={name:'Opponent',elo:800},rated=false,oppReady=true;
 function end(text,score){over=true;window.BJPresence&&BJPresence.setStatus('free');let t=text;

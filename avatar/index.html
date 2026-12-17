@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your John | Big John</title>
+<meta name="description" content="Make your own John: pick his colour, hat and suit. He shows up in every Big John game.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#c8102e,#ff5468);--bg:light-dark(#fffdf7,#151012);--ink:light-dark(#1d1416,#f6eeee);--mut:light-dark(#6b5a5d,#c3b2b5);--line:light-dark(#e0d2cb,#4a3a3e);--card:light-dark(#fff3ec,#221a1c);--panel:light-dark(#fff,#1c1517)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+header{background:var(--red);color:#fff}
+header .in{max-width:1000px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font:400 22px/1 "Archivo Black",sans-serif;margin:0;flex:1}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}.bjhome img{width:24px;height:24px}
+main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:22px;align-items:start}
+@media (max-width:760px){main{grid-template-columns:1fr}}
+.stagebox{position:sticky;top:12px;background:radial-gradient(circle at 50% 35%,light-dark(#fff,#2a1f22),var(--card));border:2px solid var(--line);border-radius:22px;padding:14px;text-align:center}
+@media (max-width:760px){.stagebox{position:static}}
+#preview{width:100%;max-width:300px;aspect-ratio:1;display:block;margin:0 auto}
+.stagebox h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:6px 0 2px}
+.stagebox p{margin:0;color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.btn{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:.5em 1em;font-weight:800;cursor:pointer}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff}
+section{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:14px}
+section h3{margin:0 0 10px;font:400 18px/1 "Archivo Black",sans-serif}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.sw label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-left:4px}
+.sw input[type=color]{width:44px;height:44px;border:0;border-radius:50%;padding:0;background:none;cursor:pointer}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.opts button{border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:6px 4px 8px;cursor:pointer;font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.opts button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.opts canvas{width:70px;height:70px}
+.used{font-size:14px;color:var(--mut)}
+.used a{color:var(--red);font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Your John</h1><a class="bjhome" href="../#games">&larr; <img src="../head-icon.png" alt="">Big John</a></div></header>
+<main>
+ <div class="stagebox"><canvas id="preview" width="600" height="600" aria-label="Your John"></canvas><h2 id="who">Your John</h2><p id="desc"></p>
+  <div class="row"><button class="btn" id="rand">Surprise me</button><button class="btn" id="reset">Back to Big John</button></div></div>
+ <div>
+  <section><h3>Colour</h3><div class="sw" id="colors"></div></section>
+  <section><h3>Hat</h3><div class="opts" id="hats"></div></section>
+  <section><h3>Suit</h3><div class="opts" id="suits"></div></section>
+  <section><h3>Where he shows up</h3><p class="used">Your John is saved on this device and used in: <a href="../chess/">Chess</a> (your king), <a href="../flappy/">Flappy John</a>, <a href="../johnnetry-dash/">Johnnetry Dash</a> (your cube), <a href="../pac-john/">Pac-John</a>, <a href="../john-jump/">John Jump</a>, <a href="../connect4/">Connect 4</a> (your counters) and <a href="../john-kart/">John Kart</a> (drive as yourself, suit and all).</p></section>
+ </div>
+</main>
+<script src="../avatar.js?v=1"></script>
+<script>
+const $=s=>document.querySelector(s);
+BJAvatar.ready(()=>{
+ function ui(){const cfg=BJAvatar.get();
+  const pv=$('#preview'),g=pv.getContext('2d');g.clearRect(0,0,600,600);g.drawImage(BJAvatar.bust(600),0,0);
+  const cn=BJAvatar.COLORS.find(c=>c[1].toLowerCase()===cfg.color.toLowerCase());
+  $('#desc').textContent=`${cn?cn[0]:'Custom colour'} · ${BJAvatar.HATS.find(h=>h[0]===cfg.hat)[1]} · ${BJAvatar.SUITS.find(s=>s[0]===cfg.suit)[1]}`;
+  $('#colors').innerHTML=BJAvatar.COLORS.map(([n,c])=>`<button style="background:${c}" data-c="${c}" aria-label="${n}" aria-pressed="${c.toLowerCase()===cfg.color.toLowerCase()}" title="${n}"></button>`).join('')+`<label>Any colour <input type="color" id="custom" value="${cfg.color}"></label>`;
+  $('#colors').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{BJAvatar.set({color:b.dataset.c});ui()});
+  $('#custom').oninput=e=>{BJAvatar.set({color:e.target.value});drawPreviewOnly()};$('#custom').onchange=()=>ui();
+  $('#hats').innerHTML=BJAvatar.HATS.map(([k,n])=>`<button data-h="${k}" aria-pressed="${k===cfg.hat}"><canvas width="140" height="140"></canvas>${n}</button>`).join('');
+  $('#hats').querySelectorAll('button').forEach(b=>{const c=b.querySelector('canvas').getContext('2d');c.drawImage(BJAvatar.bust(140,{...cfg,hat:b.dataset.h,suit:'none'}),0,0);b.onclick=()=>{BJAvatar.set({hat:b.dataset.h});ui()}});
+  $('#suits').innerHTML=BJAvatar.SUITS.map(([k,n])=>`<button data-s="${k}" aria-pressed="${k===cfg.suit}"><canvas width="140" height="140"></canvas>${n}</button>`).join('');
+  $('#suits').querySelectorAll('button').forEach(b=>{const c=b.querySelector('canvas').getContext('2d');c.drawImage(BJAvatar.bust(140,{...cfg,suit:b.dataset.s}),0,0);b.onclick=()=>{BJAvatar.set({suit:b.dataset.s});ui()}});
+ }
+ function drawPreviewOnly(){const g=$('#preview').getContext('2d');g.clearRect(0,0,600,600);g.drawImage(BJAvatar.bust(600),0,0)}
+ $('#rand').onclick=()=>{const p=a=>a[Math.floor(Math.random()*a.length)];BJAvatar.set({color:p(BJAvatar.COLORS)[1],hat:p(BJAvatar.HATS)[0],suit:p(BJAvatar.SUITS)[0]});ui()};
+ $('#reset').onclick=()=>{BJAvatar.set({color:'#c8102e',hat:'none',suit:'none'});ui()};
+ ui();
+});
+</script>
+</body>
+</html>

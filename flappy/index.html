@@ -29,6 +29,7 @@ canvas{display:block;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.25);t
 <header><div class="in"><img src="../head-icon.png" alt=""><h1>Flappy John</h1><button id="mute" aria-pressed="false">Sound on</button><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div></header>
 <div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="Flappy John game. Press space or tap to flap."></canvas></div>
 <p class="sr" id="live" aria-live="polite"></p>
+<script src="../avatar.js?v=1"></script>
 <script>
 (()=>{
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -96,7 +97,7 @@ function draw(){
  ctx.fillStyle=dk?'#335c2c':'#4ea83e';for(let x=-ground;x<W;x+=24){ctx.beginPath();ctx.moveTo(x,GROUND+12);ctx.lineTo(x+12,GROUND+12);ctx.lineTo(x+6,GROUND);ctx.fill()}
  // bird (Big John's head)
  ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(bird.rot);const sq=1+bird.squish*.18;ctx.scale(1/sq*1.0+.0,sq);
- const S=34;if(head.complete&&head.naturalWidth)ctx.drawImage(head,-S/2,-S/2,S,S);else{ctx.fillStyle='#d7263d';ctx.fillRect(-S/2,-S/2,S,S)}
+ const S=34;if(window.BJAvatar&&BJAvatar.drawOn(ctx,0,0,S*.92)){}else if(head.complete&&head.naturalWidth)ctx.drawImage(head,-S/2,-S/2,S,S);else{ctx.fillStyle='#d7263d';ctx.fillRect(-S/2,-S/2,S,S)}
  ctx.restore();
  ctx.restore();
  // flash

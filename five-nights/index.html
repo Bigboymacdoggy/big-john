@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>5 Nights at John's | Big John</title>
+<meta name="description" content="A 3D horror game: survive five night shifts at Big John's Pizzeria. Watch the cameras, shut the doors, and don't run out of power.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&family=VT323&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050304;color:#eee;font:16px/1.4 Inter,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#14080b}
+.top a{color:#ff8a9a;font-weight:700;font-size:14px}
+.top b{flex:1;font:400 18px/1 "Archivo Black",sans-serif;color:#fff}
+.wrap{display:flex;justify-content:center;padding:8px}
+#stage{position:relative;width:min(100vw - 16px,(100dvh - 70px)*1.6,1280px);aspect-ratio:16/10;overflow:hidden;border-radius:14px;background:#000;box-shadow:0 0 0 2px #2a1015;touch-action:none}
+#stage:fullscreen{width:min(100vw,100dvh*1.6);border-radius:0;margin:auto}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage.camview #gl{filter:grayscale(.55) sepia(.25) hue-rotate(60deg) contrast(1.15) brightness(1.05)}
+.layer{position:absolute;inset:0}
+.hidden{display:none!important}
+#static{position:absolute;inset:0;width:100%;height:100%;opacity:.12;mix-blend-mode:screen;pointer-events:none;z-index:3}
+#static.burst{opacity:.9}
+.scan{position:absolute;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.18) 3px 4px)}
+.vign{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75))}
+#menu{z-index:10;display:flex;flex-direction:column;justify-content:center;padding:4% 5%;background:linear-gradient(90deg,rgba(0,0,0,.85) 0,rgba(0,0,0,.4) 45%,transparent 70%)}
+#menu h1{font:400 clamp(28px,6.4vw,74px)/.92 "Archivo Black",sans-serif;margin:0 0 4%;color:#efe3e3;text-shadow:0 0 22px #c8102e,0 4px 0 #400;animation:flickT 6s infinite}
+#menu h1 span{display:block;font-size:.5em;color:#ff4d66}
+@keyframes flickT{0%,92%,100%{opacity:1}93%{opacity:.3}95%{opacity:1}96%{opacity:.5}}
+.menu{display:flex;flex-direction:column;align-items:flex-start;gap:.15em}
+.menu button{background:none;border:0;font:400 clamp(20px,3.4vw,40px)/1.15 VT323,monospace;color:#cfc8c8;cursor:pointer;padding:0}
+.menu button:hover,.menu button:focus-visible{color:#fff;text-shadow:0 0 12px #ff4d66}
+.menu button::before{content:">> ";opacity:0}.menu button:hover::before,.menu button:focus-visible::before{opacity:1}
+.stars{font:400 clamp(18px,2.6vw,30px) VT323,monospace;color:#ffd75e;margin-top:3%}
+.small{font-size:clamp(10px,1.4vw,13px);color:#a99;max-width:42%;margin-top:2%}
+#crew{z-index:10;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:2% 3% 3%}
+#crew .names{display:grid;grid-template-columns:repeat(4,1fr);width:92%;text-align:center;font:400 clamp(14px,2.4vw,28px)/1.1 VT323,monospace}
+#crew .names small{display:block;color:#aaa;font-size:.7em}
+#crew button{margin-top:2%;background:none;border:2px solid #777;border-radius:8px;color:#fff;font:400 clamp(16px,2.6vw,28px)/1 VT323,monospace;padding:.2em .8em;cursor:pointer}
+#crew h2{position:absolute;top:4%;left:0;right:0;text-align:center;font:400 clamp(20px,4vw,44px)/1 "Archivo Black",sans-serif;color:#eee;text-shadow:0 0 14px #c8102e;margin:0}
+.ctrl{position:absolute;top:28%;display:flex;flex-direction:column;gap:clamp(6px,1.4vw,14px);width:8.5%;z-index:5}
+.ctrl.l{left:1.2%}.ctrl.r{right:1.2%}
+.ctrl button{aspect-ratio:1;border-radius:14%;border:3px solid #444;background:#262626;color:#ccc;font:800 clamp(9px,1.35vw,15px)/1 Inter,sans-serif;cursor:pointer;box-shadow:inset 0 -6px 0 rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.5);padding:0}
+.ctrl button.door.on{background:#b3122d;border-color:#ff4d66;color:#fff}
+.ctrl button.light.on{background:#e8e2a8;border-color:#fff7b0;color:#222}
+.ctrl button:disabled{opacity:.35}
+.hud{position:absolute;z-index:6;font:400 clamp(16px,2.6vw,32px)/1 VT323,monospace;color:#eee;text-shadow:0 2px 0 #000}
+.hud.tr{top:3%;right:3%;text-align:right}.hud.bl{left:3%;bottom:4%}
+.hud small{display:block;font-size:.7em;color:#bbb}
+.usage{display:inline-flex;gap:3px;vertical-align:middle;margin-left:6px}
+.usage i{width:clamp(6px,1vw,12px);height:clamp(12px,2vw,22px);background:#3c3;display:block}
+.usage i:nth-child(3){background:#dd3}.usage i:nth-child(4),.usage i:nth-child(5){background:#d33}
+#camBtn{position:absolute;z-index:8;left:50%;bottom:2.5%;transform:translateX(-50%);width:38%;height:8%;border:2px solid #777;border-radius:8px;background:rgba(40,40,40,.8);color:#ddd;font:400 clamp(16px,2.6vw,28px)/1 VT323,monospace;cursor:pointer;letter-spacing:.2em}
+#camBtn:hover{background:rgba(70,70,70,.9)}
+#camUI{z-index:4}
+#stage.camview .ctrl{display:none}
+#stage.camview #call{top:auto;bottom:13%;left:3%;right:42%}
+.camlabel{position:absolute;left:3%;top:3%;font:400 clamp(18px,3vw,34px)/1 VT323,monospace;color:#fff;text-shadow:0 2px 0 #000}
+.rec{position:absolute;left:3%;top:11%;font:400 clamp(14px,2vw,22px)/1 VT323,monospace;color:#f44}
+.rec::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#f33;margin-right:.3em;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+#camOff{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(24px,5vw,60px)/1 VT323,monospace;color:#ddd;background:#000}
+#map{position:absolute;right:2%;bottom:13%;width:36%;aspect-ratio:1.25;background:rgba(0,0,0,.55);border:2px solid #aaa;border-radius:6px}
+#map .rm{position:absolute;border:2px solid #bbb;background:rgba(55,55,55,.85);color:#fff;font:400 clamp(10px,1.5vw,16px)/1 VT323,monospace;cursor:pointer;display:grid;place-items:center;padding:0;border-radius:3px}
+#map .rm.on{background:#3a8a3a;border-color:#9f9}
+#map .you{position:absolute;left:42%;top:84%;width:16%;height:13%;border:2px dashed #888;color:#aaa;font:400 clamp(9px,1.3vw,14px)/1 VT323,monospace;display:grid;place-items:center}
+.camnote{position:absolute;left:3%;bottom:14%;font:400 clamp(14px,2vw,22px)/1.1 VT323,monospace;color:#9f9;max-width:55%}
+#call{position:absolute;z-index:9;left:30%;right:15%;top:3%;background:rgba(10,10,10,.88);border:2px solid #4a4;border-radius:10px;padding:1.2% 2%;font:400 clamp(13px,1.9vw,21px)/1.2 VT323,monospace;color:#cfc}
+#call b{color:#8f8}
+#call button{float:right;background:#222;border:1px solid #6a6;color:#cfc;font:inherit;border-radius:6px;padding:0 8px;margin-left:8px;cursor:pointer}
+.card{z-index:15;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3%;text-align:center;padding:5%}
+.card h2{font:400 clamp(30px,7vw,84px)/1 VT323,monospace;margin:0;color:#fff}
+.card p{font:400 clamp(16px,2.6vw,28px)/1.2 VT323,monospace;color:#ccc;margin:0;max-width:80%}
+.card .row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.card button{background:none;border:2px solid #888;border-radius:8px;color:#fff;font:400 clamp(18px,3vw,30px)/1 VT323,monospace;padding:.3em .9em;cursor:pointer}
+.card button:hover{border-color:#ff4d66;color:#ff8a9a}
+#six h2{animation:six 3s ease-out}
+@keyframes six{0%{letter-spacing:.6em;opacity:0}40%{opacity:1}}
+#intro{background:#000}
+#loading{z-index:30;background:#000;display:grid;place-items:center;font:400 28px VT323,monospace;color:#aaa}
+.tip{color:#888;font-size:13px;text-align:center;margin:6px 12px}
+.tip.rot{display:none}
+@media (orientation:portrait) and (max-width:700px){.tip.rot{display:block}}
+</style>
+</head>
+<body>
+<div class="top"><b>5 Nights at John’s</b><a href="../">Back to Big John</a></div>
+<p class="tip rot">Turn your phone sideways, or press Full screen on the menu.</p>
+<div class="wrap"><div id="stage">
+ <canvas id="gl"></canvas>
+ <canvas id="static" width="160" height="100"></canvas><div class="scan"></div><div class="vign"></div>
+ <div class="layer hidden" id="menu">
+  <h1>5 Nights<span>at John’s</span></h1>
+  <div class="menu">
+   <button id="bNew">New game</button>
+   <button id="bCont">Continue</button>
+   <button id="bSix" class="hidden">Night 6</button>
+   <button id="bCrew">Meet the crew</button>
+   <button id="bScare">Jump scares: full</button>
+   <button id="bFull">Full screen</button>
+  </div>
+  <div class="stars" id="stars"></div>
+  <p class="small">Big John’s Pizzeria needs a night guard. Survive from 12 AM to 6 AM. Contains jump scares and loud noises.</p>
+ </div>
+ <div class="layer hidden" id="crew"><h2>The crew</h2>
+  <div class="names"><div style="color:#ff8ac4">Jumbo Janice<small>Right door</small></div><div style="color:#ff6a7f">Big John<small>Left door</small></div><div style="color:#ffd04a">Johnny Johnson<small>Right door</small></div><div style="color:#6fe08f">Jeff<small>Runs at the left door</small></div></div>
+  <button id="crewBack">Back</button></div>
+ <div class="layer hidden" id="playUI">
+  <div class="ctrl l" id="hudL"><button class="door" id="dL" aria-pressed="false">DOOR</button><button class="light" id="lL" aria-pressed="false">LIGHT</button></div>
+  <div class="ctrl r"><button class="door" id="dR" aria-pressed="false">DOOR</button><button class="light" id="lR" aria-pressed="false">LIGHT</button></div>
+  <div class="hud tr"><span id="clock">12 AM</span><small id="nightTxt">Night 1</small></div>
+  <div class="hud bl">Power left: <span id="pow">100</span>%<br><small>Usage <span class="usage" id="usage"></span></small></div>
+  <div class="layer hidden" id="camUI"><div id="camOff" class="hidden">CAMERA OFFLINE</div><div class="camlabel" id="camLabel">CAM 1</div><div class="rec">REC</div><div class="camnote" id="camNote"></div><div id="map"></div></div>
+  <button id="camBtn" aria-label="Open or close cameras">▲ CAMERAS ▲</button>
+  <div id="call" class="hidden"><button id="callX">Mute call</button><b>Phone:</b> <span id="callTxt"></span></div>
+ </div>
+ <div class="layer card hidden" id="dead"><h2>GAME OVER</h2><p id="deadTxt"></p><div class="row"><button id="retry">Try again</button><button id="toTitle">Menu</button></div></div>
+ <div class="layer card hidden" id="six"><h2>6 AM</h2><p id="sixTxt"></p><div class="row"><button id="nextN">Next night</button><button id="toTitle2">Menu</button></div></div>
+ <div class="layer card hidden" id="intro"><h2 id="introN">Night 1</h2><p>12:00 AM</p></div>
+ <div class="layer" id="loading">Loading the pizzeria…</div>
+</div></div>
+<p class="tip">Look left and right by moving to the edges of the screen (or dragging on a phone). Doors and lights use power. Keys: A/D doors, Q/E lights, space cameras.</p>
+<script type="module" src="game.js?v=1"></script>
+<script>setTimeout(()=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('hidden'))l.textContent='Couldn’t start 3D. This game needs WebGL. Try another browser.'},15000)</script>
+</body>
+</html>

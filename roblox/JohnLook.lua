@@ -1,10 +1,10 @@
 -- Turns a Roblox character into a John: square head with a face, one colour, a hat and a suit.
 local L = {}
-L.COLOURS = { "#c8102e", "#e0569b", "#ff8a2a", "#f5c518", "#7ac943", "#2bb24c", "#1fa8a0", "#2f6fd6", "#7b3fd1", "#8a5a34", "#8c8c96", "#222222" }
+L.COLOURS = { "#c8102e", "#e0569b", "#f26b1d", "#e8b31a", "#7cc63a", "#2f9d55", "#1fa8a0", "#2f6fd6", "#7b3fd1", "#8a5a34", "#8c8c96", "#2a2a30" }
 L.HATS = { "none", "tophat", "crown", "cap", "cowboy", "party", "chef", "bow", "beanie", "halo" }
-L.HAT_NAMES = { none = "No hat", tophat = "Top hat", crown = "Crown", cap = "Cap", cowboy = "Cowboy", party = "Party", chef = "Chef", bow = "Bow", beanie = "Beanie", halo = "Halo" }
+L.HAT_NAMES = { none = "No hat", tophat = "Top hat", crown = "Crown", cap = "Cap", cowboy = "Cowboy hat", party = "Party hat", chef = "Chef hat", bow = "Bow", beanie = "Beanie", halo = "Halo" }
 L.SUITS = { "none", "suit", "tux", "hoodie", "tracksuit", "football" }
-L.SUIT_NAMES = { none = "Just John", suit = "Suit", tux = "Tux", hoodie = "Hoodie", tracksuit = "Tracksuit", football = "Football kit" }
+L.SUIT_NAMES = { none = "Just John", suit = "Suit and tie", tux = "Tuxedo", hoodie = "Hoodie", tracksuit = "Tracksuit", football = "Football kit" }
 L.DEFAULT = { c = "#c8102e", h = "none", s = "none" }
 
 function L.hex(h)
@@ -17,6 +17,13 @@ function L.sanitize(d)
 	d = type(d) == "table" and d or {}
 	local c = tostring(d.c or L.DEFAULT.c)
 	if not c:match("^#%x%x%x%x%x%x$") then c = L.DEFAULT.c end
+	c = c:lower()
+	if not has(L.COLOURS, c) then -- snap to the nearest website colour
+		local n = tonumber(c:sub(2), 16); local r, g, b = math.floor(n / 65536), math.floor(n / 256) % 256, n % 256
+		local best, bd = L.DEFAULT.c, 1e9
+		for _, h in ipairs(L.COLOURS) do local m = tonumber(h:sub(2), 16); local dd = (math.floor(m / 65536) - r) ^ 2 + (math.floor(m / 256) % 256 - g) ^ 2 + (m % 256 - b) ^ 2 if dd < bd then bd = dd; best = h end end
+		c = best
+	end
 	return { c = c:lower(), h = has(L.HATS, d.h) and d.h or "none", s = has(L.SUITS, d.s) and d.s or "none" }
 end
 

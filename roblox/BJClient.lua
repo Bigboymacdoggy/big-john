@@ -12,25 +12,27 @@ local UI = require(BJ:WaitForChild("UI"))
 local Look = require(BJ:WaitForChild("JohnLook"))
 local Remotes = BJ:WaitForChild("Remotes")
 
+-- same names, words and icons as the website's "Fun things" cards. hb = header bar colour, hi = head icon in the header
+local DARKBAR = { tris = Color3.fromRGB(28, 16, 34), pac = Color3.fromRGB(26, 10, 18), jd = Color3.fromRGB(20, 10, 28) }
 local GAMES = {
-	{ id = "Avatar", name = "Your John", desc = "Pick your colour, hat and suit", kind = "avatar", col = Color3.fromRGB(200, 16, 46) },
-	{ id = "Wordle", name = "John Wordle", desc = "Guess the hidden word", kind = "screen", col = Color3.fromRGB(43, 178, 76) },
-	{ id = "Johntris", name = "Johntris", desc = "Stack the blocks, clear lines", kind = "screen", col = Color3.fromRGB(123, 63, 209) },
-	{ id = "Flappy", name = "Flappy John", desc = "Tap to flap through the pipes", kind = "screen", col = Color3.fromRGB(53, 201, 240) },
-	{ id = "PacJohn", name = "Pac-John", desc = "Eat the pizza, dodge the crew", kind = "screen", col = Color3.fromRGB(245, 197, 24) },
-	{ id = "JohnJump", name = "John Jump", desc = "Bounce up an endless tower", kind = "screen", col = Color3.fromRGB(122, 201, 67) },
-	{ id = "Johnnetry", name = "Johnnetry Dash", desc = "Jump to the beat", kind = "screen", col = Color3.fromRGB(255, 61, 127) },
-	{ id = "Connect4", name = "Connect 4", desc = "Four in a row vs Big John", kind = "screen", col = Color3.fromRGB(47, 111, 214) },
-	{ id = "Battleships", name = "Battleships", desc = "Sink Big John's fleet", kind = "screen", col = Color3.fromRGB(31, 168, 160) },
-	{ id = "Chess", name = "Big John Chess", desc = "Chess with trash talk", kind = "screen", col = Color3.fromRGB(138, 90, 52) },
-	{ id = "Obby", name = "John's Obby", desc = "14 stages to the trophy", kind = "zone", col = Color3.fromRGB(255, 138, 42) },
-	{ id = "Ragdoll", name = "John Ragdoll Engine", desc = "Push people over", kind = "zone", col = Color3.fromRGB(176, 79, 224) },
-	{ id = "Backrooms", name = "Big John's Backrooms", desc = "He's in here with you", kind = "zone", col = Color3.fromRGB(201, 176, 74) },
-	{ id = "JohnRun", name = "John Run", desc = "Run, Big John is behind you", kind = "zone", col = Color3.fromRGB(230, 60, 60) },
-	{ id = "JohnKart", name = "John Kart", desc = "Race the crew", kind = "zone", col = Color3.fromRGB(61, 220, 132) },
-	{ id = "Bowling", name = "Big John Bowling", desc = "Ten frames, Big John pins", kind = "zone", col = Color3.fromRGB(255, 59, 138) },
-	{ id = "FiveNights", name = "5 Nights at John's", desc = "Survive until 6 AM", kind = "zone", col = Color3.fromRGB(70, 60, 80) },
-	{ id = "JTA", name = "John Theft Auto", desc = "Cars, cops and pizza", kind = "zone", col = Color3.fromRGB(255, 179, 107) },
+	{ id = "Avatar", name = "Your John", title = "Your John", desc = "Pick your colour, hat and suit. Used in all the games.", kind = "avatar", head = true },
+	{ id = "Chess", name = "Big John Chess", desc = "Play Big John at five levels, or learn from scratch.", kind = "screen", icon = "chess", hi = true },
+	{ id = "Wordle", name = "Big John Wordle", desc = "4 to 7 letter words, easy to hard.", kind = "screen", icon = "wordle", hi = true },
+	{ id = "Connect4", name = "Connect 4", desc = "Beat Big John on easy, medium or hard.", kind = "screen", icon = "connect4", hi = true },
+	{ id = "Battleships", name = "Battleships", desc = "Sink Big John’s fleet before he sinks yours.", kind = "screen", icon = "battle", hi = true },
+	{ id = "Flappy", name = "Flappy John", desc = "Tap to flap his head through the pipes. Chase the gold medal.", kind = "screen", head = true, hi = true },
+	{ id = "FiveNights", name = "5 Nights at John’s", desc = "3D horror. Survive the night shift at Big John’s Pizzeria. Jump scares!", kind = "zone", head = "dark" },
+	{ id = "Johnnetry", name = "Johnnetry Dash", desc = "Jump and fly Big John’s head through spikes to the beat. Three levels.", kind = "screen", icon = "jd", hb = DARKBAR.jd },
+	{ id = "JohnKart", name = "John Kart", desc = "3D kart racing against the crew. Drift, boost and win three laps.", kind = "zone", icon = "kart" },
+	{ id = "PacJohn", name = "Pac-John", desc = "Eat every pizza slice while the crew chase you round the maze.", kind = "screen", icon = "pac", hb = DARKBAR.pac },
+	{ id = "Johntris", name = "Johntris", desc = "Stack the falling Big John blocks and clear lines.", kind = "screen", icon = "tris", hb = DARKBAR.tris },
+	{ id = "JohnJump", name = "John Jump", desc = "Bounce Big John up an endless tower. Springs, rockets and the crew.", kind = "screen", icon = "jump" },
+	{ id = "JohnRun", name = "John Run", desc = "3D endless runner. Big John is right behind you. Dodge, jump, slide.", kind = "zone", icon = "run" },
+	{ id = "Obby", name = "John's Obby", desc = "3D obstacle course in the sky. 14 stages of lava, spinners and jump pads.", kind = "zone", icon = "obby", online = true },
+	{ id = "Bowling", name = "Big John Bowling", desc = "Ten-pin bowling in 3D. Bowl solo or take on Big John.", kind = "zone", icon = "bowl" },
+	{ id = "Ragdoll", name = "John Ragdoll Engine", desc = "3D sandbox where everyone goes floppy. Push, fling, launch and slide.", kind = "zone", icon = "rag", online = true },
+	{ id = "Backrooms", name = "Big John's Backrooms", desc = "First-person horror. Endless yellow rooms, and Big John is in here with you.", kind = "zone", icon = "back" },
+	{ id = "JTA", name = "John Theft Auto", desc = "Open-world John City. Borrow cars, race, deliver pizzas, hit stunt ramps and lose the police.", kind = "zone", icon = "jta" },
 }
 
 local gui = UI.new("ScreenGui", { Name = "BigJohn", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 10 }, player:WaitForChild("PlayerGui"))
@@ -62,47 +64,90 @@ UI.corner(toastF, 22)
 local toastN = 0
 local function toast(t) toastN += 1; local n = toastN; toastF.Text = t; toastF.Visible = true; task.delay(2.4, function() if toastN == n then toastF.Visible = false end end) end
 
------------------------------------------------------------------ the menu
-local menu = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.DARK, BorderSizePixel = 0 }, gui)
-UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.RED, UI.DARK), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(.45, 0), NumberSequenceKeypoint.new(1, 0) }) }, menu)
-local header = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, 56), Size = UDim2.new(1, 0, 0, 90) }, menu)
-UI.list(header, Enum.FillDirection.Horizontal, 16)
-local bigHead = UI.head(header, UI.RED, 80); UI.stroke(bigHead, UI.WHITE, 3)
-local titleBox = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(460, 90) }, header)
-UI.label(titleBox, "BIG JOHN'S GAMES", 44, { Size = UDim2.new(1, 0, 0, 52), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
-UI.label(titleBox, "Pick a game. Your John comes with you.", 18, { Position = UDim2.fromOffset(0, 56), Size = UDim2.new(1, 0, 0, 24), Font = UI.BODY, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(255, 220, 220) })
-local grid = UI.new("ScrollingFrame", { Position = UDim2.new(0, 16, 0, 156), Size = UDim2.new(1, -32, 1, -170), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Selectable = false }, menu)
-local layout = UI.new("UIGridLayout", { CellPadding = UDim2.fromOffset(12, 12), CellSize = UDim2.new(.25, -12, 0, 150), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, grid)
-UI.new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 24), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }, grid)
+----------------------------------------------------------------- the menu: the website's hero and "Fun things" section
+local Art = UI.Art
+local function myLookEarly() local ok, d = pcall(function() return HttpService:JSONDecode(player:GetAttribute("JohnLook") or "") end) return Look.sanitize(ok and d or nil) end
+local menu = UI.new("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.BG, BorderSizePixel = 0, ScrollBarThickness = 8, ScrollBarImageColor3 = UI.LINE2, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Selectable = false }, gui)
+UI.list(menu, Enum.FillDirection.Vertical, 0, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+-- hero
+local hero = UI.new("Frame", { BackgroundColor3 = UI.RED, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 330), LayoutOrder = 1 }, menu)
+local heroIn = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.fromScale(.5, 0), Size = UDim2.new(1, -48, 1, 0) }, hero)
+UI.new("UISizeConstraint", { MaxSize = Vector2.new(1160, 400) }, heroIn)
+local wordBig = UI.label(heroIn, "Big", 96, { FontFace = UI.H, TextColor3 = UI.WHITE, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(0, 46), Size = UDim2.fromOffset(200, 110), TextWrapped = false })
+local johnBox = UI.new("Frame", { BackgroundColor3 = UI.HI, BorderSizePixel = 0, Position = UDim2.fromOffset(212, 52), Size = UDim2.fromOffset(300, 112), Rotation = -2 }, heroIn)
+UI.label(johnBox, "John", 96, { FontFace = UI.H, TextColor3 = UI.INK, Size = UDim2.fromScale(1, 1), TextWrapped = false })
+UI.label(heroIn, "Big John's games, in Roblox. Pick one below. Your John comes with you into every game.", 22, { FontFace = UI.T, TextColor3 = UI.WHITE, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(0, 182), Size = UDim2.new(.52, 0, 0, 70) })
+local heroBtns = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 262), Size = UDim2.new(.6, 0, 0, 48) }, heroIn)
+UI.list(heroBtns, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Left)
+local circle = UI.new("Frame", { AnchorPoint = Vector2.new(1, .5), Position = UDim2.new(1, -20, .5, 0), Size = UDim2.fromOffset(280, 280), BackgroundColor3 = UI.WHITE }, heroIn)
+UI.corner(circle, 140)
+local heroHead
+local function drawHeroHead() if heroHead then heroHead:Destroy() end heroHead = Art.icon(circle, myLookEarly(), 170, { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5) }) end
+drawHeroHead(); player:GetAttributeChangedSignal("JohnLook"):Connect(drawHeroHead)
+local bubble = UI.label(heroIn, "Go on then. Pick a game.", 17, { BackgroundColor3 = UI.WHITE, BackgroundTransparency = 0, TextColor3 = UI.INK, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -250, 0, 20), Size = UDim2.fromOffset(240, 60) })
+UI.corner(bubble, 16); UI.pad(bubble, 10, 16)
+local function fitHero()
+	local w = heroIn.AbsoluteSize.X
+	circle.Visible = w > 760; bubble.Visible = w > 760
+end
+heroIn:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHero); task.defer(fitHero)
+-- "Fun things"
+local sec = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -48, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, menu)
+UI.new("UISizeConstraint", { MaxSize = Vector2.new(1160, 100000) }, sec)
+UI.new("UIPadding", { PaddingTop = UDim.new(0, 44), PaddingBottom = UDim.new(0, 56) }, sec)
+UI.list(sec, Enum.FillDirection.Vertical, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
+UI.h(sec, "Fun things", 48, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 60) })
+UI.text(sec, "Take a break without leaving Big John.", 17, { LayoutOrder = 2 })
+local grid = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, sec)
+UI.new("UIPadding", { PaddingTop = UDim.new(0, 18) }, grid)
+local layout = UI.new("UIGridLayout", { CellPadding = UDim2.fromOffset(14, 14), CellSize = UDim2.new(.2, -12, 0, 196), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Left }, grid)
 local function fitGrid()
 	local w = grid.AbsoluteSize.X
-	local cols = math.clamp(math.floor(w / 230), 2, 6)
-	layout.CellSize = UDim2.new(1 / cols, -12, 0, w < 520 and 130 or 150)
+	local cols = math.max(1, math.floor((w + 14) / (210 + 14)))
+	layout.CellSize = UDim2.new(1 / cols, -14 * (cols - 1) / cols, 0, w < 500 and 170 or 196)
 end
 grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitGrid); task.defer(fitGrid)
 
 local tiles = {}
 local openGame
+local cardHeads = {}
 for i, g in ipairs(GAMES) do
-	local t = UI.new("TextButton", { Text = "", LayoutOrder = i, BackgroundColor3 = g.col, AutoButtonColor = true, Selectable = true }, grid)
-	UI.corner(t, 16); UI.stroke(t, Color3.new(1, 1, 1), 0)
-	local ring = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = "", Size = UDim2.fromScale(1, 1) }); UI.corner(ring, 18); UI.new("UIStroke", { Color = UI.YELLOW, Thickness = 5 }, ring); t.SelectionImageObject = ring
-	UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)) }, t)
-	local h = UI.head(t, g.id == "Avatar" and UI.RED or g.col:Lerp(Color3.new(1, 1, 1), .25), 46); h.Position = UDim2.fromOffset(12, 12); UI.stroke(h, Color3.new(1, 1, 1), 2)
-	if g.id == "Avatar" then t:SetAttribute("avatarTile", true) end
-	UI.label(t, g.name, 20, { Position = UDim2.fromOffset(12, 66), Size = UDim2.new(1, -24, 0, 26), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextStrokeTransparency = .6 })
-	UI.label(t, g.desc, 14, { Position = UDim2.fromOffset(12, 94), Size = UDim2.new(1, -24, 0, 34), Font = UI.BODY, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(255, 255, 255), TextTransparency = .1 })
-	local tag = g.kind == "zone" and "3D" or g.kind == "avatar" and "YOU" or "2D"
-	local tg = UI.label(t, tag, 13, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 22), BackgroundTransparency = .3, BackgroundColor3 = Color3.new(0, 0, 0) }); UI.corner(tg, 11)
+	local t = UI.new("TextButton", { Text = "", LayoutOrder = i, BackgroundColor3 = UI.PANEL, AutoButtonColor = false, Selectable = true }, grid)
+	UI.corner(t, 18); local st = UI.stroke(t, g.id == "Avatar" and UI.RED or UI.LINE, 2)
+	UI.ring(t, 18); UI.pad(t, 18)
+	t.MouseEnter:Connect(function() st.Color = UI.RED end); t.MouseLeave:Connect(function() if g.id ~= "Avatar" then st.Color = UI.LINE end end)
+	t.SelectionGained:Connect(function() st.Color = UI.RED end); t.SelectionLost:Connect(function() if g.id ~= "Avatar" then st.Color = UI.LINE end end)
+	if g.head then
+		local h = Art.icon(t, g.id == "Avatar" and myLookEarly() or { c = "#c8102e" }, 38, { Position = UDim2.fromOffset(0, 2) })
+		if g.head == "dark" then for _, im in ipairs(h:GetDescendants()) do if im:IsA("ImageLabel") then im.ImageColor3 = Color3.fromRGB(128, 128, 128) end end end
+		if g.id == "Avatar" then cardHeads.avatar = h end
+	else
+		UI.new("ImageLabel", { BackgroundTransparency = 1, Image = Art.id(Art.ICON[g.icon]), ImageColor3 = UI.RED, Size = UDim2.fromOffset(38, 38), Position = UDim2.fromOffset(-2, 0) }, t)
+	end
+	if g.online then
+		local tag = UI.label(t, "  ONLINE", 11, { FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Heavy), TextColor3 = UI.WHITE, BackgroundTransparency = 0, BackgroundColor3 = UI.ONLINE, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -6), Size = UDim2.fromOffset(74, 22) })
+		UI.corner(tag, 11)
+		local dot = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(182, 255, 207), Size = UDim2.fromOffset(7, 7), Position = UDim2.fromOffset(9, 7.5) }, tag); UI.corner(dot, 4)
+	end
+	UI.label(t, g.name, 19, { FontFace = UI.TB, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 26), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	UI.label(t, g.desc, 14, { FontFace = UI.T, TextColor3 = UI.MUT, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 1, -80), LineHeight = 1.15 })
 	t.Activated:Connect(function() openGame(g) end)
 	tiles[i] = t
 end
+for _, d in ipairs({ { "Your John", GAMES[1] }, { "Random game", "random" } }) do
+	local b = UI.button(heroBtns, d[1], { BackgroundColor3 = d[2] == "random" and UI.RED or UI.WHITE, TextColor3 = d[2] == "random" and UI.WHITE or UI.REDD, TextSize = 17, Size = UDim2.fromOffset(d[2] == "random" and 170 or 140, 48) })
+	b.Border.Color = UI.WHITE
+	b.Activated:Connect(function() if d[2] == "random" then openGame(GAMES[math.random(2, #GAMES)]) else openGame(d[2]) end end)
+end
+player:GetAttributeChangedSignal("JohnLook"):Connect(function()
+	if cardHeads.avatar then local p = cardHeads.avatar.Parent; cardHeads.avatar:Destroy(); cardHeads.avatar = Art.icon(p, myLookEarly(), 38, { Position = UDim2.fromOffset(0, 2) }) end
+end)
+
 local function selectFirst() if usingPad() or UIS.GamepadEnabled and not UIS.TouchEnabled and not UIS.KeyboardEnabled then GuiService.SelectedObject = tiles[1] end end
 
 ----------------------------------------------------------------- back button and running games
-local backBtn = UI.button(gui, "◀ Menu", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(16, 60), Size = UDim2.fromOffset(120, 42), TextSize = 18, Visible = false, ZIndex = 40, BackgroundColor3 = Color3.fromRGB(20, 20, 24) })
-UI.stroke(backBtn, UI.WHITE, 2)
-local padHint = UI.label(backBtn, "Ⓑ", 14, { AnchorPoint = Vector2.new(0, .5), Position = UDim2.new(1, 6, .5, 0), Size = UDim2.fromOffset(24, 24), Visible = false })
+local header, headerPill = nil, nil
+local padHint = nil
 local function back()
 	if current then
 		if current.stop then pcall(current.stop) end
@@ -111,7 +156,8 @@ local function back()
 		current = nil
 	end
 	CAS:UnbindAction("BJBack")
-	backBtn.Visible = false; menu.Visible = true; moveWS, moveJP = 16, 50; setControls(false)
+	if header then header:Destroy(); header = nil end
+	menu.Visible = true; moveWS, moveJP = 16, 50; setControls(false)
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Custom; cam.FieldOfView = 70
 	local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then cam.CameraSubject = h end
@@ -119,13 +165,16 @@ local function back()
 	UIS.MouseBehavior = Enum.MouseBehavior.Default; UIS.MouseIconEnabled = true
 	selectFirst()
 end
-backBtn.Activated:Connect(back)
-local function bindBack()
+-- every game gets the website's top bar; "← Big John" (or Ⓑ on a controller) goes back to the menu
+local function bindBack(g, transparent)
+	if header then header:Destroy() end
+	header, headerPill = UI.header(gui, g.title or g.name, g.hi and myLookEarly() or nil, function() back() end, { BackgroundColor3 = g.hb or UI.RED, ZIndex = 45 })
+	if transparent then header.BackgroundTransparency = .15 end
+	for _, d in ipairs(header:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = math.max(d.ZIndex, 45) + 1 end end
 	CAS:BindActionAtPriority("BJBack", function(_, state) if state == Enum.UserInputState.Begin then back() end return Enum.ContextActionResult.Sink end, false, 3000, Enum.KeyCode.ButtonB)
-	backBtn.Visible = true; padHint.Visible = UIS.GamepadEnabled
 end
 local function myLook() local ok, d = pcall(function() return HttpService:JSONDecode(player:GetAttribute("JohnLook") or "") end) return Look.sanitize(ok and d or nil) end
-local ctx = { UI = UI, toast = toast, back = back, gui = gui, usingPad = usingPad, look = myLook,
+local ctx = { UI = UI, toast = toast, back = back, gui = gui, usingPad = usingPad, look = myLook, top = 54,
 	setMove = function(ws, jp) moveWS, moveJP = ws, jp; setControls(not locked) end,
 	lock = function(on) setControls(not on) end,
 	select = function(o) if usingPad() or UIS.GamepadEnabled then GuiService.SelectedObject = o end end }
@@ -137,9 +186,9 @@ function openGame(g)
 		local mod = BJ:WaitForChild("Games"):FindFirstChild(g.id)
 		if not mod then toast(g.name .. " is being built. Coming soon!"); return end
 		menu.Visible = false
-		local root = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.DARK, BorderSizePixel = 0 }, gui)
+		local root = UI.new("Frame", { Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), BackgroundColor3 = UI.BG, BorderSizePixel = 0 }, gui)
 		current = { id = g.id, root = root }
-		bindBack()
+		bindBack(g)
 		local ok, stop = pcall(function() return require(mod)(root, ctx) end)
 		if not ok then warn(stop); toast("That game crashed: " .. tostring(stop):sub(1, 80)); back(); return end
 		current.stop = stop
@@ -147,7 +196,7 @@ function openGame(g)
 		local zones = workspace:FindFirstChild("Zones")
 		if not (zones and zones:FindFirstChild(g.id)) then toast(g.name .. " is being built. Coming soon!"); return end
 		menu.Visible = false; current = { id = g.id, zone = true }
-		Remotes.GoZone:FireServer(g.id); setControls(true); bindBack()
+		Remotes.GoZone:FireServer(g.id); setControls(true); bindBack(g, true)
 		local mod = BJ:WaitForChild("Games"):FindFirstChild(g.id)
 		if mod then
 			local ok, ret = pcall(function() return require(mod)(gui, ctx) end)
@@ -157,57 +206,98 @@ function openGame(g)
 	end
 end
 
------------------------------------------------------------------ Your John
+----------------------------------------------------------------- Your John (the website's avatar page)
+local COLOUR_NAMES = { ["#c8102e"] = "Big John red", ["#e0569b"] = "Pink", ["#f26b1d"] = "Orange", ["#e8b31a"] = "Yellow", ["#7cc63a"] = "Lime", ["#2f9d55"] = "Green", ["#1fa8a0"] = "Teal", ["#2f6fd6"] = "Blue", ["#7b3fd1"] = "Purple", ["#8a5a34"] = "Brown", ["#8c8c96"] = "Grey", ["#2a2a30"] = "Black" }
 function openAvatar(over)
 	menu.Visible = false
 	local d = over or myLook()
-	local root = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.DARK, BorderSizePixel = 0 }, gui)
-	current = { id = "Avatar", root = root }; bindBack()
-	UI.label(root, "YOUR JOHN", 40, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 46) })
-	local vp = UI.new("ViewportFrame", { Position = UDim2.new(0, 20, 0, 110), Size = UDim2.new(.38, -20, 1, -130), BackgroundColor3 = Color3.fromRGB(255, 247, 224), Ambient = Color3.fromRGB(170, 170, 170), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, -1) }, root)
-	UI.corner(vp, 18)
-	local cam = UI.new("Camera", { FieldOfView = 40 }, vp); vp.CurrentCamera = cam
-	local model, spin = nil, 0
-	local function rebuild() if model then model:Destroy() end model = Look.model(d, 1); model.Parent = vp end
-	rebuild()
-	local hb = RunService.RenderStepped:Connect(function(dt)
-		spin += dt * .8
-		if model then model:PivotTo(CFrame.new(0, 3.2, 0) * CFrame.Angles(0, spin, 0)) end
-		cam.CFrame = CFrame.lookAt(Vector3.new(0, 4.6, -13), Vector3.new(0, 3.6, 0))
-	end)
-	local panel = UI.new("ScrollingFrame", { Position = UDim2.new(.38, 16, 0, 110), Size = UDim2.new(.62, -36, 1, -130), BackgroundTransparency = 1, BorderSizePixel = 0, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ScrollBarThickness = 6, Selectable = false }, root)
-	UI.list(panel, Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Left)
+	local g = GAMES[1]
+	local root = UI.new("ScrollingFrame", { Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), BackgroundColor3 = UI.BG, BorderSizePixel = 0, ScrollBarThickness = 8, ScrollBarImageColor3 = UI.LINE2, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Selectable = false }, gui)
+	current = { id = "Avatar", root = root }; bindBack(g)
+	local wrap = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 16), Size = UDim2.new(1, -28, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, root)
+	UI.new("UISizeConstraint", { MaxSize = Vector2.new(970, 100000) }, wrap)
+	UI.new("UIPadding", { PaddingBottom = UDim.new(0, 40) }, wrap)
+	-- left: the preview card
+	local left = UI.new("Frame", { BackgroundColor3 = UI.CARD, Size = UDim2.new(0, 340, 0, 440) }, wrap)
+	UI.corner(left, 18); UI.stroke(left, UI.LINE2, 2)
+	UI.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 252, 250), UI.CARD) }, left)
+	local bustHolder = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 40), Size = UDim2.fromOffset(276, 276) }, left)
+	UI.label(left, player.DisplayName, 22, { FontFace = UI.H, Position = UDim2.fromOffset(0, 318), Size = UDim2.new(1, 0, 0, 30) })
+	local descL = UI.label(left, "", 14, { FontFace = UI.T, TextColor3 = UI.MUT, Position = UDim2.fromOffset(0, 348), Size = UDim2.new(1, 0, 0, 20) })
+	local lb = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 380), Size = UDim2.new(1, -32, 0, 44) }, left)
+	UI.list(lb, Enum.FillDirection.Horizontal, 8)
+	local surprise = UI.ghost(lb, "Surprise me", { Size = UDim2.fromOffset(140, 44), TextSize = 16 })
+	local backB = UI.ghost(lb, "Back to Big John", { Size = UDim2.fromOffset(166, 44), TextSize = 16 })
+	backB.Activated:Connect(function() back() end)
+	-- right: panels
+	local right = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(362, 0), Size = UDim2.new(1, -362, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, wrap)
+	UI.list(right, Enum.FillDirection.Vertical, 16, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
+	local function fit()
+		local narrow = wrap.AbsoluteSize.X < 760
+		left.Position = UDim2.fromOffset(narrow and (wrap.AbsoluteSize.X - 340) / 2 or 0, 0)
+		right.Position = narrow and UDim2.fromOffset(0, 456) or UDim2.fromOffset(362, 0)
+		right.Size = narrow and UDim2.new(1, 0, 0, 0) or UDim2.new(1, -362, 0, 0)
+	end
+	wrap:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit); task.defer(fit)
+	local p1 = UI.panel(right, { LayoutOrder = 1 })
+	UI.h(p1, "Username", 18, { Size = UDim2.new(1, 0, 0, 24) })
+	UI.text(p1, "This is the name other players see in online games. In Roblox it's your Roblox display name: right now you're <b>" .. player.DisplayName .. "</b>.", 14)
+	local p2 = UI.panel(right, { LayoutOrder = 2 })
+	UI.h(p2, "Colour", 18, { Size = UDim2.new(1, 0, 0, 24) })
+	local sw = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, p2)
+	UI.new("UIGridLayout", { CellSize = UDim2.fromOffset(46, 46), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }, sw)
+	local p3 = UI.panel(right, { LayoutOrder = 3 })
+	UI.h(p3, "Hat", 18, { Size = UDim2.new(1, 0, 0, 24) })
+	local hg = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, p3)
+	local hgl = UI.new("UIGridLayout", { CellSize = UDim2.new(.2, -8, 0, 108), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, hg)
+	local p4 = UI.panel(right, { LayoutOrder = 4 })
+	UI.h(p4, "Suit", 18, { Size = UDim2.new(1, 0, 0, 24) })
+	local sg = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, p4)
+	local sgl = UI.new("UIGridLayout", { CellSize = UDim2.new(.2, -8, 0, 108), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, sg)
+	local function fitCells() local cols = hg.AbsoluteSize.X < 420 and 3 or 5 hgl.CellSize = UDim2.new(1 / cols, -8, 0, 108); sgl.CellSize = hgl.CellSize end
+	hg:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCells); task.defer(fitCells)
+
 	local sendAt = 0
 	local function send() sendAt = os.clock(); local my = sendAt; task.delay(.35, function() if my == sendAt then Remotes.SetAvatar:FireServer(d) end end) end
-	local first
-	local function section(title, items, key, label, colourOf)
-		UI.label(panel, title, 22, { TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, 0, 0, 28) })
-		local row = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, panel)
-		UI.new("UIGridLayout", { CellSize = colourOf and UDim2.fromOffset(52, 52) or UDim2.fromOffset(118, 44), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
-		local btns = {}
-		local function mark() for v, b in pairs(btns) do local s = b:FindFirstChildOfClass("UIStroke"); s.Thickness = (d[key] == v) and 4 or 0 end end
-		for i, v in ipairs(items) do
-			local b = UI.button(row, colourOf and "" or label[v], { LayoutOrder = i, TextSize = 15, BackgroundColor3 = colourOf and Look.hex(v) or Color3.fromRGB(60, 30, 70) })
-			UI.stroke(b, UI.WHITE, 0)
-			b.Activated:Connect(function() d[key] = v; mark(); rebuild(); send() end)
-			btns[v] = b; first = first or b
-		end
-		mark()
+	local swatches, hatCards, suitCards = {}, {}, {}
+	local refresh
+	local function card(parent, i, label, onPick)
+		local b = UI.new("TextButton", { Text = "", LayoutOrder = i, BackgroundColor3 = UI.PANEL, AutoButtonColor = true, Selectable = true }, parent)
+		UI.corner(b, 12); local st = UI.stroke(b, UI.LINE2, 2); UI.ring(b, 12)
+		local pic = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 4), Size = UDim2.fromOffset(78, 78) }, b)
+		UI.label(b, label, 13, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -6), Size = UDim2.new(1, 0, 0, 18) })
+		b.Activated:Connect(onPick)
+		return { b = b, st = st, pic = pic }
 	end
-	section("Colour", Look.COLOURS, "c", nil, true)
-	section("Hat", Look.HATS, "h", Look.HAT_NAMES)
-	section("Suit", Look.SUITS, "s", Look.SUIT_NAMES)
-	local rnd = UI.button(panel, "Surprise me", { BackgroundColor3 = UI.BLUE, Size = UDim2.fromOffset(200, 46) })
-	rnd.Activated:Connect(function()
-		local nd = { c = Look.COLOURS[math.random(#Look.COLOURS)], h = Look.HATS[math.random(#Look.HATS)], s = Look.SUITS[math.random(#Look.SUITS)] }
-		Remotes.SetAvatar:FireServer(nd); back(); openAvatar(nd)
+	for i, hex in ipairs(Look.COLOURS) do
+		local b = UI.new("TextButton", { Text = "", LayoutOrder = i, BackgroundColor3 = Look.hex(hex), AutoButtonColor = true, Selectable = true }, sw)
+		UI.corner(b, 23); local st = UI.stroke(b, UI.WHITE, 3); UI.ring(b, 23)
+		local outer = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.new(1, 6, 1, 6) }, b); UI.corner(outer, 26)
+		local ost = UI.stroke(outer, UI.LINE2, 2)
+		b.Activated:Connect(function() d.c = hex; refresh(); send() end)
+		swatches[hex] = { st = st, ost = ost }
+	end
+	for i, h in ipairs(Look.HATS) do hatCards[h] = card(hg, i, Look.HAT_NAMES[h], function() d.h = h; refresh(); send() end) end
+	for i, s in ipairs(Look.SUITS) do suitCards[s] = card(sg, i, Look.SUIT_NAMES[s], function() d.s = s; refresh(); send() end) end
+	local big
+	function refresh()
+		if big then big:Destroy() end
+		big = Art.bust(bustHolder, d, 276)
+		descL.Text = (COLOUR_NAMES[d.c] or "Custom") .. " · " .. (Look.HAT_NAMES[d.h] or "No hat") .. " · " .. (Look.SUIT_NAMES[d.s] or "Just John")
+		for hex, s in pairs(swatches) do local on = hex == d.c s.ost.Color = on and UI.INK or UI.LINE2; s.ost.Thickness = on and 3 or 2 end
+		for h, c in pairs(hatCards) do c.st.Color = h == d.h and UI.RED or UI.LINE2; c.st.Thickness = h == d.h and 3 or 2; c.pic:ClearAllChildren(); Art.bust(c.pic, { c = d.c, h = h, s = "none" }, 78) end
+		for s, c in pairs(suitCards) do c.st.Color = s == d.s and UI.RED or UI.LINE2; c.st.Thickness = s == d.s and 3 or 2; c.pic:ClearAllChildren(); Art.bust(c.pic, { c = d.c, h = d.h, s = s }, 78) end
+	end
+	refresh()
+	surprise.Activated:Connect(function()
+		d = { c = Look.COLOURS[math.random(#Look.COLOURS)], h = Look.HATS[math.random(#Look.HATS)], s = Look.SUITS[math.random(#Look.SUITS)] }
+		refresh(); send()
 	end)
-	UI.label(panel, "Saved to your Roblox account. Everyone sees your John in every game.", 15, { Font = UI.BODY, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 200, 230) })
-	ctx.select(first)
-	current.stop = function() hb:Disconnect() end
+	ctx.select(surprise)
+	current.stop = function() end
 end
 
 ----------------------------------------------------------------- start
 local spot = workspace:WaitForChild("MenuSpot", 5)
-UIS.LastInputTypeChanged:Connect(function() padHint.Visible = UIS.GamepadEnabled and backBtn.Visible; if menu.Visible and usingPad() and not GuiService.SelectedObject then GuiService.SelectedObject = tiles[1] end end)
+UIS.LastInputTypeChanged:Connect(function() if menu.Visible and usingPad() and not GuiService.SelectedObject then GuiService.SelectedObject = tiles[1] end end)
 selectFirst()

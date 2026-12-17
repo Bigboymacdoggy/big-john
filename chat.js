@@ -13,7 +13,7 @@ const BJCHAT=(()=>{
  const U=()=>MARKER.util;
  const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const plain=h=>String(h).replace(/<br\s*\/?>/g,' ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&rsquo;/g,'’').replace(/\s+/g,' ').trim();
- const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const __RECENT=new Map();const pick=a=>{if(!a||a.length<2)return a&&a[0];const key=String(a[0]).slice(0,60)+'|'+a.length;let r=__RECENT.get(key)||[];let opts=a.map((_,i)=>i).filter(i=>!r.includes(i));if(!opts.length){r=[];opts=a.map((_,i)=>i)}const i=opts[Math.floor(Math.random()*opts.length)];r.push(i);if(r.length>Math.max(1,Math.ceil(a.length*.75)))r.shift();__RECENT.set(key,r);return a[i]};
  const sents=t=>String(t).replace(/\b(et al|e\.g|i\.e|vs|c|cf|approx|St|Dr|Mr|Mrs|No)\./g,'$1\u0002').replace(/\b([A-Z])\.(?=\s[A-Z])/g,'$1\u0002').replace(/([.!?])\s+(?=[A-Z“"‘(])/g,'$1\u0001').split('\u0001').map(s=>s.replace(/\u0002/g,'.').trim()).filter(s=>s.length>3);
 
  /* ---------- knowledge base ---------- */

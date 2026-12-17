@@ -125,7 +125,7 @@ dialog[open]{animation:up .2s}
 <div class="toast" id="toast" role="alert"></div>
 
 <dialog id="dHelp"><div class="dh"><h2>How to play</h2><button class="x" data-close aria-label="Close">×</button></div><div class="db">
- <p>Guess the five-letter word in six tries. Each guess must be a real word. Press Enter to check it.</p>
+ <p>Guess the <b>5-letter word</b> in six tries. Each guess must be a real word. Press Enter to check it.</p>
  <div class="ex"><div class="tile g">b</div><div class="tile">r</div><div class="tile">a</div><div class="tile">i</div><div class="tile">n</div></div>
  <p><b>Green:</b> right letter, right spot.</p>
  <div class="ex"><div class="tile">p</div><div class="tile y">i</div><div class="tile">x</div><div class="tile">e</div><div class="tile">l</div></div>
@@ -236,7 +236,7 @@ let target='',clue=null,rows=[],cur='',done=false,busy=false,hinted=null,hard=fa
 const stats=Object.assign({daily:blankStats(),free:blankStats(),rev:blankStats()},LS.get('bj_wd_stats',{}));
 const dayNo=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,0,1))/864e5)};
 let DAILY=null;function dailyWord(){if(!DAILY){DAILY=ANS.slice();let x=20260101;const rnd=()=>{x=(Math.imul(x,1103515245)+12345)>>>0;return x/4294967296};for(let i=DAILY.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[DAILY[i],DAILY[j]]=[DAILY[j],DAILY[i]]}}return DAILY[((dayNo()%DAILY.length)+DAILY.length)%DAILY.length]}
-function status(){return mode==='daily'?`Daily #${dayNo()+1}`:mode==='rev'?`Revision${subj!=='All'?' · '+subj:''}`:'Unlimited'}
+function status(){return (mode==='daily'?`Daily #${dayNo()+1}`:mode==='rev'?`Revision${subj!=='All'?' · '+subj:''}`:'Unlimited')+' · 5-letter word'}
 function say(k,p=1){const b=$('#say');const f=$('#face');
  if(k&&set.talk&&Math.random()<p){b.innerHTML=esc(pick(LINES[k]))+`<span class="sub">${status()}${hard?' · hard mode':''}</span>`;f.classList.remove('talk');void f.offsetWidth;f.classList.add('talk')}
  else b.innerHTML=`${status()}<span class="sub">${done?'Game over':`Guess ${Math.min(rows.length+1,6)} of 6`}${hard?' · hard mode':''}</span>`}
@@ -351,7 +351,7 @@ function start(m,fresh){
  else{rows=[];done=false;clue=null;hinted=null;hard=set.hard;
   if(m==='daily')target=dailyWord();
   else if(m==='free'){let w;do{w=pick(ANS)}while(w===target);target=w}
-  else{const pool=REV.filter(r=>subj==='All'||r[1]===subj);let r;do{r=pick(pool)}while(pool.length>1&&r[0]===target);target=r[0];clue=`<b>${r[1]}:</b> ${esc(r[2])}`}
+  else{const pool=REV.filter(r=>subj==='All'||r[1]===subj);let r;do{r=pick(pool)}while(pool.length>1&&r[0]===target);target=r[0];clue=`<b>${r[1]}:</b> ${esc(r[2])} <b>(5 letters)</b>`}
  }
  $('#clue').hidden=!clue;$('#clue').innerHTML=clue||'';
  rows.forEach((_,r)=>paintRow(r,true));paintCur();paintKeys();save();updHint();

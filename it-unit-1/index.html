@@ -773,7 +773,9 @@ const A11Y=(()=>{
 })();
 </script>
 <script src="more_it.js"></script>
-<script src="../marker.js"></script>
+<script src="../it_more2.js?v=1"></script>
+<script src="../marker.js?v=7"></script>
+<script src="../feedback.js?v=1"></script>
 <script>
 {
 const TOPICS=[
@@ -848,7 +850,7 @@ const BANK=[
  ['F2',6,'Explain three principles of data protection legislation a website must follow when collecting customer data.',['Lawful, fair, transparent','Tell customers why data is collected','Data minimisation','Only collect what is needed','Security / integrity and confidentiality','Storage limitation / accuracy']],
  ['F2',4,'Explain two duties of an employer under the Display Screen Equipment Regulations.',['Assess workstations','To reduce risk of RSI/back pain','Plan breaks/changes of activity','Provide eye tests for DSE users / adjustable equipment']]
 ];
-if(window.MORE_BANK)BANK.push(...window.MORE_BANK);
+if(window.MORE_BANK)BANK.push(...window.MORE_BANK);if(window.IT_MORE2)BANK.push(...window.IT_MORE2);
 const MCQ=[
  ['B3','Which protocol is used to send email between mail servers?',['SMTP','HTTP','IMAP','FTP'],0],
  ['B2','Which topology has every device connected to a central switch?',['Bus','Ring','Star','Mesh'],2],
@@ -1094,7 +1096,7 @@ Return JSON only: {"score":integer 0-${q.marks},"feedback":"2-3 sentences: overa
   const r=await sample.json(prompt,{modelTier:'default',signal:L.signal});L.stop();$('#mark').textContent='Marked';
   const sc=Math.max(0,Math.min(q.marks,Math.round(+r.score||0)));record(q.topic,sc,q.marks);sc/q.marks<0.6?addMiss(q,sc):clearMiss(q);
   const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
-  $('#res').innerHTML=`<div class="res"><div class="rtop">${ring(sc,q.marks)}<p>${esc(r.feedback)}</p></div>${(r.credited||[]).length?`<b>Credited</b><ul class="ok">${li(r.credited)}</ul>`:''}${(r.missed||[]).length?`<b>To gain more marks</b><ul class="no">${li(r.missed)}</ul>`:''}<details><summary><b>Model answer</b></summary><p>${esc(r.modelAnswer)}</p></details><div class="row"><button class="go" id="next">Next question</button></div></div>`;
+  $('#res').innerHTML=`<div class="res"><div class="rtop">${ring(sc,q.marks)}<p>${esc(r.feedback)}</p></div>${r.aiFeedback?`<div class="mk-ai"><p class="mk-h">🗣️ Big John’s feedback</p>${r.aiFeedback.split(/\n{2,}/).map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}${(r.credited||[]).length?`<b>Credited</b><ul class="ok">${li(r.credited)}</ul>`:''}${(r.missed||[]).length?`<b>To gain more marks</b><ul class="no">${li(r.missed)}</ul>`:''}<details><summary><b>Model answer</b></summary><p>${esc(r.modelAnswer)}</p></details><div class="row"><button class="go" id="next">Next question</button></div></div>`;
   $('#next').onclick=newQ;
  }catch(e){
   L.stop();setBusy(false,$('#mark'),'Mark my answer');$('#ans').readOnly=false;

@@ -295,12 +295,17 @@ footer h2{font-size:26px}
 </footer>
 
 <script src="it.js"></script>
+<script src="it_more2.js?v=1"></script>
 <script src="eng.js"></script>
 <script src="hist.js"></script>
 <script src="psy.js"></script>
 <script src="more.js"></script>
 <script src="more2.js"></script>
-<script src="marker.js?v=6"></script>
+<script src="more3_psy.js?v=1"></script>
+<script src="more3_hist.js?v=1"></script>
+<script src="more3_eng.js?v=1"></script>
+<script src="marker.js?v=7"></script>
+<script src="feedback.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -400,7 +405,7 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 <script src="kb_hist.js?v=1"></script>
 <script src="kb_eng.js?v=1"></script>
 <script src="kb_it.js?v=1"></script>
-<script src="chat.js?v=17"></script>
+<script src="chat.js?v=22"></script>
 <script src="lm-web/bigjohn-lm.js?v=1"></script>
 <script src="slang.js?v=1"></script>
 <script src="talk.js?v=5"></script>
@@ -437,7 +442,8 @@ async function send(text){
    bub.innerHTML=md(ans)+'<small>🧠 Big John’s own AI · trained by us, still learning, so check facts in your notes</small>';saved.push(['bot',bub.innerHTML,0]);save();setChips(MODE==='chat'?['Tell me a joke','IQ test']:['Quiz me on this','Explain it simply'])}
   catch(e){console.error(e);d.remove();const r=B.reply(text);show(r)}
   busy=false;return}
- if((MODE==='chat'||/\b(iq|i\.q\.)\b/i.test(text)||(BJTALK.state.game&&BJTALK.state.game.type==='iq'))&&!(B.state.await)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question)\b/i.test(text)){
+ const turboOn=!!(B.state.turbo&&B.state.turbo.ready&&B.isChat(text)&&!BJTALK.state.game&&!/\b(iq|i\.q\.)\b/i.test(text)&&!/^(tell me a joke|rock paper scissors|give me a riddle|would you rather|fun fact|guess the number|switch to revision)$/i.test(text));
+ if(!turboOn&&(MODE==='chat'||/\b(iq|i\.q\.)\b/i.test(text)||(BJTALK.state.game&&BJTALK.state.game.type==='iq'))&&!(B.state.await)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question)\b/i.test(text)){
   if(text==='Switch to revision'){busy=false;setMode('rev');return}
   const d=typing();const t0=Date.now();let r;
   try{if(/^tell me more from wikipedia$/i.test(text)||(B.state.lastWasWiki&&/^(tell me more|more|go on)$/i.test(text)))r=await B.wikiMore();else{r=BJTALK.reply(text);if(r.needDef){const d=B.wikiOn()?await B.defineWord(r.needDef):null;r=BJTALK.afterDef(r.needDef,d,r.mode,text)}else if(r.lookup)r=await B.casual(text)}}catch(e){console.error(e);r={text:'Oops, I got muddled. Say that again?',chips:[]}}
@@ -456,7 +462,7 @@ async function send(text){
 }
 function show(r){
  let h=md(r.text);
- if(r.marked){const {r:mr,q}=r.marked;h=`<div style="display:flex;gap:12px;align-items:center">${ring(mr.score,q.marks)}<div>${h}</div></div><details><summary>See the full marking</summary>${MARKER.ui.html(mr,q,ring)}</details>`}
+ if(r.marked){const {r:mr,q}=r.marked;h=`<div style="display:flex;gap:12px;align-items:center">${ring(mr.score,q.marks)}<div>${h}</div></div><details><summary>See the full marking</summary>${MARKER.ui.html(Object.assign({},mr,{aiFeedback:null}),q,ring)}</details>`}
  add('bot',h,{qc:r.qcard});B.noteBot(r.text);setChips(r.chips);
  if(r.qcard)inp.placeholder='Type your answer…';else inp.placeholder=(typeof MODE!=='undefined'&&MODE==='chat')?'Talk to Big John about anything…':'Ask Big John anything…';
 }
@@ -480,12 +486,12 @@ const st=$('#c-status'),tb=$('#c-turbo');
 async function turboAsk(){
  if(B.state.turbo&&B.state.turbo.ready){await B.turboUnload();tb.setAttribute('aria-pressed','false');st.textContent='Built-in brain · ready';st.classList.remove('on');add('bot',md('Turbo is off and its memory has been freed. Nothing was saved to your device.'));return}
  const c=await B.turboCheck();if(!c.ok){add('bot',md('**Turbo can’t run here.** '+c.why));return}
- add('bot',md(`**⚡ Turbo** runs a real AI language model (Qwen 2.5) in your device’s memory, so you can chat about anything in your own words.\n\n- **Nothing is saved to your device.** The model downloads straight into memory (${c.size}) and disappears when you close the tab or turn Turbo off.\n- Because it isn’t saved, it downloads again each time you switch it on, so use Wi-Fi.\n- It needs ${c.ram} of free memory. Close other tabs if it struggles.${c.mobile?'\n- Phones are usually too slow for this.':''}\n\nBig John still does quizzes and marking himself, and Turbo checks his knowledge before it answers. Small AI models can still get facts wrong.`));setChips(['Turn on Turbo','Not now']);window.__bjModel=c.model}
+ add('bot',md(c.cpu?`**⚡ Turbo** runs a real AI language model (Qwen 2.5, 0.5B) on your ${c.mobile?'phone':'device'}’s processor, so you can chat about anything in your own words. This version works on phones too.\n\n- **Nothing is installed or kept on your device.** The model downloads straight into memory (${c.size}) and disappears when you close the tab or turn Turbo off.\n- It downloads again each time you switch it on, so use Wi-Fi.\n- It needs ${c.ram} of free memory, so close other apps and tabs first.\n- It writes a few words per second on a phone, so replies take a little while.\n\nBig John still does quizzes and marking himself. Small AI models can get facts wrong.`:`**⚡ Turbo** runs a real AI language model (Qwen 2.5) in your device’s memory, so you can chat about anything in your own words.\n\n- **Nothing is saved to your device.** The model downloads straight into memory (${c.size}) and disappears when you close the tab or turn Turbo off.\n- Because it isn’t saved, it downloads again each time you switch it on, so use Wi-Fi.\n- It needs ${c.ram} of free memory. Close other tabs if it struggles.\n\nBig John still does quizzes and marking himself, and Turbo checks his knowledge before it answers. Small AI models can still get facts wrong.`));setChips(['Turn on Turbo','Not now']);window.__bjModel=c.model}
 async function turboGo(){const model=window.__bjModel||(await B.turboCheck()).model;if(!model)return;tb.disabled=true;
  const d=add('bot',md('Loading Turbo into memory… keep this tab open.')+'<div class="cprog"><i></i></div><small class="tp">Starting…</small>',{save:false});const bar=d.querySelector('.cprog i'),tp=d.querySelector('.tp');
  st.textContent='⚡ Turbo · loading…';
  try{await B.turboLoad(model,p=>{bar.style.width=Math.round((p.progress||0)*100)+'%';tp.textContent=String(p.text||'').replace(/\[[^\]]*\]\s*/,'').slice(0,140);st.textContent='⚡ Turbo · '+Math.round((p.progress||0)*100)+'%'});
-  tb.setAttribute('aria-pressed','true');st.textContent='⚡ Turbo AI · on (in memory)';st.classList.add('on');
+  tb.setAttribute('aria-pressed','true');st.textContent=(B.state.turbo&&B.state.turbo.cpu?'⚡ Turbo (phone mode)':'⚡ Turbo AI')+' · on (in memory)';st.classList.add('on');
   d.querySelector('.b').innerHTML=md('**⚡ Turbo is on.** Chat to me like you would to any AI. I’ll still quiz and mark you with my built-in brain.');setChips(['Explain the causes of the Russian Revolution','Help me understand Othello','Why is HTTPS secure?'])}
  catch(e){console.error(e);st.textContent='Built-in brain · ready';d.querySelector('.b').innerHTML=md('Turbo couldn’t load on this device ('+E(String(e&&e.message||e).slice(0,120))+'). The built-in brain still works.')}
  tb.disabled=false}

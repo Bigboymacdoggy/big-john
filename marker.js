@@ -812,7 +812,8 @@ MARKER.ui=(()=>{
 })();
 /* load the word-meaning file in the background; marking works without it until it arrives */
 if(typeof window!=='undefined'&&typeof document!=='undefined'&&window.fetch){
- const go=()=>MARKER.loadVectors('vec.txt').then(ok=>{const m=document.getElementById('mode');if(ok&&m&&!/meaning/.test(m.textContent))m.textContent+=' Word-meaning engine: on.';document.documentElement.dataset.vectors=ok?'on':'off'});
+ const VEC=new URL('vec.txt',(document.currentScript&&document.currentScript.src)||location.href).href;
+ const go=()=>MARKER.loadVectors(VEC).then(ok=>{const m=document.getElementById('mode');if(ok&&m&&!/meaning/.test(m.textContent))m.textContent+=' Word-meaning engine: on.';document.documentElement.dataset.vectors=ok?'on':'off'});
  if(document.readyState==='complete')setTimeout(go,800);else window.addEventListener('load',()=>setTimeout(go,800));
 }
 if(typeof module!=='undefined')module.exports=MARKER;

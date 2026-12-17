@@ -117,10 +117,12 @@ const BJCHAT=(()=>{
   const r=MARKER.mark(q,ans,{knowledge:MARKER.knowledgeFor(q.topic,s==='it'?{cards:IT.cards,bank:IT.bank}:S[s]),levels:s!=='it'&&S[s]?S[s].levels:undefined,subject:s,target:q.marks<=2?q.marks*15:q.marks*30});
   st.await=null;st.score[0]+=r.score;st.score[1]+=q.marks;st.qcount++;
   const p=r.score/q.marks;const line=p>=.85?pick(['Cracking answer.','Top-band stuff.','I’d frame that one.']):p>=.6?pick(['Solid answer.','Good stuff.']):p>=.35?pick(['Decent start.','On the right track.']):pick(['Not there yet.','Tough one.']);
-  let t=`**${r.score} / ${q.marks}**${r.level?` · ${r.level}`:''}. ${line}\n\n${r.feedback}`;
+  let t;
+  if(r.aiFeedback)t=r.aiFeedback;
+  else{t=`**${r.score} / ${q.marks}**${r.level?` · ${r.level}`:''}. ${line}\n\n${r.feedback}`;
   if(r.flags&&r.flags.includes('misconception'))t+='\n\n⚠️ There’s a factual error in there. Open the full marking to see it.';
   const miss=(r.missed||[]).slice(0,3);if(miss.length&&p<1)t+=`\n\n**To get more marks:**\n${miss.map(m=>'- '+m).join('\n')}`;
-  if(r.nextStep)t+=`\n\n**Next step:** ${r.nextStep}`;
+  if(r.nextStep)t+=`\n\n**Next step:** ${r.nextStep}`}
   return R(t,['Another question','Same topic again','Explain this topic','Try again'],{marked:{r,q}});
  }
  function modelAnswer(){if(!st.q)return R('There’s no question open. Say “quiz me” to get one.');const q=st.q;stopQuiz();
@@ -417,12 +419,35 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
   if(!next.length)return R(`That’s the end of the Wikipedia summary. Read the full article: [${w.title}](${w.url})`,['Quiz me']);return R(vp(['There’s more. ','Okay, carrying on. ','Here’s the next bit. '])+wikiVoice(w,next,false)+`\n\n<small>Source: [Wikipedia: ${w.title}](${w.url}) (reworded)</small>`,['Tell me more from Wikipedia','Quiz me'])}
 
  /* ---------- Turbo: in-browser language model ---------- */
+ const CPU_MODEL={id:'cpu:qwen2.5-0.5b-instruct-q4_0',url:'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_0.gguf',size:'about 430 MB',ram:'about 1 GB'};
  async function turboCheck(){
-  if(!navigator.gpu)return{ok:false,why:'This browser doesn’t support WebGPU, which Turbo needs. Try Chrome or Edge on a laptop or desktop. The built-in brain still works here.'};
-  try{const a=await navigator.gpu.requestAdapter();if(!a)return{ok:false,why:'Your browser can’t use this device’s graphics chip, which Turbo needs. The built-in brain still works.'};
-   const f16=a.features.has('shader-f16');const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4);
-   const big=!mobile;return{ok:true,model:`Qwen2.5-${big?'1.5B':'0.5B'}-Instruct-${f16?'q4f16':'q4f32'}_1-MLC`,size:big?'about 1 GB':'about 400 MB',ram:big?'about 2 GB':'about 1 GB',mobile}}
-  catch(e){return{ok:false,why:'Turbo couldn’t start on this device. The built-in brain still works.'}}
+  const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4);
+  let gpu=null;
+  if(navigator.gpu){try{gpu=await navigator.gpu.requestAdapter()}catch(e){gpu=null}}
+  // Laptops/desktops with a graphics chip: the bigger, faster WebGPU model
+  if(gpu&&!mobile){const f16=gpu.features.has('shader-f16');return{ok:true,engine:'gpu',model:`Qwen2.5-1.5B-Instruct-${f16?'q4f16':'q4f32'}_1-MLC`,size:'about 1 GB',ram:'about 2 GB',mobile:false}}
+  // Phones and anything without WebGPU: run on the processor with WebAssembly
+  if(typeof WebAssembly!=='object')return{ok:false,why:'This browser can’t run Turbo. Try the latest Chrome. The built-in brain still works here.'};
+  if(navigator.deviceMemory&&navigator.deviceMemory<2)return{ok:false,why:'Turbo needs a device with at least 2 GB of memory. The built-in brain still works here.'};
+  return{ok:true,engine:'cpu',model:CPU_MODEL.id,size:CPU_MODEL.size,ram:CPU_MODEL.ram,mobile,cpu:true}
+ }
+ /* Turbo on the processor (phones): llama.cpp compiled to WebAssembly (wllama). The model file is
+    downloaded straight into memory (cache: 'no-store'), handed to wllama as an in-memory Blob,
+    and never put in the browser cache or OPFS. */
+ async function cpuLoad(onProg){
+  const base=new URL('wllama/',SELF||location.href).href;
+  onProg&&onProg({progress:0,text:'Starting the AI engine…'});
+  const {Wllama}=await import(base+'index.js');
+  const wl=new Wllama({default:base+'wllama.wasm'},{suppressNativeLog:true,allowOffline:false});
+  const res=await fetch(CPU_MODEL.url,{cache:'no-store'});if(!res.ok)throw new Error('Download failed ('+res.status+')');
+  const total=+res.headers.get('content-length')||450e6;const rd=res.body.getReader();let chunks=[],got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;onProg&&onProg({progress:Math.min(.97,got/total*.97),text:`Downloading into memory: ${(got/1e6).toFixed(0)} / ${(total/1e6).toFixed(0)} MB`})}
+  let blob=new Blob(chunks,{type:'application/octet-stream'});chunks=null;
+  onProg&&onProg({progress:.98,text:'Loading the model into memory…'});
+  const thr=self.crossOriginIsolated?Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)):1;
+  await wl.loadModel([blob],{n_ctx:2048,n_batch:256,n_threads:thr,n_gpu_layers:0});blob=null;
+  onProg&&onProg({progress:1,text:'Ready'});
+  st.turbo={ready:true,eng:wl,model:CPU_MODEL.id,cpu:true};return true;
  }
  /* RAM-only storage: the model is downloaded into memory, never written to disk */
  function memCaches(){const stores=new Map();const key=r=>typeof r==='string'?new URL(r,location.href).href:r.url;
@@ -437,6 +462,7 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
  async function wipeDiskCopies(){try{const real=window.caches;if(!real)return;for(const n of await real.keys())if(/webllm|tvmjs/i.test(n))await real.delete(n)}catch(e){}
   try{if(indexedDB.databases)for(const d of await indexedDB.databases())if(/webllm|tvmjs/i.test(d.name||''))indexedDB.deleteDatabase(d.name)}catch(e){}}
  async function turboLoad(model,onProg){
+  if(String(model).startsWith('cpu:'))return cpuLoad(onProg);
   await wipeDiskCopies();
   const W=await import(BASE_WL||new URL('webllm/web-llm.js',SELF||location.href).href);
   const mem=memCaches();const had=Object.getOwnPropertyDescriptor(window,'caches');
@@ -446,19 +472,25 @@ const l=text.toLowerCase();let subj=detectSubj(text)||null;let qtext=text;
    st.turbo={ready:true,eng,model};return true}
   finally{mem._clear();if(had)Object.defineProperty(window,'caches',had);else delete window.caches}
  }
- async function turboUnload(){if(st.turbo&&st.turbo.eng){try{await st.turbo.eng.unload()}catch(e){}}st.turbo=null}
+ async function turboUnload(){if(st.turbo&&st.turbo.eng){try{if(st.turbo.cpu)await st.turbo.eng.exit();else await st.turbo.eng.unload()}catch(e){}}st.turbo=null}
  let BASE_WL=null;
  function setBase(u){BASE_WL=u}
- function turboPrompt(text){
+ function turboPrompt(text,small){
   const subj=detectSubj(text)||st.subj||(st.last&&st.last.s);let q=text;if(toks(text).length<=1&&st.last&&st.last.tn)q+=' '+st.last.tn;
-  const res=search(q,{subj,kinds:['kb','card','note','tech','q'],n:6});
-  const ctx=res.filter(r=>r.s>1.2).map(r=>`[${SUBJ[r.c.s]} · ${r.c.tn}] ${r.c.kind==='q'?'Exam question: '+r.c.title+' Mark scheme: '+r.c.text:(r.c.title?r.c.title+': ':'')+r.c.text}`).join('\n');
+  const res=search(q,{subj,kinds:['kb','card','note','tech','q'],n:small?3:6});
+  let ctx=res.filter(r=>r.s>1.2).map(r=>`[${SUBJ[r.c.s]} · ${r.c.tn}] ${r.c.kind==='q'?'Exam question: '+r.c.title+' Mark scheme: '+r.c.text:(r.c.title?r.c.title+': ':'')+r.c.text}`).join('\n');if(small)ctx=ctx.slice(0,1100);
   if(res.length&&res[0].s>2){st.last={s:res[0].c.s,t:res[0].c.t,tn:res[0].c.tn}}
   const sys=`You are Big John, a friendly, upbeat revision tutor for UK students aged 16 to 18 studying BTEC Level 3 IT Unit 1 and A-level English Literature, History and Psychology. Write in UK English. Be clear, accurate and concise: usually under 150 words, using short paragraphs or bullet points. Use the REVISION NOTES below as your main source of facts and stick to them. If the notes don't cover the question, say "That's not in my notes, so double-check this:" before answering from general knowledge, and never invent studies, dates, quotes or statistics. Help students learn: explain, give an exam tip where useful, and offer to quiz them. Keep it suitable for school.\n\nREVISION NOTES:\n${ctx||'(nothing relevant found)'}`;
-  const hist=st.hist.slice(-7,-1).map(([r,c])=>({role:r==='user'?'user':'assistant',content:c.slice(0,600)}));
+  const hist=st.hist.slice(small?-5:-7,-1).map(([r,c])=>({role:r==='user'?'user':'assistant',content:c.slice(0,600)}));
   return{messages:[{role:'system',content:sys},...hist,{role:'user',content:text}],src:res.slice(0,2).map(r=>r.c)};
  }
  async function turboReply(text,onTok){
+  if(st.turbo&&st.turbo.cpu){let {messages,src}=turboPrompt(text,true);let out='';
+   const run=m=>st.turbo.eng.createChatCompletion({messages:m,stream:true,max_tokens:320,temperature:.4,top_p:.9,onData:ch=>{const d=ch&&ch.choices&&ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content;if(d){out+=d;onTok(out)}}});
+   try{await run(messages)}catch(e){if(out)throw e;
+    // prompt too long for the phone model: try again with just the question and a short instruction
+    await run([{role:'system',content:'You are Big John, a friendly revision tutor for UK students aged 16 to 18. Answer clearly and briefly in UK English.'},{role:'user',content:text.slice(0,600)}])}
+   st.hist.push(['bot',out]);st.lastQ=text;return{text:out,src}}
   const {messages,src}=turboPrompt(text);
   const stream=await st.turbo.eng.chat.completions.create({messages,stream:true,temperature:.4,max_tokens:420});
   let out='';for await(const ch of stream){const d=ch.choices[0]&&ch.choices[0].delta.content;if(d){out+=d;onTok(out)}}

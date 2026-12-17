@@ -33,6 +33,7 @@ button{font:inherit;color:inherit}
 @keyframes flickT{0%,92%,100%{opacity:1}93%{opacity:.3}95%{opacity:1}96%{opacity:.5}}
 .menu{display:flex;flex-direction:column;align-items:flex-start;gap:.15em}
 .menu button{background:none;border:0;font:400 clamp(20px,3.4vw,40px)/1.15 VT323,monospace;color:#cfc8c8;cursor:pointer;padding:0}
+.bjin5{font:400 clamp(20px,3.4vw,40px)/1.15 VT323,monospace;color:#cfc8c8;text-decoration:none}.bjin5:hover{color:#fff;text-shadow:0 0 12px #ff4d66}
 .menu button:hover,.menu button:focus-visible{color:#fff;text-shadow:0 0 12px #ff4d66}
 .menu button::before{content:">> ";opacity:0}.menu button:hover::before,.menu button:focus-visible::before{opacity:1}
 .stars{font:400 clamp(18px,2.6vw,30px) VT323,monospace;color:#ffd75e;margin-top:3%}
@@ -79,6 +80,7 @@ button{font:inherit;color:inherit}
 .card p{font:400 clamp(16px,2.6vw,28px)/1.2 VT323,monospace;color:#ccc;margin:0;max-width:80%}
 .card .row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
 .card button{background:none;border:2px solid #888;border-radius:8px;color:#fff;font:400 clamp(18px,3vw,30px)/1 VT323,monospace;padding:.3em .9em;cursor:pointer}
+.cardlink{border:2px solid #888;border-radius:8px;color:#fff;font:400 clamp(18px,3vw,30px)/1 VT323,monospace;padding:.3em .9em;text-decoration:none}
 .card button:hover{border-color:#ff4d66;color:#ff8a9a}
 #six h2{animation:six 3s ease-out}
 @keyframes six{0%{letter-spacing:.6em;opacity:0}40%{opacity:1}}
@@ -87,10 +89,11 @@ button{font:inherit;color:inherit}
 .tip{color:#888;font-size:13px;text-align:center;margin:6px 12px}
 .tip.rot{display:none}
 @media (orientation:portrait) and (max-width:700px){.tip.rot{display:block}}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
 </style>
 </head>
 <body>
-<div class="top"><b>5 Nights at John’s</b><a href="../">Back to Big John</a></div>
+<div class="top"><b>5 Nights at John’s</b><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
 <p class="tip rot">Turn your phone sideways, or press Full screen on the menu.</p>
 <div class="wrap"><div id="stage">
  <canvas id="gl"></canvas>
@@ -105,6 +108,7 @@ button{font:inherit;color:inherit}
    <button id="bCrew">Meet the crew</button>
    <button id="bScare">Jump scares: full</button>
    <button id="bFull">Full screen</button>
+   <a class="bjin5" href="../#games">Back to Big John</a>
   </div>
   <div class="stars" id="stars"></div>
   <p class="small">Big John’s Pizzeria needs a night guard. Survive from 12 AM to 6 AM. Contains jump scares and loud noises.</p>
@@ -122,7 +126,7 @@ button{font:inherit;color:inherit}
   <button id="camBtn" aria-label="Open or close cameras">▲ CAMERAS ▲</button>
   <div id="call" class="hidden"><button id="callX">Mute call</button><b>Phone:</b> <span id="callTxt"></span></div>
  </div>
- <div class="layer card hidden" id="dead"><h2>GAME OVER</h2><p id="deadTxt"></p><div class="row"><button id="retry">Try again</button><button id="toTitle">Menu</button></div></div>
+ <div class="layer card hidden" id="dead"><h2>GAME OVER</h2><p id="deadTxt"></p><div class="row"><button id="retry">Try again</button><button id="toTitle">Menu</button><a class="cardlink" href="../#games">Big John home</a></div></div>
  <div class="layer card hidden" id="six"><h2>6 AM</h2><p id="sixTxt"></p><div class="row"><button id="nextN">Next night</button><button id="toTitle2">Menu</button></div></div>
  <div class="layer card hidden" id="intro"><h2 id="introN">Night 1</h2><p id="introT">12:00 AM</p></div>
  <div class="layer" id="loading">Loading the pizzeria…</div>

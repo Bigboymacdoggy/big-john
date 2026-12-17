@@ -18,10 +18,11 @@ html,body{margin:0;height:100%;background:#f3ead8;color:#1d1416;font:16px/1.4 In
 #cv{height:calc(100dvh - 120px);max-height:820px;aspect-ratio:9/15;max-width:100%;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.2);touch-action:none;display:block;background:#fffdf4}
 .tip{text-align:center;color:#6b5a5d;font-size:13px;margin:0 10px 8px}
 :focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
 </style>
 </head>
 <body>
-<div class="top"><b>John Jump</b><button id="tiltB" hidden>Use tilt</button><button id="snd">Sound on</button><a href="../">Back</a></div>
+<div class="top"><b>John Jump</b><button id="tiltB" hidden>Use tilt</button><button id="snd">Sound on</button><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
 <div class="stage"><canvas id="cv" tabindex="0" aria-label="John Jump game"></canvas></div>
 <p class="tip">Keys: ← → or A D. Phone: hold the left or right side of the screen, or turn on tilt. Tap to shoot.</p>
 <script>

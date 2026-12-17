@@ -108,12 +108,14 @@ dialog[open]{animation:up .2s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:420px){header img{display:none}header h1{font-size:19px}}@media (max-width:380px){header h1{font-size:16px}}
 @media (max-height:640px){.k{height:48px}.bar img{width:30px}}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
+@media (max-width:480px){.bjw{display:none}}
 </style>
 </head>
 <body>
 <header><div class="in">
- <a class="ib" href="../" aria-label="Back to Big John"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></a>
- <img src="../head-icon.png" alt=""><h1>Big John Wordle</h1>
+ <a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a>
+ <img src="../head-icon.png" alt=""><h1><span class="bjw">Big John </span>Wordle</h1>
  <button class="ib" id="bHelp" aria-label="How to play">?</button>
  <button class="ib" id="bStats" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/></svg></button>
  <button class="ib" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>

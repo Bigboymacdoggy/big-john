@@ -63,10 +63,11 @@ main{flex:1;max-width:1000px;width:100%;margin:0 auto;padding:14px;display:grid;
 .stats{display:flex;gap:16px;margin-top:10px;font-size:14px}.stats b{font-size:20px;display:block}
 label.lab{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
 @media (prefers-reduced-motion:reduce){.disc.drop,.disc.win,.bubble.pop{animation:none}}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
 </style>
 </head>
 <body>
-<header><div class="in"><img src="../head-icon.png" alt=""><h1>Connect 4</h1><a href="../">Back to Big John</a></div></header>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1>Connect 4</h1><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div></header>
 <main>
  <section>
   <div class="modes" role="group" aria-label="Mode"><button data-mode="bot" aria-pressed="true">vs Big John</button><button data-mode="online" aria-pressed="false">Online</button></div>

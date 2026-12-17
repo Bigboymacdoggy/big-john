@@ -54,21 +54,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bubble{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#fff;color:#111;font-weight:900;font-size:clamp(13px,2vw,22px);padding:.3em .8em;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none}
 #bubble.on{opacity:1}
 .tip{color:#a99;font-size:13px;text-align:center;margin:6px 12px}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none!important;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap;flex:none}.bjhome img{width:24px!important;height:24px!important;display:block}.bjhome:hover{transform:translateY(-1px)}
 </style>
 </head>
 <body>
-<div class="top"><b>Johnnetry Dash</b><a href="../">Back to Big John</a></div>
+<div class="top"><b>Johnnetry Dash</b><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
 <div class="wrap"><div id="stage">
  <canvas id="cv"></canvas>
  <div class="layer" id="menu">
   <div class="logo">JOHNNETRY <span>DASH</span></div>
   <div class="levels" id="levels"></div>
-  <div class="mbtns"><button id="bMusic">Music: on</button><button id="bFull">Full screen</button></div>
+  <div class="mbtns"><button id="bMusic">Music: on</button><button id="bFull">Full screen</button><a class="pbtn" href="../#games" style="text-decoration:none">Big John home</a></div>
   <p class="hint">Tap, click or hold space to jump. In flying parts, hold to go up.</p>
  </div>
  <div class="layer hidden" id="hud"><div id="prog"><i></i></div><div id="pct">0%</div><div id="prac" class="hidden">PRACTICE</div><button id="pauseBtn" aria-label="Pause">II</button><div id="bubble"></div></div>
- <div class="layer card hidden" id="pause"><h2>Paused</h2><p id="pInfo"></p><div class="row"><button class="pbtn go" id="pResume">Resume</button><button class="pbtn" id="pRestart">Restart</button><button class="pbtn" id="pPractice">Practice mode</button><button class="pbtn" id="pMenu">Menu</button></div></div>
- <div class="layer card hidden" id="done"><h2>LEVEL COMPLETE!</h2><p id="dInfo"></p><div class="row"><button class="pbtn go" id="dAgain">Play again</button><button class="pbtn" id="dMenu">Menu</button></div></div>
+ <div class="layer card hidden" id="pause"><h2>Paused</h2><p id="pInfo"></p><div class="row"><button class="pbtn go" id="pResume">Resume</button><button class="pbtn" id="pRestart">Restart</button><button class="pbtn" id="pPractice">Practice mode</button><button class="pbtn" id="pMenu">Menu</button><a class="pbtn" href="../#games" style="text-decoration:none">Big John home</a></div></div>
+ <div class="layer card hidden" id="done"><h2>LEVEL COMPLETE!</h2><p id="dInfo"></p><div class="row"><button class="pbtn go" id="dAgain">Play again</button><button class="pbtn" id="dMenu">Menu</button><a class="pbtn" href="../#games" style="text-decoration:none">Big John home</a></div></div>
 </div></div>
 <p class="tip">Practice mode drops checkpoints as you go, so you can learn a level bit by bit.</p>
 <script src="engine.js?v=1"></script>

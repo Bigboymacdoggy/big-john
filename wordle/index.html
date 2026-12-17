@@ -37,13 +37,21 @@ main{flex:1;max-width:520px;width:100%;margin:0 auto;padding:10px 10px 6px;displ
 .bubble .sub{display:block;font-weight:600;font-size:12px;color:var(--mut)}
 .hint{flex:none;min-height:36px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-weight:800;font-size:13px;padding:0 10px;cursor:pointer}
 .hint:disabled{opacity:.45;cursor:default}
+.opts{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.seg{display:flex;align-items:center;gap:3px;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:2px}
+.seg button{min-height:30px;min-width:30px;border:0;background:none;border-radius:7px;font-weight:800;font-size:13px;padding:0 8px;cursor:pointer}
+.seg::before{content:attr(data-l);font-size:11px;font-weight:800;color:var(--mut);padding:0 4px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg span{font-size:12px;font-weight:700;color:var(--mut);padding:0 6px 0 2px}
+.opts .seg{flex:none}.opts .seg:last-child{margin-left:auto}@media (max-width:400px){.seg::before{display:none}.seg button{padding:0 7px}}
 .subj{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
 .subj button{flex:none;min-height:32px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font-weight:700;font-size:13px;padding:0 12px;cursor:pointer}
 .subj button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
 .clue{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:7px 12px;font-size:14px;line-height:1.35}
 .clue b{color:var(--red)}
-.board{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
-.grid{display:grid;grid-template-rows:repeat(6,auto);gap:5px;width:min(330px,92vw)}
+.board{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.grid{display:grid;gap:5px;width:min(330px,92vw)}
+.hint[hidden]{display:none}
 .row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .row.shake{animation:shake .45s}
 @keyframes shake{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}}
@@ -66,7 +74,7 @@ main{flex:1;max-width:520px;width:100%;margin:0 auto;padding:10px 10px 6px;displ
 .k.g{background:var(--g);color:#fff}.k.y{background:var(--y);color:#fff}.k.x{background:var(--x);color:light-dark(#fff,#8f8689)}
 .cb .k.y{color:#10202e}
 .kr .half{flex:.5;max-width:22px}
-.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) translateY(-8px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-weight:800;opacity:0;transition:.2s;pointer-events:none;z-index:30;white-space:nowrap}
+.toast{position:fixed;left:50%;top:34%;transform:translateX(-50%) translateY(-8px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-weight:800;opacity:0;transition:.2s;pointer-events:none;z-index:30;white-space:nowrap}
 .toast.on{opacity:1;transform:translateX(-50%)}
 dialog{border:0;border-radius:18px;padding:0;background:var(--panel);color:var(--ink);width:min(440px,94vw);max-height:90dvh;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(10,5,6,.55)}
@@ -116,6 +124,7 @@ dialog[open]{animation:up .2s}
   <button data-m="free" aria-pressed="false">Unlimited</button>
   <button data-m="rev" aria-pressed="false">Revision</button>
  </div>
+ <div class="opts" id="opts"></div>
  <div class="subj" id="subj" hidden role="group" aria-label="Revision subject"></div>
  <div class="bar"><img src="../head.png" alt="Big John" id="face"><div class="bubble" id="say" aria-live="polite"></div><button class="hint" id="hint" title="Big John shows you one letter">Hint</button></div>
  <div class="clue" id="clue" hidden></div>
@@ -125,7 +134,7 @@ dialog[open]{animation:up .2s}
 <div class="toast" id="toast" role="alert"></div>
 
 <dialog id="dHelp"><div class="dh"><h2>How to play</h2><button class="x" data-close aria-label="Close">×</button></div><div class="db">
- <p>Guess the <b>5-letter word</b> in six tries. Each guess must be a real word. Press Enter to check it.</p>
+ <p>Guess the hidden word. Pick <b>4, 5, 6 or 7 letters</b>; there's one box for each letter. Each guess must be a real word. Press Enter to check it.</p>
  <div class="ex"><div class="tile g">b</div><div class="tile">r</div><div class="tile">a</div><div class="tile">i</div><div class="tile">n</div></div>
  <p><b>Green:</b> right letter, right spot.</p>
  <div class="ex"><div class="tile">p</div><div class="tile y">i</div><div class="tile">x</div><div class="tile">e</div><div class="tile">l</div></div>
@@ -133,7 +142,7 @@ dialog[open]{animation:up .2s}
  <div class="ex"><div class="tile">v</div><div class="tile">e</div><div class="tile">r</div><div class="tile x">s</div><div class="tile">e</div></div>
  <p><b>Grey:</b> the letter is not in the word.</p>
  <p><b>Daily</b> is the same word for everyone, new at midnight. <b>Unlimited</b> gives a fresh word every game. <b>Revision</b> words come from your courses, with a clue.</p>
- <p>Stuck? <b>Hint</b> makes Big John show you one letter, once per game.</p>
+ <p><b>Easy:</b> everyday words, 7 tries, 2 hints. <b>Medium:</b> trickier words, 6 tries, 1 hint. <b>Hard:</b> rare words, 6 tries, no hints, and any letters you've found must be used in every later guess.</p>
 </div></dialog>
 
 <dialog id="dStats"><div class="dh"><h2 id="stT">Statistics</h2><button class="x" data-close aria-label="Close">×</button></div><div class="db">
@@ -146,12 +155,11 @@ dialog[open]{animation:up .2s}
 </div></dialog>
 
 <dialog id="dSet"><div class="dh"><h2>Settings</h2><button class="x" data-close aria-label="Close">×</button></div><div class="db">
- <label class="set"><div><b>Hard mode</b><small>Letters you've found must be used in every later guess. Can only be turned on before your first guess.</small></div><input type="checkbox" class="sw" id="sHard"></label>
  <label class="set"><div><b>High-contrast colours</b><small>Orange and blue instead of green and yellow, for colour blindness.</small></div><input type="checkbox" class="sw" id="sCb"></label>
  <label class="set"><div><b>Big John talks</b><small>Short comments on your guesses.</small></div><input type="checkbox" class="sw" id="sTalk" checked></label>
 </div></dialog>
 
-<script src="words.js?v=2"></script>
+
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
@@ -213,9 +221,37 @@ const REV=[
  ['farce','English','A comedy built on unlikely situations and chaos.'],['lyric','English','A short poem expressing personal feeling.'],
  ['idiom','English','A fixed phrase whose meaning isn’t literal, like “break a leg”.'],['canon','English','The set of works seen as the most important literature.'],
  ['blank','English','___ verse: unrhymed iambic pentameter, used by Shakespeare.'],['climb','English','Rising action builds to a climax: tension starts to ___.']
-].filter(r=>r[0].length===5);
+ ,['loop','IT','Code that repeats until a condition is met.'],['byte','IT','Eight bits.'],['data','IT','Raw facts and figures before they are processed.'],
+ ['host','IT','A computer that provides services or stores a website.'],['port','IT','A numbered endpoint for network traffic, e.g. 443 for HTTPS.'],['hash','IT','A fixed-length value made from data, used to store passwords safely.'],
+ ['node','IT','Any device connected to a network.'],['spam','IT','Unwanted bulk email.'],
+ ['server','IT','A computer that provides files or services to others on a network.'],['router','IT','A device that sends data packets between networks.'],
+ ['backup','IT','A copy of data kept in case the original is lost.'],['binary','IT','Base 2: the number system computers use.'],
+ ['malware','IT','Any software designed to cause harm, like viruses and ransomware.'],['network','IT','Two or more devices connected to share data.'],
+ ['encrypt','IT','To scramble data so only someone with the key can read it.'],['storage','IT','Where data is kept, e.g. SSD, hard drive or cloud.'],
+ ['sprint','Web','A short, fixed period of work in agile development.'],['script','Web','The HTML element that holds or links JavaScript.'],
+ ['layout','Web','How content is arranged on a page.'],['banner','Web','A wide strip at the top of a page, often with the logo.'],
+ ['browser','Web','Software like Chrome or Safari that shows web pages.'],['website','Web','A collection of linked web pages under one domain.'],
+ ['heading','Web','Text marked up with h1 to h6.'],['padding','Web','The CSS space between an element’s content and its border.'],
+ ['norm','Psychology','A social rule about how to behave in a group.'],['bias','Psychology','A systematic error that distorts results.'],['mood','Psychology','Depression is classed as a ___ disorder.'],
+ ['phobia','Psychology','An irrational fear of an object or situation.'],['memory','Psychology','The multi-store model explains this.'],
+ ['stress','Psychology','The body’s response to a threat or demand.'],['sample','Psychology','The group of participants taken from a target population.'],
+ ['median','Psychology','The middle value when scores are put in order.'],['schema','Psychology','A mental framework built from past experience.'],
+ ['amnesia','Psychology','Memory loss, as in the case of HM.'],['anxiety','Psychology','A feeling of worry or fear; can affect eyewitness testimony.'],
+ ['culture','Psychology','Van IJzendoorn compared attachment types across these.'],['hormone','Psychology','A chemical messenger released into the blood, e.g. adrenaline.'],
+ ['riot','History','A violent disturbance by a crowd.'],['feud','History','A long-running quarrel between families or groups.'],['serf','History','A peasant tied to the land under feudalism.'],['coup','History','A sudden, illegal seizure of power.'],
+ ['treaty','History','A formal agreement between countries, like Versailles.'],['regime','History','A government, especially an authoritarian one.'],
+ ['strike','History','Workers refusing to work, as in the General ___ of 1926.'],['armada','History','The Spanish fleet sent against England in 1588.'],
+ ['kaiser','History','The German emperor, e.g. Wilhelm II.'],['mutiny','History','A rebellion by soldiers or sailors against their officers.'],
+ ['monarch','History','A king or queen.'],['treason','History','The crime of betraying your country or ruler.'],['kingdom','History','A country ruled by a monarch.'],
+ ['poem','English','A piece of writing in verse.'],['plot','English','The sequence of events in a story.'],['tone','English','The attitude or mood a writer creates.'],['foil','English','A character who contrasts with another to highlight their traits.'],['epic','English','A long poem about heroic deeds.'],
+ ['hubris','English','Excessive pride that leads a tragic hero to fall.'],['stanza','English','A group of lines in a poem.'],
+ ['sonnet','English','A 14-line poem, often in iambic pentameter.'],['satire','English','Mocking people or society to criticise them.'],
+ ['pathos','English','Writing that makes the reader feel pity or sadness.'],['simile','English','A comparison using like or as.'],
+ ['tragedy','English','A play where the hero falls because of a fatal flaw.'],['imagery','English','Descriptive language that appeals to the senses.'],
+ ['dialect','English','A regional form of a language.'],['villain','English','The main bad character in a story.']
+].filter(r=>r[0].length>=4&&r[0].length<=7);
 const SUBJ=['All','IT','Web','English','History','Psychology'];
-const ANS=WORDS.answers;const OK=new Set([...WORDS.allowed,...ANS,...REV.map(r=>r[0])]);
+const DIFF={easy:{label:'Easy',tries:7,hints:2,rule:false,pool:['easy']},medium:{label:'Medium',tries:6,hints:1,rule:false,pool:['medium']},hard:{label:'Hard',tries:6,hints:0,rule:true,pool:['hard']}};
 const LINES={
  g1:['Not bad.','Go on.','Hm.','Interesting.','Bold start.','Okay.'],
  none:['Nothing. Ouch.','Zero letters. Classic.','Clean miss.'],
@@ -229,80 +265,98 @@ const LINES={
  hint:['Fine. Here.','Just this once.','Don’t tell anyone.']
 };
 const MODES={daily:'Daily',free:'Unlimited',rev:'Revision'};
-const blankStats=()=>({p:0,w:0,s:0,b:0,d:[0,0,0,0,0,0]});
-let set=LS.get('bj_wd_set',{hard:false,cb:false,talk:true});
+const blankStats=()=>({p:0,w:0,s:0,b:0,d:[0,0,0,0,0,0,0]});
+let set=Object.assign({cb:false,talk:true,len:5,diff:'medium'},LS.get('bj_wd_set',{}));
 let mode=LS.get('bj_wd_mode','daily'),subj=LS.get('bj_wd_subj','All');
-let target='',clue=null,rows=[],cur='',done=false,busy=false,hinted=null,hard=false,keys={};
+let target='',L=5,diff='medium',clue=null,rows=[],cur='',done=false,busy=false,hints=[],keys={};
 const stats=Object.assign({daily:blankStats(),free:blankStats(),rev:blankStats()},LS.get('bj_wd_stats',{}));
+for(const k in stats)while(stats[k].d.length<7)stats[k].d.push(0);
+const D=()=>DIFF[diff]||DIFF.medium;
+const tries=()=>D().tries;
 const dayNo=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,0,1))/864e5)};
-let DAILY=null;function dailyWord(){if(!DAILY){DAILY=ANS.slice();let x=20260101;const rnd=()=>{x=(Math.imul(x,1103515245)+12345)>>>0;return x/4294967296};for(let i=DAILY.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[DAILY[i],DAILY[j]]=[DAILY[j],DAILY[i]]}}return DAILY[((dayNo()%DAILY.length)+DAILY.length)%DAILY.length]}
-function status(){return (mode==='daily'?`Daily #${dayNo()+1}`:mode==='rev'?`Revision${subj!=='All'?' · '+subj:''}`:'Unlimited')+' · 5-letter word'}
+/* word lists load per length */
+const loading={};
+function loadLen(n){if(window.WL&&WL[n])return Promise.resolve(WL[n]);
+ return loading[n]||(loading[n]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=`w${n}.js?v=1`;s.onload=()=>ok(WL[n]);s.onerror=()=>{delete loading[n];no(new Error('load'))};document.head.appendChild(s)}))}
+const okSets={};
+function okSet(n){if(!okSets[n]){const w=WL[n];okSets[n]=new Set([...w.allowed,...w.easy,...w.medium,...w.hard,...REV.filter(r=>r[0].length===n).map(r=>r[0])])}return okSets[n]}
+const pool=()=>D().pool.flatMap(t=>WL[L][t]);
+const dailyCache={};
+function dailyWord(){const k=L+diff;if(!dailyCache[k]){const a=pool().slice().sort();let x=20260101+L*1009+diff.length*7919;const rnd=()=>{x=(Math.imul(x,1103515245)+12345)>>>0;return x/4294967296};
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}dailyCache[k]=a}
+ const a=dailyCache[k];return a[((dayNo()%a.length)+a.length)%a.length]}
+function status(){return (mode==='daily'?`Daily #${dayNo()+1}`:mode==='rev'?`Revision${subj!=='All'?' · '+subj:''}`:'Unlimited')+` · ${L}-letter word`}
+function sub(){return `${done?'Game over':`Guess ${Math.min(rows.length+1,tries())} of ${tries()}`} · ${D().label}`}
 function say(k,p=1){const b=$('#say');const f=$('#face');
- if(k&&set.talk&&Math.random()<p){b.innerHTML=esc(pick(LINES[k]))+`<span class="sub">${status()}${hard?' · hard mode':''}</span>`;f.classList.remove('talk');void f.offsetWidth;f.classList.add('talk')}
- else b.innerHTML=`${status()}<span class="sub">${done?'Game over':`Guess ${Math.min(rows.length+1,6)} of 6`}${hard?' · hard mode':''}</span>`}
+ if(k&&set.talk&&Math.random()<p){b.innerHTML=esc(pick(LINES[k]))+`<span class="sub">${status()}</span>`;f.classList.remove('talk');void f.offsetWidth;f.classList.add('talk')}
+ else b.innerHTML=`${status()}<span class="sub">${sub()}</span>`}
 function toast(t,ms=1500){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms)}
 function build(){
- $('#grid').innerHTML=Array.from({length:6},()=>`<div class="row">${'<div class="tile"></div>'.repeat(5)}</div>`).join('');
+ const g=$('#grid');g.style.gridTemplateRows=`repeat(${tries()},auto)`;
+ g.innerHTML=Array.from({length:tries()},()=>`<div class="row" style="grid-template-columns:repeat(${L},1fr)">${'<div class="tile"></div>'.repeat(L)}</div>`).join('');
  const R=['qwertyuiop','_asdfghjkl_','+zxcvbnm-'];
  $('#kb').innerHTML=R.map(r=>`<div class="kr">${[...r].map(c=>c==='_'?'<span class="half"></span>':c==='+'?'<button class="k wide" data-k="enter">Enter</button>':c==='-'?'<button class="k wide" data-k="back" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M22 3H7c-.7 0-1.2.3-1.6.9L0 12l5.4 8.1c.4.5.9.9 1.6.9h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.6L17.6 17 14 13.4 10.4 17 9 15.6l3.6-3.6L9 8.4 10.4 7 14 10.6 17.6 7 19 8.4 15.4 12z"/></svg></button>':`<button class="k" data-k="${c}">${c}</button>`).join('')}</div>`).join('');
  $('#kb').querySelectorAll('.k').forEach(b=>b.addEventListener('click',()=>{press(b.dataset.k);b.blur()}));
+ fit();
 }
-function score(g,t){const res=Array(5).fill('x'),left={};
- for(let i=0;i<5;i++){if(g[i]===t[i])res[i]='g';else left[t[i]]=(left[t[i]]||0)+1}
- for(let i=0;i<5;i++)if(res[i]!=='g'&&left[g[i]]){res[i]='y';left[g[i]]--}
+function score(g,t){const n=t.length,res=Array(n).fill('x'),left={};
+ for(let i=0;i<n;i++){if(g[i]===t[i])res[i]='g';else left[t[i]]=(left[t[i]]||0)+1}
+ for(let i=0;i<n;i++)if(res[i]!=='g'&&left[g[i]]){res[i]='y';left[g[i]]--}
  return res}
 function tileRow(r){return $('#grid').children[r]}
+const STEP=()=>L>5?240:300;
 function paintKeys(upTo=rows.length){const rank={x:1,y:2,g:3};keys={};
  rows.slice(0,upTo).forEach(g=>score(g,target).forEach((s,i)=>{if(rank[s]>(rank[keys[g[i]]]||0))keys[g[i]]=s}));
- if(hinted)keys[hinted.l]='g';
+ hints.forEach(h=>keys[h.l]='g');
  $('#kb').querySelectorAll('.k[data-k]').forEach(b=>{const s=keys[b.dataset.k];b.classList.remove('g','y','x');if(s)b.classList.add(s)})}
 function paintRow(r,instant){const g=rows[r],sc=score(g,target),ts=[...tileRow(r).children];
  ts.forEach((t,i)=>{t.textContent=g[i];t.setAttribute('aria-label',`${g[i]}, ${sc[i]==='g'?'correct':sc[i]==='y'?'in the word, wrong spot':'not in the word'}`);
   if(instant){t.className='tile '+sc[i];return}
-  setTimeout(()=>{t.classList.add('flip');setTimeout(()=>{t.className='tile flip '+sc[i]},250)},i*300)})}
-function paintCur(){if(done||rows.length>=6)return;const ts=[...tileRow(rows.length).children];
+  setTimeout(()=>{t.classList.add('flip');setTimeout(()=>{t.className='tile flip '+sc[i]},250)},i*STEP())})}
+function paintCur(){if(done||rows.length>=tries())return;const ts=[...tileRow(rows.length).children];
  ts.forEach((t,i)=>{const c=cur[i]||'';if(t.textContent!==c){t.textContent=c;t.className='tile'+(c?' filled':'')}})}
-function save(){LS.set('bj_wd_game_'+mode,{target,rows,done,day:mode==='daily'?dayNo():null,clue,hinted,hard,subj:mode==='rev'?subj:null})}
+const gkey=m=>'bj_wd_g2_'+m+(m==='rev'?'_'+subj:'_'+L+'_'+diff);
+function save(){LS.set(gkey(mode),{target,rows,done,day:mode==='daily'?dayNo():null,clue,hints,L,diff});LS.set('bj_wd_last_'+mode,{L,diff})}
 function hardCheck(g){
  for(const prev of rows){const sc=score(prev,target);
-  for(let i=0;i<5;i++)if(sc[i]==='g'&&g[i]!==prev[i])return`Letter ${i+1} must be ${prev[i].toUpperCase()}`;
-  const need={};for(let i=0;i<5;i++)if(sc[i]==='y'||sc[i]==='g')need[prev[i]]=(need[prev[i]]||0)+1;
+  for(let i=0;i<L;i++)if(sc[i]==='g'&&g[i]!==prev[i])return`Letter ${i+1} must be ${prev[i].toUpperCase()}`;
+  const need={};for(let i=0;i<L;i++)if(sc[i]==='y'||sc[i]==='g')need[prev[i]]=(need[prev[i]]||0)+1;
   for(const l in need){const have=[...g].filter(c=>c===l).length;if(have<need[l])return`Guess must contain ${l.toUpperCase()}`}}
- if(hinted&&g[hinted.i]!==hinted.l)return`Letter ${hinted.i+1} must be ${hinted.l.toUpperCase()}`;
  return null}
 function press(k){
- if(done||busy)return;
+ if(done||busy||!target)return;
  if(k==='enter'){
-  if(cur.length<5){shake();toast('Not enough letters');return}
-  if(!OK.has(cur)){shake();toast('Not in word list');say('bad',.6);return}
-  if(hard){const e=hardCheck(cur);if(e){shake();toast(e);return}}
+  if(cur.length<L){shake();toast(`Needs ${L} letters`);return}
+  if(!okSet(L).has(cur)){shake();toast('Not in word list');say('bad',.6);return}
+  if(D().rule){const e=hardCheck(cur);if(e){shake();toast(e);return}}
   rows.push(cur);cur='';const r=rows.length-1;busy=true;save();
   paintRow(r,false);
   setTimeout(()=>{busy=false;paintKeys();const win=rows[r]===target;
-   if(win||rows.length===6){finish(win);return}
+   if(win||rows.length===tries()){finish(win);return}
    const sc=score(rows[r],target),gn=sc.filter(s=>s==='g').length,hit=sc.filter(s=>s!=='x').length;
-   if(rows.length===5)say('last',.8);
-   else if(gn>=3)say('lot',.6);
+   if(rows.length===tries()-1)say('last',.8);
+   else if(gn>=L-2)say('lot',.6);
    else if(hit===0)say('none',.45);
    else if(rows.length===1)say('g1',.35);
    else if(hit>=3)say('good',.35);
    else say('mid',.25);
-   updHint()},5*300+260);
+   updHint()},L*STEP()+260);
   return}
  if(k==='back'){cur=cur.slice(0,-1);paintCur();return}
- if(/^[a-z]$/.test(k)&&cur.length<5){cur+=k;paintCur()}
+ if(/^[a-z]$/.test(k)&&cur.length<L){cur+=k;paintCur()}
 }
 function shake(){const r=tileRow(rows.length);if(!r)return;r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake')}
-function updHint(){const h=$('#hint');h.disabled=done||busy||!!hinted||rows.length>=5;h.textContent=hinted?'Hint used':'Hint'}
-$('#hint').onclick=()=>{if(done||busy||hinted)return;
- const known=new Set();rows.forEach(g=>score(g,target).forEach((s,i)=>{if(s==='g')known.add(i)}));
- const opts=[0,1,2,3,4].filter(i=>!known.has(i));if(!opts.length)return;
- const i=pick(opts);hinted={i,l:target[i]};save();paintKeys();updHint();say('hint');
+function updHint(){const h=$('#hint'),max=D().hints,left=max-hints.length;h.hidden=max===0;
+ h.disabled=done||busy||left<=0||rows.length>=tries()-1;h.textContent=left<=0?'No hints left':max>1?`Hint (${left})`:'Hint'}
+$('#hint').onclick=()=>{if(done||busy||hints.length>=D().hints)return;
+ const known=new Set(hints.map(h=>h.i));rows.forEach(g=>score(g,target).forEach((s,i)=>{if(s==='g')known.add(i)}));
+ const opts=[...Array(L).keys()].filter(i=>!known.has(i));if(!opts.length)return;
+ const i=pick(opts);hints.push({i,l:target[i]});save();paintKeys();updHint();say('hint');
  toast(`Letter ${i+1} is ${target[i].toUpperCase()}`,2600)};
 function finish(win,silent){
  done=true;save();updHint();
  if(!silent){const s=stats[mode];s.p++;if(win){s.w++;s.s++;s.b=Math.max(s.b,s.s);s.d[rows.length-1]++}else s.s=0;LS.set('bj_wd_stats',stats);
-  say(win?(rows.length===1?'win1':rows.length===2?'win2':rows.length>=5?'winLate':'win'):'lose');
+  say(win?(rows.length===1?'win1':rows.length===2?'win2':rows.length>=tries()-1?'winLate':'win'):'lose');
   if(win){[...tileRow(rows.length-1).children].forEach((t,i)=>setTimeout(()=>{t.classList.remove('flip');t.classList.add('win')},i*90))}
   else toast(target.toUpperCase(),3000);
   setTimeout(()=>showStats(),win?1500:2000)}
@@ -310,7 +364,7 @@ function finish(win,silent){
 }
 function shareText(){const sc=rows.map(g=>score(g,target).map(s=>s==='g'?(set.cb?'🟧':'🟩'):s==='y'?(set.cb?'🟦':'🟨'):'⬜').join(''));
  const win=rows[rows.length-1]===target;
- return `Big John Wordle ${mode==='daily'?'#'+(dayNo()+1):MODES[mode]} ${win?rows.length:'X'}/6${hard?'*':''}${hinted?' (hint)':''}\n\n${sc.join('\n')}\n${location.origin+location.pathname}`}
+ return `Big John Wordle ${mode==='daily'?'#'+(dayNo()+1):MODES[mode]} · ${L} letters · ${D().label}\n${win?rows.length:'X'}/${tries()}${hints.length?` (${hints.length} hint${hints.length>1?'s':''})`:''}\n\n${sc.join('\n')}\n${location.origin+location.pathname}`}
 async function share(){const t=shareText();
  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(t);toast('Copied to clipboard')}catch(e){toast('Couldn’t copy')}}
@@ -321,8 +375,8 @@ function showStats(){
  $('#result').hidden=!done;
  if(done){$('#rT').textContent=win?`Got it in ${rows.length}`:'Out of guesses';$('#rW').textContent=target.toUpperCase();$('#rX').innerHTML=clue?clue:''}
  $('#nums').innerHTML=[[s.p,'Played'],[s.p?Math.round(s.w/s.p*100):0,'Win %'],[s.s,'Streak'],[s.b,'Best streak']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
- const mx=Math.max(1,...s.d);
- $('#dist').innerHTML=s.d.map((n,i)=>`<div>${i+1}<i class="${done&&win&&rows.length===i+1?'me':''}" style="width:${Math.max(7,n/mx*100)}%">${n}</i></div>`).join('');
+ const d=s.d.slice(0,s.d[6]?7:6),mx=Math.max(1,...d);
+ $('#dist').innerHTML=d.map((n,i)=>`<div>${i+1}<i class="${done&&win&&rows.length===i+1?'me':''}" style="width:${Math.max(7,n/mx*100)}%">${n}</i></div>`).join('');
  const a=[];if(done)a.push('<button id="aShare">Share</button>');
  a.push(mode==='daily'?(done?'<button class="go" id="aNew">Play unlimited</button>':''):`<button class="go" id="aNew">${done?'Next word':'New word'}</button>`);
  $('#acts').innerHTML=a.join('');
@@ -334,36 +388,56 @@ function showStats(){
 function open(id){const d=$(id);if(!d.open)d.showModal()}
 document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()})});
 $('#bHelp').onclick=()=>open('#dHelp');$('#bStats').onclick=showStats;
-$('#bSet').onclick=()=>{$('#sHard').checked=hard;$('#sHard').disabled=rows.length>0&&!done;open('#dSet')};
+$('#bSet').onclick=()=>open('#dSet');
 function applySet(){document.documentElement.classList.toggle('cb',set.cb);LS.set('bj_wd_set',set)}
-$('#sCb').checked=set.cb;$('#sTalk').checked=set.talk;$('#sHard').checked=set.hard;
+$('#sCb').checked=set.cb;$('#sTalk').checked=set.talk;
 $('#sCb').onchange=e=>{set.cb=e.target.checked;applySet()};
 $('#sTalk').onchange=e=>{set.talk=e.target.checked;applySet();say(null)};
-$('#sHard').onchange=e=>{if(rows.length&&!done){e.target.checked=hard;toast('Only before your first guess');return}set.hard=e.target.checked;hard=set.hard;applySet();save();say(null)};
 function buildSubj(){$('#subj').innerHTML=SUBJ.map(x=>`<button data-s="${x}" aria-pressed="${x===subj}">${x}</button>`).join('');
- $('#subj').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.s===subj)return;subj=b.dataset.s;LS.set('bj_wd_subj',subj);buildSubj();start('rev',true)})}
-function start(m,fresh){
+ $('#subj').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.s===subj)return;subj=b.dataset.s;LS.set('bj_wd_subj',subj);buildSubj();start('rev',false)})}
+function buildOpts(){
+ const lenOn=mode!=='rev';
+ $('#opts').innerHTML=(lenOn?`<div class="seg" role="group" aria-label="Word length" data-l="Letters">${[4,5,6,7].map(n=>`<button data-len="${n}" aria-pressed="${n===set.len}">${n}</button>`).join('')}</div>`:'')+
+  `<div class="seg" role="group" aria-label="Difficulty">${Object.entries(DIFF).map(([k,v])=>`<button data-diff="${k}" aria-pressed="${k===set.diff}">${v.label}</button>`).join('')}</div>`;
+ $('#opts').querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{const n=+b.dataset.len;if(n===set.len)return;if(rows.length&&!done&&!confirm('Start a new word with '+n+' letters? This game will be saved.'))return;set.len=n;applySet();start(mode,false)});
+ $('#opts').querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{const d=b.dataset.diff;if(d===set.diff)return;set.diff=d;applySet();start(mode,false)});
+}
+let startId=0;
+async function start(m,fresh){
+ const id=++startId;
  mode=m;LS.set('bj_wd_mode',m);document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
- $('#subj').hidden=m!=='rev';if(m==='rev')buildSubj();
- build();cur='';busy=false;
- const sv=LS.get('bj_wd_game_'+m,null);
- if(!fresh&&sv&&sv.target&&(m!=='daily'||sv.day===dayNo())&&(m!=='rev'||(sv.subj||'All')===subj)){target=sv.target;rows=sv.rows||[];done=!!sv.done;clue=sv.clue||null;hinted=sv.hinted||null;hard=!!sv.hard}
- else{rows=[];done=false;clue=null;hinted=null;hard=set.hard;
-  if(m==='daily')target=dailyWord();
-  else if(m==='free'){let w;do{w=pick(ANS)}while(w===target);target=w}
-  else{const pool=REV.filter(r=>subj==='All'||r[1]===subj);let r;do{r=pick(pool)}while(pool.length>1&&r[0]===target);target=r[0];clue=`<b>${r[1]}:</b> ${esc(r[2])} <b>(5 letters)</b>`}
+ $('#subj').hidden=m!=='rev';if(m==='rev')buildSubj();buildOpts();
+ diff=set.diff;cur='';busy=false;target='';
+ const sv=fresh?null:LS.get(gkey(m)+(m==='rev'?'':''),null);
+ let rv=null;
+ if(m==='rev'){ // revision: length comes from the word
+  const svr=fresh?null:LS.get('bj_wd_g2_rev_'+subj,null);
+  if(svr&&svr.target&&svr.diff===diff){rv=svr}
+  if(rv){target=rv.target;L=target.length;rows=rv.rows||[];done=!!rv.done;clue=rv.clue;hints=rv.hints||[]}
+  else{const p=REV.filter(r=>subj==='All'||r[1]===subj);let r;const last=LS.get('bj_wd_g2_rev_'+subj,{}).target;do{r=pick(p)}while(p.length>1&&r[0]===last);target=r[0];L=target.length;rows=[];done=false;hints=[];clue=`<b>${r[1]}:</b> ${esc(r[2])} <b>(${L} letters)</b>`}
+ }else L=set.len;
+ build();
+ $('#say').innerHTML=`Loading ${L}-letter words…`;
+ try{await loadLen(L)}catch(e){$('#say').innerHTML='Couldn’t load the word list. Check your connection.';return}
+ if(id!==startId)return;
+ if(m!=='rev'){
+  if(sv&&sv.target&&sv.target.length===L&&(m!=='daily'||sv.day===dayNo())){target=sv.target;rows=sv.rows||[];done=!!sv.done;clue=null;hints=sv.hints||[]}
+  else{rows=[];done=false;clue=null;hints=[];
+   if(m==='daily')target=dailyWord();
+   else{const p=pool();let w;const last=sv&&sv.target;do{w=pick(p)}while(p.length>1&&w===last);target=w}}
  }
  $('#clue').hidden=!clue;$('#clue').innerHTML=clue||'';
  rows.forEach((_,r)=>paintRow(r,true));paintCur();paintKeys();save();updHint();
- if(done){say(null);finish(rows[rows.length-1]===target,true)}
- else if(!rows.length)say(null);else say(null);
+ if(done){say(null);finish(rows[rows.length-1]===target,true)}else say(null);
+ fit();requestAnimationFrame(fit);
 }
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{if(b.dataset.m!==mode)start(b.dataset.m,false)});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();
  if(k==='enter'){e.preventDefault();press('enter')}else if(k==='backspace')press('back');else if(/^[a-z]$/.test(k))press(k)});
-function fit(){const b=$('.board'),g=$('#grid');const h=b.clientHeight,w=b.clientWidth;if(h>60&&w>60)g.style.width=Math.max(200,Math.min(340,w,(h-25)*5/6))+'px'}
+function fit(){const b=$('.board'),g=$('#grid');const h=b.clientHeight,w=b.clientWidth;const gap=5;
+ if(h>60&&w>60){const tile=Math.min((w-gap*(L-1))/L,(h-gap*(tries()-1))/tries(),L>=7?52:62);g.style.width=Math.max(L*30,Math.floor(tile*L+gap*(L-1)))+'px'}}
 addEventListener('resize',fit);
-applySet();start(mode,false);fit();setTimeout(fit,300);
+applySet();start(mode,false);setTimeout(fit,300);
 if(!LS.get('bj_wd_seen',false)){LS.set('bj_wd_seen',true);open('#dHelp')}
 })();
 </script>

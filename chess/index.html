@@ -80,7 +80,7 @@ footer a{color:inherit}
 </style>
 </head>
 <body>
-<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Chess with Big John</h1><span class="sp"></span><a href="learn.html">Teach me chess</a><a href="online.html">Play a friend online</a><a href="../#chat">Back to Big John</a></div></header>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Chess with Big John</h1><span class="sp"></span><a href="learn.html">Teach me chess</a><a href="online.html">Find someone</a><a href="../#chat">Back to Big John</a></div></header>
 <main>
  <div>
   <div class="say top"><img src="../head.png" alt="Big John"><div class="bubble" id="say" aria-live="polite">Fancy a game? Pick how hard you want me to try.</div></div>
@@ -106,6 +106,7 @@ footer a{color:inherit}
    <div class="row"><button class="go" id="new">New game</button></div>
    <div class="row"><button id="hint"> Hint</button><button id="undo">↶ Take back</button><button id="flip">⇅ Flip</button><button id="resign"> Resign</button></div>
    <div class="stats" id="stats"></div>
+   <p class="muted" id="rating" style="margin:6px 0 0"></p>
   </div>
   <div class="panel">
    <h2 style="font-size:20px">Moves</h2>
@@ -116,6 +117,7 @@ footer a{color:inherit}
 </main>
 <footer>Chess engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPL-3.0). Board: <a href="https://github.com/lichess-org/chessground">Chessground</a> (GPL-3.0) with cburnett pieces (CC BY-SA 3.0). Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2). Levels are approximate Elo ratings.</footer>
 
+<script src="profile.js?v=1"></script>
 <script type="module">
 import {Chessground} from './vendor/chessground.min.js';
 import {Chess} from './vendor/chess.js';
@@ -178,8 +180,11 @@ function render(){
  LS.set('bj_chess',{pgn:game.pgn(),me,lv,over});
  clearTimeout(window.__idle);if($('#tone').value==='creepy'&&!over&&!busy&&color()===me)window.__idle=setTimeout(()=>{if(!busy&&!over&&color()===me)creep('idle')},45000);
 }
-function showStats(){const s=stats[lv]||{w:0,l:0,d:0};$('#stats').innerHTML=`<span>vs ${LEVELS[lv].name}:</span><span><b>${s.w}</b> wins</span><span><b>${s.l}</b> losses</span><span><b>${s.d}</b> draws</span>`}
-function record(r){const s=stats[lv]||(stats[lv]={w:0,l:0,d:0});s[r]++;LS.set('bj_chess_stats',stats);showStats()}
+function showStats(){const s=stats[lv]||{w:0,l:0,d:0};const P=window.BJP?BJP.get():null;$('#rating').innerHTML=P?`${P.name?'<b>'+P.name+'</b>#'+P.tag+' · ':''}Your rating: <b>${P.elo}</b>${lastDelta!=null?` (${lastDelta>=0?'+':''}${lastDelta})`:''}${usedHelp&&!over?' · unrated (you used a take-back or hint)':''}${!P.name?' · <a href="online.html">pick a username</a>':''}`:'';$('#stats').innerHTML=`<span>vs ${LEVELS[lv].name}:</span><span><b>${s.w}</b> wins</span><span><b>${s.l}</b> losses</span><span><b>${s.d}</b> draws</span>`}
+let usedHelp=false;
+function record(r){const s=stats[lv]||(stats[lv]={w:0,l:0,d:0});s[r]++;LS.set('bj_chess_stats',stats);
+ if(window.BJP&&!usedHelp&&game.history().length>=4){const d=BJP.update(LEVELS[lv].elo,r==='w'?1:r==='l'?0:.5);lastDelta=d}else lastDelta=null;showStats()}
+let lastDelta=null;
 
 function finish(){
  if(!game.isGameOver())return false;over=true;let t,x;
@@ -414,7 +419,7 @@ function askPromo(from,to){
 }
 
 function newGame(fromSave){
- $('#banner').classList.remove('on');over=false;busy=false;ann.length=0;pre=null;lastUserView=null;
+ $('#banner').classList.remove('on');over=false;busy=false;usedHelp=false;lastDelta=null;ann.length=0;pre=null;lastUserView=null;
  if(fromSave&&saved&&saved.pgn&&!saved.over){game=new Chess();try{game.loadPgn(saved.pgn)}catch(e){game=new Chess()}me=saved.me||'white';}
  else{game=new Chess();const c=$('#colour').value;me=c==='random'?(Math.random()<.5?'white':'black'):c}
  bj=me==='white'?'black':'white';
@@ -439,8 +444,8 @@ $('#new').onclick=()=>newGame(false);
 $('#bAgain').onclick=()=>newGame(false);
 $('#flip').onclick=()=>{cg.toggleOrientation();markBjKing()};
 $('#resign').onclick=()=>{if(over||busy)return;over=true;record('l');say('resign');$('#bTitle').textContent='Big John wins';$('#bText').textContent='You resigned. Rematch?';$('#banner').classList.add('on');render()};
-$('#undo').onclick=()=>{if(busy||over)return;game.undo();if(color()!==me)game.undo();cg.setAutoShapes([]);ann.length=game.history().length;lastUserView=null;say('undo');render();if(color()!==me)bjMove();else preAnalyse()};
-$('#hint').onclick=async()=>{if(busy||over||color()!==me)return;$('#hint').disabled=true;await engine();let u=null;
+$('#undo').onclick=()=>{if(busy||over)return;usedHelp=true;showStats();game.undo();if(color()!==me)game.undo();cg.setAutoShapes([]);ann.length=game.history().length;lastUserView=null;say('undo');render();if(color()!==me)bjMove();else preAnalyse()};
+$('#hint').onclick=async()=>{if(busy||over||color()!==me)return;usedHelp=true;showStats();$('#hint').disabled=true;await engine();let u=null;
  if(engineOk)u=await sfMove(game.fen(),{movetime:600});else{const m=simpleMove();u=m.from+m.to}
  if(u&&u!=='(none)'){cg.setAutoShapes([{orig:u.slice(0,2),dest:u.slice(2,4),brush:'green'}]);say('hint')}render()};
 if(saved&&saved.pgn&&!saved.over&&saved.pgn.trim()){$('#colour').value=saved.me||'white';newGame(true)}else newGame(false);

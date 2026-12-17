@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Play chess online with a friend | Big John</title>
+<title>Find someone | Chess online | Big John</title>
 <meta name="description" content="Play chess online with a friend: create a game, send the link, and play. Free, no account.">
 <link rel="icon" href="../head-icon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,30 +49,43 @@ main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;displ
 </style>
 </head>
 <body>
-<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Chess online</h1><span class="sp"></span><a href="./">Play Big John</a><a href="learn.html">Teach me chess</a><a href="../#chat">Back to Big John</a></div></header>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Find someone</h1><span class="sp"></span><a href="./">Play Big John</a><a href="learn.html">Teach me chess</a><a href="../#chat">Back to Big John</a></div></header>
 <main>
  <div>
-  <div class="who"><span class="dot" id="themDot"></span><span id="themName">Friend</span></div>
+  <div class="who"><span class="dot" id="themDot"></span><span id="themName">Opponent</span></div>
   <div class="boardbox"><div id="board" class="brown"></div><div class="promo" id="promo"></div></div>
-  <div class="who"><span class="dot on"></span><span>You</span><span class="muted" id="myColour"></span></div>
+  <div class="who"><span class="dot on"></span><span id="meName">You</span><span class="muted" id="myColour"></span></div>
  </div>
  <div>
+  <div class="panel" id="profile">
+   <h2 style="font-size:20px">Your player</h2>
+   <div id="pView" hidden><p style="margin:6px 0 0;font-size:20px;font-weight:800"><span id="pName"></span> <span class="muted" id="pTag"></span></p><p class="muted" style="margin:2px 0 0"><b id="pElo" style="color:var(--ink);font-size:18px"></b> Elo · <span id="pRec"></span></p><div class="row"><button id="pEdit">Change name</button></div></div>
+   <div id="pForm"><label class="muted" for="pIn">Pick a username (3–16 letters, numbers or _)</label><div class="row"><input id="pIn" maxlength="16" autocomplete="off" placeholder="e.g. ChessGoblin"><button class="go" id="pSave">Save</button></div><p class="muted" id="pErr" style="margin:6px 0 0">A #number is added so your name is unique. Everyone starts at 800 Elo.</p></div>
+  </div>
   <div class="panel" id="lobby">
-   <h2 style="font-size:22px">Play a friend</h2>
-   <p class="muted" style="margin:6px 0 0">Create a game and send your friend the link or the code. No accounts. </p>
+   <h2 style="font-size:22px">Find someone</h2>
+   <p class="muted" style="margin:6px 0 0">Big John looks for anyone online who’s also searching and pairs you with the closest rating.</p>
+   <div class="row"><button class="go" id="find" style="min-height:56px;font-size:18px">Find someone</button></div>
+   <div id="searching" hidden>
+    <p class="status" id="findStatus" style="margin:12px 0 0">Searching…</p>
+    <p class="muted" id="findCount" style="margin:4px 0 0"></p>
+    <ul id="seekers" class="muted" style="margin:6px 0 0;padding-left:20px"></ul>
+    <div class="row"><button id="cancel">Stop searching</button><a href="./" style="align-self:center">Play Big John while you wait</a></div>
+   </div>
+   <details style="margin-top:16px"><summary style="font-weight:700;cursor:pointer">Play a specific friend with a code</summary>
    <label class="muted" for="col" style="display:block;margin-top:10px">You play</label>
    <select id="col"><option value="random">Random</option><option value="white">White</option><option value="black">Black</option></select>
-   <div class="row"><button class="go" id="create">Create game</button></div>
+   <div class="row"><button id="create">Create game</button></div>
    <div id="hosting" hidden>
     <p style="margin:12px 0 0;font-weight:700">Send this code to your friend:</p>
     <div class="code" id="code">······</div>
     <div class="row"><button id="copy">Copy invite link</button><button id="share" hidden>Share</button></div>
     <p class="muted" id="hostStatus">Waiting for your friend to join…</p>
    </div>
-   <hr style="border:0;border-top:2px solid var(--line);margin:16px 0">
-   <label class="muted" for="joinCode">Got a code?</label>
+   <label class="muted" for="joinCode" style="display:block;margin-top:12px">Got a code?</label>
    <div class="row"><input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7Q2MX" style="flex:2 1 140px;text-transform:uppercase;letter-spacing:.1em"><button class="go" id="join">Join</button></div>
    <p class="muted" id="joinStatus"></p>
+   </details>
   </div>
   <div class="panel" id="gamePanel" hidden>
    <p class="status" id="status" style="margin:0"></p>
@@ -80,12 +93,13 @@ main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;displ
    <div class="msgs" id="msgs"></div>
    <div class="row"><button id="draw">Offer draw</button><button id="resign">Resign</button><button id="flip">Flip</button></div>
    <div class="row" id="drawAsk" hidden><button class="go" id="drawYes">Accept draw</button><button id="drawNo">Decline</button></div>
-   <div class="row" id="again" hidden><button class="go" id="rematch">Rematch</button></div>
+   <div class="row" id="again" hidden><button class="go" id="rematch">Rematch</button><button id="newOpp">Find someone new</button></div>
    <ol id="moves"></ol>
   </div>
-  <p class="muted" style="margin-top:12px">Moves are passed between you through ntfy.sh, a free public message relay, using your private game code. It works on most networks; if it won’t connect, try mobile data or home Wi-Fi.</p>
+  <p class="muted" style="margin-top:12px">Matchmaking and moves go through ntfy.sh, a free public message relay. Your username, rating and moves are shared with your opponent; nothing else. Ratings are kept on your own device. Free play is limited to a fair number of games a day per device.</p>
  </div>
 </main>
+<script src="profile.js?v=1"></script>
 <script type="module">
 import {Chessground} from './vendor/chessground.min.js';
 import {Chess} from './vendor/chess.js';
@@ -97,11 +111,11 @@ const QUICK=['Good luck','Nice move','Oops','Hurry up','Good game','Rematch?'];
 let relay=null,conn=null,game=new Chess(),me='white',over=false,cg,code='',isHost=false,wantRematch={me:false,them:false},myId='',joinTimer=null;
 /* Messages go through ntfy.sh, a free public relay that works over normal HTTPS (port 443),
    so it gets through most school and phone networks. Each game uses its own random topic. */
-const RELAY='https://ntfy.sh/';
+const RELAY=window.BJ_RELAY||'https://ntfy.sh/';
 const DBG=/debug/.test(location.search);function dbg(t){if(!DBG)return;let e=document.getElementById('dbg');if(!e){e=document.createElement('pre');e.id='dbg';e.style.cssText='font-size:11px;white-space:pre-wrap;max-height:220px;overflow:auto;background:#000;color:#0f0;padding:6px';document.querySelector('main').appendChild(e)}e.textContent+=new Date().toISOString().slice(14,19)+' '+t+'\n'}
 class Relay{
- constructor(topic,onMsg){this.topic=topic;this.onMsg=onMsg;this.id=myId;this.open=false;this.connect()}
- connect(){this.es=new EventSource(RELAY+this.topic+'/sse');
+ constructor(topic,onMsg,since){this.topic=topic;this.onMsg=onMsg;this.id=myId;this.open=false;this.since=since;this.connect()}
+ connect(){this.es=new EventSource(RELAY+this.topic+'/sse'+(this.since?'?since='+this.since:''));
   this.es.addEventListener('open',()=>{dbg('sse open');this.open=true;this.onOpen&&this.onOpen()});
   this.es.onopen=()=>{this.open=true;this.onOpen&&this.onOpen()};
   this.es.onmessage=e=>{dbg('recv '+String(e.data).slice(0,160));try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);if(!m||m.from===this.id)return;this.onMsg(m)}catch(_){}};
@@ -112,7 +126,7 @@ class Relay{
  beacon(o){o.from=this.id;try{navigator.sendBeacon(RELAY+this.topic,JSON.stringify(o))}catch(_){}}
  close(){try{this.es.close()}catch(_){}}
 }
-function dests(){const d=new Map();if(over||!conn||colour()!==me)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
+function dests(){const d=new Map();if(over||!conn||!oppReady||colour()!==me)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
 function colour(){return game.turn()==='w'?'white':'black'}
 function toast(t){$('#toast').textContent=t}
 function render(){
@@ -122,54 +136,112 @@ function render(){
  if(!over)$('#status').textContent=!conn?'Friend disconnected':colour()===me?'Your move':'Their move';
  $('#resign').disabled=$('#draw').disabled=over||!conn;
 }
-function end(text){over=true;$('#status').textContent=text;$('#again').hidden=false;$('#drawAsk').hidden=true;render()}
+let opp={name:'Opponent',elo:800},rated=false,oppReady=true;
+function end(text,score){over=true;let t=text;
+ if(rated&&score!=null){const d=BJP.update(opp.elo,score);t+=` Your rating: ${BJP.get().elo} (${d>=0?'+':''}${d}).`;rated=false;showProfile()}
+ $('#status').textContent=t;$('#again').hidden=false;$('#drawAsk').hidden=true;render()}
 function checkEnd(){if(!game.isGameOver())return;
- if(game.isCheckmate())end(colour()===me?'Checkmate. You lost. Good game.':'Checkmate! You win.');
- else end('Draw ('+(game.isStalemate()?'stalemate':game.isThreefoldRepetition()?'repetition':game.isInsufficientMaterial()?'not enough pieces':'fifty-move rule')+').');}
+ if(game.isCheckmate())end(colour()===me?'Checkmate. You lost. Good game.':'Checkmate! You win.',colour()===me?0:1);
+ else end('Draw ('+(game.isStalemate()?'stalemate':game.isThreefoldRepetition()?'repetition':game.isInsufficientMaterial()?'not enough pieces':'fifty-move rule')+').',.5);}
 function send(o){if(relay&&conn){o.to=conn;relay.send(o)}}
 function startGame(myColour){
- me=myColour;game=new Chess();over=false;wantRematch={me:false,them:false};
+ me=myColour;game=new Chess();over=false;wantRematch={me:false,them:false};rated=true;$('#searching').hidden=true;$('#profile').hidden=true;
  $('#lobby').hidden=true;$('#gamePanel').hidden=false;$('#again').hidden=true;$('#drawAsk').hidden=true;toast('');
- $('#myColour').textContent='('+me+')';$('#themName').textContent='Friend ('+(me==='white'?'black':'white')+')';$('#themDot').classList.add('on');
+ $('#myColour').textContent='('+me+')';$('#themName').textContent=`${opp.name} (${opp.elo})`;$('#meName').textContent=`${BJP.full()} (${BJP.get().elo})`;$('#themDot').classList.add('on');
  cg.set({orientation:me});render();
+ if(oppReady)toast('');
 }
 function onMsg(d){
  if(!d||typeof d!=='object'||typeof d.t!=='string')return;
  // host: someone wants to join
  if(isHost&&d.t==='join'){if(!conn){conn=d.from;const pref=$('#col').value;const hostCol=pref==='random'?(Math.random()<.5?'white':'black'):pref;
-   relay.send({t:'hello',to:d.from,youAre:hostCol==='white'?'black':'white'});startGame(hostCol)}
+   opp={name:String(d.name||'Friend').slice(0,24),elo:+d.elo||800};relay.send({t:'hello',to:d.from,youAre:hostCol==='white'?'black':'white',name:BJP.full(),elo:BJP.get().elo});startGame(hostCol)}
   else if(d.from!==conn)relay.send({t:'full',to:d.from});return}
  if(d.to!==myId)return;
  if(!isHost&&d.t==='full'){$('#joinStatus').textContent='That game already has two players.';clearInterval(joinTimer);return}
- if(!isHost&&d.t==='hello'){if(conn&&conn!==d.from)return;conn=d.from;clearInterval(joinTimer);startGame(d.youAre==='white'?'white':'black');return}
+ if(!isHost&&d.t==='hello'){if(conn&&conn!==d.from)return;conn=d.from;clearInterval(joinTimer);opp={name:String(d.name||'Friend').slice(0,24),elo:+d.elo||800};startGame(d.youAre==='white'?'white':'black');return}
  if(d.from!==conn)return;
+ if(d.t==='ready'){if(!oppReady){oppReady=true;toast(opp.name+' is here. '+(colour()===me?'Your move.':'They move first.'));render();if(!d.ack)send({t:'ready',ack:1})}return}
  if(d.t==='move'){
   if(d.ply===game.history().length){try{game.move({from:d.from_,to:d.to_,promotion:d.promotion||undefined});toast('');render();checkEnd()}catch(e){}}
   else if(typeof d.pgn==='string'&&d.ply>game.history().length){try{const g=new Chess();g.loadPgn(d.pgn);game=g;render();checkEnd()}catch(e){}}
   return}
- if(d.t==='resign'){end('They resigned. You win!');return}
+ if(d.t==='resign'){end('They resigned. You win!',1);return}
  if(d.t==='drawOffer'&&!over){$('#drawAsk').hidden=false;toast('Your friend offers a draw.');return}
- if(d.t==='drawYes'){end('Draw agreed.');return}
+ if(d.t==='drawYes'){end('Draw agreed.',.5);return}
  if(d.t==='drawNo'){toast('Draw declined.');return}
  if(d.t==='msg'&&QUICK.includes(d.m)){toast('Friend: '+d.m);return}
  if(d.t==='rematch'){wantRematch.them=true;if(wantRematch.me)doRematch();else toast('Your friend wants a rematch.');return}
- if(d.t==='bye'){$('#themDot').classList.remove('on');toast('Your friend left the game.');if(!over)end('Your friend left.');return}
+ if(d.t==='bye'){$('#themDot').classList.remove('on');toast('Your opponent left the game.');if(!over)end('Your opponent left.',game.history().length>=2?1:null);return}
 }
 function doRematch(){startGame(me==='white'?'black':'white')}
 function newCode(){let s='';const r=crypto.getRandomValues(new Uint8Array(6));for(const x of r)s+=ALPHA[x%ALPHA.length];return s}
 const topicFor=c=>PREFIX+c;
-function host(){
+function host(){if(!needName())return;
  isHost=true;code=newCode();$('#create').disabled=true;$('#hosting').hidden=false;$('#code').textContent=code;$('#hostStatus').textContent='Connecting…';
  relay=new Relay(topicFor(code),onMsg);
  relay.onOpen=()=>{$('#hostStatus').textContent='Waiting for your friend to join… Keep this page open.'};
  setTimeout(()=>{if(!relay.open&&!conn)$('#hostStatus').textContent='Still connecting… if this doesn’t change, your network may be blocking it.'},8000);
 }
-function join(c0){
+function join(c0){if(!needName()){$('#joinCode').value=String(c0||'');return}
  const c=String(c0||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){$('#joinStatus').textContent='Codes are 6 letters and numbers.';return}
  isHost=false;code=c;$('#joinStatus').textContent='Connecting…';$('#join').disabled=true;
  relay=new Relay(topicFor(c),onMsg);let tries=0;
- const ask=()=>{if(conn){clearInterval(joinTimer);return}tries++;if(tries>6){clearInterval(joinTimer);$('#joinStatus').textContent='Couldn’t find that game. Check the code, and make sure your friend’s page is still open.';$('#join').disabled=false;relay.close();return}relay.send({t:'join'})};
+ const ask=()=>{if(conn){clearInterval(joinTimer);return}tries++;if(tries>6){clearInterval(joinTimer);$('#joinStatus').textContent='Couldn’t find that game. Check the code, and make sure your friend’s page is still open.';$('#join').disabled=false;relay.close();return}relay.send({t:'join',name:BJP.full(),elo:BJP.get().elo})};
  relay.onOpen=()=>{if(!joinTimer){ask();joinTimer=setInterval(ask,3000)}};
+}
+/* ---------- profile ---------- */
+function showProfile(){const p=BJP.get();const has=!!p.name;$('#pView').hidden=!has;$('#pForm').hidden=has;
+ if(has){$('#pName').textContent=p.name;$('#pTag').textContent='#'+p.tag;$('#pElo').textContent=p.elo;$('#pRec').textContent=`${p.w} won · ${p.l} lost · ${p.d} drawn`}}
+function needName(){if(BJP.get().name)return true;$('#profile').hidden=false;$('#pForm').hidden=false;$('#pErr').textContent='Pick a username first.';$('#pIn').focus();return false}
+$('#pSave').onclick=()=>{const e=BJP.setName($('#pIn').value);if(e){$('#pErr').textContent=e;return}showProfile()};
+$('#pIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#pSave').click()});
+$('#pEdit').onclick=()=>{$('#pIn').value=BJP.get().name;$('#pView').hidden=true;$('#pForm').hidden=false;$('#pIn').focus()};
+/* ---------- Find someone: a shared lobby; the two closest-rated searchers get paired ---------- */
+const LOBBY='bigjohn-chess-lobby-v1';
+let lobby=null,seekers=new Map(),seekTimer=null,searchStart=0,matching=null;
+const fresh=()=>{const now=Date.now();for(const [k,v] of seekers)if(now-v.seen>26000)seekers.delete(k)};
+function renderSeekers(){fresh();const n=seekers.size;
+ $('#findCount').textContent=n?`${n} other player${n>1?'s':''} searching right now.`:'Nobody else is searching yet. Keep this page open, or send a friend the link.';
+ $('#seekers').innerHTML=[...seekers.values()].slice(0,8).map(v=>`<li>${v.name.replace(/[<&>"]/g,'')} (${v.elo})</li>`).join('')}
+function seekMsg(){return{t:'seek',name:BJP.full(),elo:BJP.get().elo,at:Date.now()}}
+function find(){
+ if(!needName())return;
+ $('#find').disabled=true;$('#searching').hidden=false;$('#findStatus').textContent='Searching for an opponent…';searchStart=Date.now();seekers.clear();matching=null;
+ lobby=new Relay(LOBBY,lobbyMsg,'30s');
+ lobby.onOpen=()=>{if(seekTimer)return;lobby.send(seekMsg());renderSeekers();seekTimer=setInterval(()=>{lobby.send(seekMsg());renderSeekers();tryMatch();const s=Math.round((Date.now()-searchStart)/1000);$('#findStatus').textContent=`Searching for an opponent… ${s}s`},10000)};
+ setTimeout(()=>{if(lobby&&!lobby.open)$('#findStatus').textContent='Can’t reach the matchmaking service. Try another network.'},9000);
+}
+function stopFind(sendCancel){clearInterval(seekTimer);seekTimer=null;if(lobby){if(sendCancel)lobby.send({t:'cancel'});setTimeout(()=>{lobby&&lobby.close();lobby=null},800)}$('#find').disabled=false;$('#searching').hidden=true}
+function lobbyMsg(m){
+ if(m.t==='seek'){if(typeof m.name!=='string'||!(+m.elo))return;if(Date.now()-(+m.at||0)>30000)return;
+  seekers.set(m.from,{name:m.name.slice(0,24),elo:Math.round(+m.elo),seen:Date.now()});renderSeekers();tryMatch();return}
+ if(m.t==='cancel'){seekers.delete(m.from);renderSeekers();return}
+ if(m.t==='matched'){seekers.delete(m.a);seekers.delete(m.b);renderSeekers();
+  if(matching&&m.a===myId&&m.b===matching.id)go(matching.code,matching.mine,matching.opp,matching.id,true);return}
+ if(m.t==='match'&&m.to===myId&&!matching&&!conn){
+  matching={id:m.from};lobby.send({t:'matched',a:m.from,b:myId});
+  go(String(m.game).replace(/[^A-Z0-9]/g,'').slice(0,6),m.youAre==='white'?'white':'black',{name:String(m.name||'Opponent').slice(0,24),elo:+m.elo||800},m.from,false)}
+}
+function tryMatch(){
+ if(matching||conn)return;fresh();
+ const me_=BJP.get().elo,waited=(Date.now()-searchStart)/1000,win=150+waited*15;
+ const c=[...seekers.entries()].sort((a,b)=>Math.abs(a[1].elo-me_)-Math.abs(b[1].elo-me_))[0];
+ if(!c||Math.abs(c[1].elo-me_)>win)return;
+ if(c[0]<myId)return; // the player with the smaller id sends the invitation, so both don't do it at once
+ const mine=Math.random()<.5?'white':'black';
+ matching={id:c[0],code:newCode(),mine,opp:{name:c[1].name,elo:c[1].elo}};
+ $('#findStatus').textContent=`Found ${c[1].name} (${c[1].elo}). Connecting…`;
+ lobby.send({t:'match',to:c[0],game:matching.code,youAre:mine==='white'?'black':'white',name:BJP.full(),elo:me_});
+ const mid=matching.id;setTimeout(()=>{if(matching&&matching.id===mid&&!conn){seekers.delete(mid);matching=null;$('#findStatus').textContent='They went away. Still searching…';tryMatch()}},9000);
+}
+function go(code,myColour,o,oppId,host){
+ stopFind(false);opp=o;isHost=host;conn=oppId;oppReady=false;
+ relay=new Relay(PREFIX+code,onMsg,'2m');
+ relay.onOpen=()=>{send({t:'ready'})};
+ startGame(myColour);toast('Connecting to '+o.name+'…');
+ setTimeout(()=>{if(!oppReady){send({t:'ready'})}},2500);
+ setTimeout(()=>{if(!oppReady&&!over){toast('Your opponent didn’t connect.');end('Match cancelled.',null)}},15000);
 }
 function askPromo(from,to){const box=$('#promo');box.innerHTML='';
  for(const t of ['q','r','b','n']){const b=document.createElement('button');b.textContent=GLY[me[0]][t];b.onclick=()=>{box.classList.remove('on');play(from,to,t)};box.appendChild(b)}
@@ -180,21 +252,23 @@ cg=Chessground($('#board'),{orientation:'white',animation:{duration:200},highlig
  movable:{free:false,showDests:true,events:{after:(from,to)=>{const p=game.get(from);if(p&&p.type==='p'&&(to[1]==='8'||to[1]==='1'))askPromo(from,to);else play(from,to)}}}});
 render();
 $('#create').onclick=host;
+$('#find').onclick=find;$('#newOpp').onclick=()=>{location.href=location.pathname+'?find=1'};
+if(/find=1/.test(location.search))setTimeout(find,300);$('#cancel').onclick=()=>stopFind(true);showProfile();
 $('#join').onclick=()=>join($('#joinCode').value);
 $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')join($('#joinCode').value)});
 const link=()=>location.origin+location.pathname+'#'+code;
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('#copy').textContent='Copied!'}catch(e){prompt('Copy this link:',link())}setTimeout(()=>$('#copy').textContent='Copy invite link',1500)};
 if(navigator.share){$('#share').hidden=false;$('#share').onclick=()=>navigator.share({title:'Chess with me',text:'Play chess with me on Big John. Code: '+code,url:link()}).catch(()=>{})}
-$('#resign').onclick=()=>{if(over||!conn)return;send({t:'resign'});end('You resigned.')};
+$('#resign').onclick=()=>{if(over||!conn)return;send({t:'resign'});end('You resigned.',0)};
 $('#draw').onclick=()=>{if(over||!conn)return;send({t:'drawOffer'});toast('Draw offered.')};
-$('#drawYes').onclick=()=>{send({t:'drawYes'});end('Draw agreed.')};
+$('#drawYes').onclick=()=>{send({t:'drawYes'});end('Draw agreed.',.5)};
 $('#drawNo').onclick=()=>{send({t:'drawNo'});$('#drawAsk').hidden=true;toast('')};
 $('#flip').onclick=()=>cg.toggleOrientation();
 $('#rematch').onclick=()=>{wantRematch.me=true;send({t:'rematch'});if(wantRematch.them)doRematch();else toast('Rematch asked. Waiting for your friend…')};
 $('#msgs').innerHTML=QUICK.map(m=>`<button data-m="${m}">${m}</button>`).join('');
 $('#msgs').querySelectorAll('button').forEach(b=>b.onclick=()=>{send({t:'msg',m:b.dataset.m});toast('You: '+b.dataset.m)});
 addEventListener('beforeunload',e=>{if(conn&&!over){e.preventDefault();e.returnValue=''}});
-addEventListener('pagehide',()=>{if(relay&&conn)relay.beacon({t:'bye',to:conn})});
+addEventListener('pagehide',()=>{if(relay&&conn)relay.beacon({t:'bye',to:conn});if(lobby&&!conn)lobby.beacon({t:'cancel'})});
 myId=(crypto.randomUUID?crypto.randomUUID():String(Math.random())).replace(/-/g,'').slice(0,10);
 const h=location.hash.slice(1);if(/^[A-Z0-9]{6}$/i.test(h)){$('#joinCode').value=h.toUpperCase();join(h)}
 </script>

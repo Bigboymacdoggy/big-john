@@ -122,6 +122,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
     <div class="cmode" role="group" aria-label="Mode"><button type="button" id="m-rev" aria-pressed="true">📚 Revision</button><button type="button" id="m-chat" aria-pressed="false">💬 Chat</button></div>
     <select id="c-subj" aria-label="Subject"><option value="">Any subject</option><option value="it">BTEC IT</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select>
     <button class="ghost" id="c-wiki" aria-pressed="true" title="Look things up on Wikipedia too">🌐 Wiki: on</button>
+    <button class="tb" id="c-own" aria-pressed="false" hidden title="Big John's own trained AI model" aria-label="Own AI">🧠 <span class="lbl">Own AI</span></button>
     <button class="tb" id="c-turbo" aria-pressed="false" title="Run a real language model on your device for free-form chat" aria-label="Turbo">⚡ <span class="lbl">Turbo</span></button>
     <button class="ghost" id="c-clear" title="Clear chat" aria-label="Clear chat">↺</button>
    </div>
@@ -400,6 +401,7 @@ let tries=0;const vs=()=>{const v=document.documentElement.dataset.vectors;if(v)
 <script src="kb_eng.js?v=1"></script>
 <script src="kb_it.js?v=1"></script>
 <script src="chat.js?v=17"></script>
+<script src="lm-web/bigjohn-lm.js?v=1"></script>
 <script src="slang.js?v=1"></script>
 <script src="talk.js?v=5"></script>
 <script>
@@ -428,6 +430,13 @@ async function send(text){
  text=String(text||'').trim();if(!text||busy)return;inp.value='';fit();add('me',E(text));setChips([]);busy=true;
  if(text==='Turn on Turbo'){busy=false;return turboGo()}
  if(text==='Not now'){busy=false;add('bot',md('No problem. The built-in brain is ready when you are.'));setChips(['Quiz me','What can you do?']);return}
+ if(window.BJLM&&BJLM.ready&&!B.state.await&&!BJTALK.state.game&&!/\b(iq|i\.q\.)\b/i.test(text)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question|what should i revise)\b/i.test(text)){
+  const d=typing();const bub=d.querySelector('.b');lmHist.push(['user',text]);
+  try{const out=await BJLM.reply(lmHist,o=>{bub.innerHTML=md(o||'…');log.scrollTop=log.scrollHeight},{temperature:.7,topK:40,topP:.9});
+   const ans=out||'Hmm, my own brain went blank there. Try asking another way.';lmHist.push(['bot',ans]);lmHist=lmHist.slice(-12);
+   bub.innerHTML=md(ans)+'<small>🧠 Big John’s own AI · trained by us, still learning, so check facts in your notes</small>';saved.push(['bot',bub.innerHTML,0]);save();setChips(MODE==='chat'?['Tell me a joke','IQ test']:['Quiz me on this','Explain it simply'])}
+  catch(e){console.error(e);d.remove();const r=B.reply(text);show(r)}
+  busy=false;return}
  if((MODE==='chat'||/\b(iq|i\.q\.)\b/i.test(text)||(BJTALK.state.game&&BJTALK.state.game.type==='iq'))&&!(B.state.await)&&!/^(quiz me|quick-fire|flashcards?|hint|skip|show a model answer|quiz me on this|another question)\b/i.test(text)){
   if(text==='Switch to revision'){busy=false;setMode('rev');return}
   const d=typing();const t0=Date.now();let r;
@@ -481,6 +490,18 @@ async function turboGo(){const model=window.__bjModel||(await B.turboCheck()).mo
  catch(e){console.error(e);st.textContent='Built-in brain · ready';d.querySelector('.b').innerHTML=md('Turbo couldn’t load on this device ('+E(String(e&&e.message||e).slice(0,120))+'). The built-in brain still works.')}
  tb.disabled=false}
 tb.onclick=turboAsk;
+/* Own AI: Big John's own trained model (only shows once a trained model is on the site) */
+let lmHist=[];const ob=$('#c-own');
+if(window.BJLM)BJLM.available().then(m=>{if(m){ob.hidden=false;ob.title=`Big John's own AI (${Math.round(m.params/1e6)}M parameters)`}});
+ob.onclick=async()=>{
+ if(BJLM.ready){await BJLM.unload();lmHist=[];ob.setAttribute('aria-pressed','false');st.textContent='Built-in brain · ready';st.classList.remove('on');add('bot',md('Own AI is off and its memory has been freed. Nothing was saved to your device.'));return}
+ if(B.state.turbo&&B.state.turbo.ready)await turboAsk();
+ const d=add('bot',md('Loading **Big John’s own AI** into memory… nothing is saved to your device.')+'<div class="cprog"><i></i></div><small class="tp">Starting…</small>',{save:false});const bar=d.querySelector('.cprog i'),tp=d.querySelector('.tp');ob.disabled=true;
+ try{const m=await BJLM.load(p=>{bar.style.width=Math.round((p.progress||0)*100)+'%';tp.textContent=p.text||'';st.textContent='🧠 Own AI · '+Math.round((p.progress||0)*100)+'%'});
+  ob.setAttribute('aria-pressed','true');st.textContent='🧠 Own AI · on (in memory)';st.classList.add('on');
+  d.querySelector('.b').innerHTML=md(`**🧠 Own AI is on.** This is Big John’s own brain: a ${Math.round(m.params/1e6)}M-parameter language model we trained ourselves, running right here in your browser. It writes every reply word by word, so it can get things wrong. Quizzes and marking still use the built-in brain.`);setChips(['What is the multi-store model?','Explain three impacts of a data breach','yooo wsp'])}
+ catch(e){console.error(e);st.textContent='Built-in brain · ready';d.querySelector('.b').innerHTML=md('Own AI couldn’t load ('+E(String(e&&e.message||e).slice(0,120))+'). The built-in brain still works.')}
+ ob.disabled=false};
 try{localStorage.removeItem('bj_turbo')}catch(e){}B.wipeDiskCopies();
 }
 </script>

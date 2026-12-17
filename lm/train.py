@@ -16,6 +16,10 @@ Examples
     python train.py --dataset text:data/bigjohn_corpus.txt --init_from out/ckpt_best.pt \
                     --lr 1e-4 --warmup_steps 100 --max_steps 2000 --out_dir out_bigjohn
 
+    # Teach it to chat as Big John (instruction tuning), mixed with general chat data
+    python train.py --dataset "chat:data/bigjohn_chat.jsonl+smoltalk" --init_from out/ckpt_best.pt \
+                    --lr 1e-4 --warmup_steps 100 --max_steps 3000 --out_dir out_chat
+
     # Quick CPU smoke test
     python train.py --preset tiny --max_steps 50 --device cpu
 
@@ -236,7 +240,10 @@ def main() -> None:
                 break
 
         if cfg.sample_interval and step > 0 and step % cfg.sample_interval == 0:
-            prompt = torch.tensor([tok.encode("Once upon a time")], device=device)
+            chatty = "chat:" in cfg.dataset or "smoltalk" in cfg.dataset
+            from data import USER_TAG, BOT_TAG
+            ptxt = (USER_TAG + "what is the multi-store model?\n" + BOT_TAG) if chatty else "Once upon a time"
+            prompt = torch.tensor([tok.encode(ptxt)], device=device)
             with autocast_ctx:
                 out = model.generate(prompt, 60, temperature=0.8, top_k=50, top_p=0.95)
             print("sample:", tok.decode(out[0].tolist()).replace("\n", " ")[:300])

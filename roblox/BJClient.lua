@@ -32,6 +32,7 @@ local GAMES = {
 	{ id = "Bowling", name = "Big John Bowling", desc = "Ten-pin bowling in 3D. Bowl solo or take on Big John.", kind = "zone", icon = "bowl" },
 	{ id = "Ragdoll", name = "John Ragdoll Engine", desc = "3D sandbox where everyone goes floppy. Push, fling, launch and slide.", kind = "zone", icon = "rag", online = true },
 	{ id = "Backrooms", name = "Big John's Backrooms", desc = "First-person horror. Endless yellow rooms, and Big John is in here with you.", kind = "zone", icon = "back" },
+	{ id = "Doors", name = "John's Doors", desc = "NEW. 100 doors through Big John's Hotel. Hide when the lights flicker, and run when his eyes appear.", kind = "zone", head = "dark" },
 	{ id = "JTA", name = "John Theft Auto", desc = "Open-world John City. Borrow cars, race, deliver pizzas, hit stunt ramps and lose the police.", kind = "zone", icon = "jta" },
 }
 

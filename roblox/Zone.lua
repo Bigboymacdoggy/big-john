@@ -11,7 +11,8 @@ local Z = {}
 
 -- private games are built on your own computer only, each player gets their own patch of the world
 local BASES = { JohnRun = Vector3.new(0, 500, 20000), Bowling = Vector3.new(0, 500, 30000), JohnKart = Vector3.new(0, 500, 40000),
-	FiveNights = Vector3.new(0, 500, 50000), Backrooms = Vector3.new(0, 500, 60000), JTA = Vector3.new(0, 500, 70000) }
+	FiveNights = Vector3.new(0, 500, 50000), Backrooms = Vector3.new(0, 500, 60000), JTA = Vector3.new(0, 500, 70000),
+	Doors = Vector3.new(0, 500, 80000), Ragdoll = Vector3.new(0, 500, 90000) }
 function Z.origin(id) return BASES[id] + Vector3.new((player:GetAttribute("ZoneSlot") or 0) * 3000, 0, 0) end
 
 function Z.char() return player.Character end

@@ -49,10 +49,20 @@ ol.toc li.done::marker{color:var(--ok)}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
 .cg-wrap piece.king.bj{background-image:url(../head.png)!important;background-size:84% auto!important;background-repeat:no-repeat!important;background-position:50% 70%!important;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #000)}
+.ctabs{background:var(--red);padding:0 clamp(14px,4vw,32px) 10px}
+.ctabs>.in2{margin:0 auto 0 max(0px,calc((100% + 64px - 1100px)/2))}
+header .back{white-space:nowrap}
+@media (max-width:480px){.bl{display:none}header .in{flex-wrap:nowrap}}
+.ctabs .in2{margin:0;display:flex;gap:4px;background:rgba(0,0,0,.18);border-radius:12px;padding:4px;width:fit-content;max-width:100%}
+.ctabs a{color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:8px 14px;border-radius:9px;white-space:nowrap}
+.ctabs a:hover{background:rgba(255,255,255,.14)}
+.ctabs a[aria-current=page]{background:#fff;color:var(--red)}
+@media (max-width:480px){.ctabs a{font-size:13px;padding:8px 9px;flex:1;text-align:center}.ctabs .in2{width:100%}}
 </style>
 </head>
 <body>
-<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Teach me chess</h1><span class="sp"></span><a href="./">Play Big John</a><a href="online.html">Find someone</a><a href="../">Back to Big John</a></div></header>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Big John Chess</h1><span class="sp"></span><a href="../" class="back">Back<span class="bl"> to Big John</span></a></div></header>
+<nav class="ctabs" aria-label="Chess"><div class="in2"><a href="./">Play Big John</a><a href="online.html">Find someone</a><a href="learn.html" aria-current="page">Teach me chess</a></div></nav>
 <main>
  <div><div id="board" class="brown"></div></div>
  <div>

@@ -43,11 +43,11 @@ main{flex:1;max-width:520px;width:100%;margin:0 auto;padding:10px 10px 6px;displ
 .clue{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:7px 12px;font-size:14px;line-height:1.35}
 .clue b{color:var(--red)}
 .board{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
-.grid{display:grid;grid-template-rows:repeat(6,1fr);gap:5px;height:min(100%,390px);aspect-ratio:5/6;max-width:100%}
+.grid{display:grid;grid-template-rows:repeat(6,auto);gap:5px;width:min(330px,92vw)}
 .row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .row.shake{animation:shake .45s}
 @keyframes shake{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}}
-.tile{border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font:400 clamp(20px,6.5vh,32px)/1 "Archivo Black",sans-serif;text-transform:uppercase;border-radius:6px;user-select:none;background:var(--bg)}
+.tile{aspect-ratio:1;border:2px solid light-dark(#cbbdb6,#5a4d51);display:flex;align-items:center;justify-content:center;font:400 clamp(20px,6.5vh,32px)/1 "Archivo Black",sans-serif;text-transform:uppercase;border-radius:6px;user-select:none;background:light-dark(#fff,#1b1618)}
 .tile.filled{border-color:var(--mut);animation:pop .12s}
 @keyframes pop{50%{transform:scale(1.1)}}
 .tile.g,.tile.y,.tile.x{color:#fff;border-color:transparent}
@@ -98,7 +98,7 @@ dialog[open]{animation:up .2s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
 .sw:checked{background:var(--g)}.sw:checked::after{left:21px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-width:420px){header img{display:none}header h1{font-size:19px}}
+@media (max-width:420px){header img{display:none}header h1{font-size:19px}}@media (max-width:380px){header h1{font-size:16px}}
 @media (max-height:640px){.k{height:48px}.bar img{width:30px}}
 </style>
 </head>
@@ -361,7 +361,9 @@ function start(m,fresh){
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{if(b.dataset.m!==mode)start(b.dataset.m,false)});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();
  if(k==='enter'){e.preventDefault();press('enter')}else if(k==='backspace')press('back');else if(/^[a-z]$/.test(k))press(k)});
-applySet();start(mode,false);
+function fit(){const b=$('.board'),g=$('#grid');const h=b.clientHeight,w=b.clientWidth;if(h>60&&w>60)g.style.width=Math.max(200,Math.min(340,w,(h-25)*5/6))+'px'}
+addEventListener('resize',fit);
+applySet();start(mode,false);fit();setTimeout(fit,300);
 if(!LS.get('bj_wd_seen',false)){LS.set('bj_wd_seen',true);open('#dHelp')}
 })();
 </script>

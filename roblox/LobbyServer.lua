@@ -12,20 +12,23 @@ local rate = {}
 
 local function list()
 	local out = {}
-	for p, w in pairs(who) do if p.Parent then table.insert(out, { id = p.UserId, name = p.DisplayName, status = w.status, game = w.kind }) end end
+	for p, w in pairs(who) do if p.Parent and not w.hidden then table.insert(out, { id = p.UserId, name = p.DisplayName, status = w.status, game = w.kind, elo = w.elo or 800 }) end end
 	return out
 end
 local function broadcast() local l = list() for p in pairs(who) do if p.Parent then R:FireClient(p, { t = "list", players = l }) end end end
 local function unseek(p) for _, q in pairs(seek) do for i = #q, 1, -1 do if q[i] == p then table.remove(q, i) end end end end
-local function start(a, b, kind)
+local codes = {} -- [code] = { host, kind, col }
+local function eloOf(p) return who[p] and who[p].elo or 800 end
+local function start(a, b, kind, aFirstForced)
 	local sid = HttpService:GenerateGUID(false)
 	sessions[sid] = { a = a, b = b, kind = kind }
 	local aFirst = math.random() < .5
+	if aFirstForced ~= nil then aFirst = aFirstForced end
 	unseek(a); unseek(b)
 	if who[a] then who[a].status = "playing" end
 	if who[b] then who[b].status = "playing" end
-	R:FireClient(a, { t = "start", sid = sid, kind = kind, iFirst = aFirst, opp = { id = b.UserId, name = b.DisplayName } })
-	R:FireClient(b, { t = "start", sid = sid, kind = kind, iFirst = not aFirst, opp = { id = a.UserId, name = a.DisplayName } })
+	R:FireClient(a, { t = "start", sid = sid, kind = kind, iFirst = aFirst, opp = { id = b.UserId, name = b.DisplayName, elo = eloOf(b) } })
+	R:FireClient(b, { t = "start", sid = sid, kind = kind, iFirst = not aFirst, opp = { id = a.UserId, name = a.DisplayName, elo = eloOf(a) } })
 	broadcast()
 end
 local function endSessionsOf(p)
@@ -46,6 +49,8 @@ R.OnServerEvent:Connect(function(p, m)
 	rate[p].n += 1; if rate[p].n > 30 then return end
 	if m.t == "hello" and KINDS[m.kind] then
 		who[p] = who[p] or {}; who[p].kind = m.kind; who[p].status = who[p].status == "playing" and "playing" or "free"; who[p].at = now
+		if type(m.elo) == "number" and m.elo == m.elo then who[p].elo = math.clamp(math.floor(m.elo), 100, 3500) end
+		who[p].hidden = m.hidden == true
 		R:FireClient(p, { t = "list", players = list() }); broadcast()
 	elseif m.t == "away" then
 		unseek(p); who[p] = nil; broadcast()
@@ -78,6 +83,22 @@ R.OnServerEvent:Connect(function(p, m)
 		chal[from] = nil
 		if m.yes then R:FireClient(from, { t = "chalResult", r = "yes" }); who[p] = who[p] or { kind = c.kind, status = "free" }; start(from, p, c.kind)
 		else R:FireClient(from, { t = "chalResult", r = "no" }) end
+	elseif m.t == "host" and KINDS[m.kind] then
+		for c, h in pairs(codes) do if h.host == p then codes[c] = nil end end
+		local A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; local code = ""
+		repeat code = "" for _ = 1, 6 do local i = math.random(#A) code ..= A:sub(i, i) end until not codes[code]
+		codes[code] = { host = p, kind = m.kind, col = m.col }
+		R:FireClient(p, { t = "hosted", code = code })
+	elseif m.t == "unhost" then
+		for c, h in pairs(codes) do if h.host == p then codes[c] = nil end end
+	elseif m.t == "joinCode" and type(m.code) == "string" then
+		local h = codes[m.code:upper()]
+		if not h or not h.host.Parent then R:FireClient(p, { t = "joinResult", r = "none" }) return end
+		if h.host == p then R:FireClient(p, { t = "joinResult", r = "self" }) return end
+		codes[m.code:upper()] = nil
+		who[p] = who[p] or { kind = h.kind, status = "free" }
+		local forced = h.col == "white" and true or h.col == "black" and false or nil
+		start(h.host, p, h.kind, forced)
 	elseif m.t == "send" and type(m.sid) == "string" then
 		local s = sessions[m.sid]; if not s or (s.a ~= p and s.b ~= p) then return end
 		local ok, enc = pcall(HttpService.JSONEncode, HttpService, m.msg)
@@ -94,6 +115,7 @@ R.OnServerEvent:Connect(function(p, m)
 end)
 Players.PlayerRemoving:Connect(function(p)
 	unseek(p); who[p] = nil; rate[p] = nil
+	for c, h in pairs(codes) do if h.host == p then codes[c] = nil end end
 	local c = chal[p]; if c then chal[p] = nil; if c.to.Parent then R:FireClient(c.to, { t = "chalCancel", from = p.UserId, name = p.DisplayName }) end end
 	for f, c2 in pairs(chal) do if c2.to == p then chal[f] = nil; if f.Parent then R:FireClient(f, { t = "chalResult", r = "timeout" }) end end end
 	endSessionsOf(p); broadcast()

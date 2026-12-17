@@ -17,6 +17,7 @@ R.OnClientEvent:Connect(function(m)
 	elseif m.t == "msg" then local s = O.sessions[m.sid]; if s and s.h.onMsg then s.h.onMsg(m.msg) end
 	elseif m.t == "left" then local s = O.sessions[m.sid]; if s then s.closed = true; if s.h.onLeft then s.h.onLeft() end end
 	elseif m.t == "chalResult" then for _, f in pairs(O.listeners) do task.spawn(f, "chal", m.r) end
+	elseif m.t == "hosted" or m.t == "joinResult" then for _, f in pairs(O.listeners) do task.spawn(f, m.t, m) end
 	elseif m.t == "challenged" then if O.onChallenged then O.onChallenged(m) end
 	elseif m.t == "chalCancel" then if O.onChalCancel then O.onChalCancel(m) end end
 end)
@@ -35,6 +36,8 @@ function O.session(info, h)
 end
 
 -- the lobby panel (the website's BJLobby.mount)
+function O.hello(kind, extra) local m = { t = "hello", kind = kind } for k, v in pairs(extra or {}) do m[k] = v end R:FireServer(m) end
+function O.listen(fn) local key = {} O.listeners[key] = fn return function() O.listeners[key] = nil end end
 function O.mount(parent, UI, opts)
 	local kind = opts.kind
 	R:FireServer({ t = "hello", kind = kind })

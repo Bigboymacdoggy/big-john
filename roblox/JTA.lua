@@ -6,6 +6,8 @@ local BJ = game:GetService("ReplicatedStorage"):WaitForChild("BJ")
 local UIS = game:GetService("UserInputService")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 local Rig = require(BJ:WaitForChild("RagRig"))
 local Tex = require(BJ:WaitForChild("Tex3D"))
 
@@ -254,8 +256,72 @@ return function(gui, ctx)
 	end
 
 	local ped
-	local bang = function() end
 	local hit, stunt, wanted
+	-- jta.js sounds
+	local function tone(f1, f2, d, type, v, delay) Snd.tone(f1, f2, d, type or "square", v or .08, delay) end
+	local function noiseB(d, v, lp, p, delay) Snd.noise(d, v, lp or 800, 2, delay) end
+	local lastBang = 0
+	local function bang(v) local t = os.clock(); if t - lastBang < .12 then return end lastBang = t; noiseB(.35, .5 * v + .1, 700); tone(90, 40, .3, "sine", .4 * v) end
+	local function honk(c) local d = hypot(c.x - P.x, c.z - P.z); if d > 60 then return end local v = .06 * (1 - d / 60); tone(420, 410, .35, "square", v); tone(530, 520, .35, "square", v * .7) end
+	local function doorSnd() noiseB(.08, .3, 1200); tone(200, 120, .08, "square", .05) end
+	local engine, siren
+	local function sfxOn()
+		if engine or not Snd.on then return end
+		local o, o2, f, g = Snd.osc("sawtooth"), Snd.osc("square"), Snd.filter("lowpass", 600), Snd.gain(0)
+		Snd.connect(o, f, g); Snd.connect(o2, f, g); o:start(); o2:start(); engine = { o = o, o2 = o2, f = f, g = g }
+		local so, sg, lfo, lg = Snd.osc("triangle", 900), Snd.gain(0), Snd.osc("sine", .9), Snd.gain(350)
+		so.frequency:addMod(lfo, lg); Snd.connect(so, sg); so:start(); lfo:start(); siren = { so = so, sg = sg, lfo = lfo }
+	end
+	local function sfxOff() if engine then engine.o:stop(); engine.o2:stop(); siren.so:stop(); engine = nil; siren = nil end end
+	j:add(sfxOff)
+	local function sfxTick(playing)
+		if not engine then return end
+		local t = Snd.now()
+		if P.car and playing then
+			local sp = math.abs(P.car:speed())
+			local gear = sp < 9 and sp / 9 or sp < 18 and (sp - 9) / 9 or sp < 27 and (sp - 18) / 9 or (sp - 27) / 13
+			local f = 45 + gear * 70 + sp * 1.2
+			engine.o.frequency:setTargetAtTime(f, t, .05); engine.o2.frequency:setTargetAtTime(f * .5, t, .05); engine.g.gain:setTargetAtTime(.04 + math.min(.05, sp * .002), t, .1)
+		else engine.g.gain:setTargetAtTime(0, t, .1) end
+		local nd = 1e9
+		for _, c in ipairs(cars) do if c.kind == "cop" and c.ai then nd = math.min(nd, hypot(c.x - P.x, c.z - P.z)) end end
+		siren.sg.gain:setTargetAtTime((P.stars > 0 and nd < 90 and playing) and .045 * (1 - nd / 90) or 0, t, .2)
+	end
+	-- the radio: two stations written live, the same as the website's
+	local STATIONS = { { name = "Big John FM", bpm = 120, kind = "pop" }, { name = "Lo-Fi Pizza", bpm = 82, kind = "lofi" }, { name = "Radio off", bpm = 0 } }
+	local station = (LS.get("bj_jta_radio", 0) or 0) + 1
+	local radio = { on = false, next = 0, step = 0 }
+	local CHORDS = { { 0, 4, 7 }, { 7, 11, 14 }, { 9, 12, 16 }, { 5, 9, 12 } }
+	local function nf(n) return 261.63 * 2 ^ (n / 12) end
+	local melodySeed = {} for i = 1, 64 do melodySeed[i] = math.random() end
+	local function radioOn() if radio.on then return end radio.on = true; radio.next = Snd.now() + .1; radio.step = 0; if STATIONS[station].bpm > 0 then toast("Radio: " .. STATIONS[station].name) end end
+	local function radioOff() radio.on = false end
+	local function nextStation() station = station % #STATIONS + 1; LS.set("bj_jta_radio", station - 1); toast(STATIONS[station].bpm > 0 and ("Radio: " .. STATIONS[station].name) or "Radio off"); radio.step = 0 end
+	local function radioTick()
+		if not Snd.on or not radio.on then return end
+		local st = STATIONS[station]
+		if st.bpm == 0 then radio.next = Snd.now() + .1 return end
+		local spb = 60 / st.bpm / 4
+		if radio.next < Snd.now() - .5 then radio.next = Snd.now() + .05 end
+		while radio.next < Snd.now() + .25 do
+			local s, t = radio.step, radio.next
+			local bar, beat = math.floor(s / 16) % 4, s % 16
+			local ch, v = CHORDS[bar + 1], .5
+			local function play(f, d, type, vol) local o, g = Snd.osc(type, f), Snd.gain(0); g.gain:setValueAtTime(vol * v, t); g.gain:exponentialRampToValueAtTime(.0001, t + d); Snd.connect(o, g); o:start(t); o:stop(t + d + .02) end
+			local function kick(vol) local o, g = Snd.osc("sine"), Snd.gain(0); o.frequency:setValueAtTime(140, t); o.frequency:exponentialRampToValueAtTime(40, t + .15); g.gain:setValueAtTime(vol * v, t); g.gain:exponentialRampToValueAtTime(.0001, t + .2); Snd.connect(o, g); o:start(t); o:stop(t + .22) end
+			local function hat(vol) local n, f, g = Snd.buffer(.05), Snd.filter("highpass", 7000), Snd.gain(0); g.gain:setValueAtTime(vol * v, t); g.gain:exponentialRampToValueAtTime(.0001, t + .05); Snd.connect(n, f, g); n:start(t) end
+			if st.kind == "pop" then
+				if beat % 4 == 0 then kick(.5) end if beat % 2 == 1 then hat(.08) end if beat == 4 or beat == 12 then hat(.18) end
+				if beat % 2 == 0 then play(nf(ch[1] - 24 + (beat % 4 == 2 and 12 or 0)), spb * 1.8, "square", .06) end
+				if melodySeed[s % 64 + 1] > .45 then play(nf(ch[math.floor(melodySeed[(s * 7) % 64 + 1] * 3) + 1] + 12), spb * 1.5, "square", .035) end
+			else
+				if beat == 0 or beat == 10 then kick(.4) end if beat == 4 or beat == 12 then hat(.12) end if beat % 2 == 1 then hat(.03) end
+				if beat == 0 then for _, n in ipairs(ch) do play(nf(n), spb * 14, "triangle", .035) end end
+				if melodySeed[s % 64 + 1] > .7 and beat % 2 == 0 then play(nf(ch[math.floor(melodySeed[(s * 5) % 64 + 1] * 3) + 1] + 12), spb * 3, "sine", .04) end
+			end
+			radio.next += spb; radio.step += 1
+		end
+	end
 	local function circleBox(x, z, r, b)
 		local nx, nz = math.clamp(x, b.x0, b.x1), math.clamp(z, b.z0, b.z1)
 		local dx, dz = x - nx, z - nz; local d = hypot(dx, dz)
@@ -276,7 +342,7 @@ return function(gui, ctx)
 					if nx then
 						c.x += nx * pen; c.z += nz * pen
 						local vn = c.vx * nx + c.vz * nz
-						if vn < 0 then c.vx -= nx * vn * 1.35; c.vz -= nz * vn * 1.35; if -vn > 4 then hit(c, -vn) end end
+						if vn < 0 then c.vx -= nx * vn * 1.35; c.vz -= nz * vn * 1.35; if -vn > 4 then hit(c, -vn); if c == P.car then bang(math.min(1, -vn / 25)) end end end
 					end
 				end
 			end
@@ -285,7 +351,7 @@ return function(gui, ctx)
 				if d < 1.05 + t.r and d > 1e-3 then
 					local k = (1.05 + t.r - d) / d; c.x += dx * k; c.z += dz * k
 					local nx, nz = dx / d, dz / d; local vn = c.vx * nx + c.vz * nz
-					if vn < 0 then c.vx -= nx * vn * 1.3; c.vz -= nz * vn * 1.3; if -vn > 4 then hit(c, -vn) end end
+					if vn < 0 then c.vx -= nx * vn * 1.3; c.vz -= nz * vn * 1.3; if -vn > 4 then hit(c, -vn); if c == P.car then bang(math.min(1, -vn / 25)) end end end
 				end
 			end
 		end
@@ -315,7 +381,7 @@ return function(gui, ctx)
 			c.vy -= 30 * dt; c.y += c.vy * dt; c.airT += dt
 			if c.y <= g then
 				c.y = g; c.air = false; c.bv -= math.min(6, -c.vy * .25)
-				if c.vy < -12 then hit(c, -c.vy * .6) end
+				if c.vy < -12 then hit(c, -c.vy * .6); if c == P.car then bang(.6) end end
 				c.vy = 0
 				if c == P.car and c.airT > .9 then stunt(c.airT) end
 				c.airT = 0
@@ -361,6 +427,7 @@ return function(gui, ctx)
 							if rel > 3 then
 								hit(p, rel * .5); hit(q, rel * .5)
 								if p == P.car or q == P.car then
+									bang(math.min(1, rel / 20))
 									local o = p == P.car and q or p
 									if o.kind == "cop" and os.clock() - (P.ramT or 0) > 4 then P.ramT = os.clock(); wanted(1, true) end
 								end
@@ -505,7 +572,7 @@ return function(gui, ctx)
 	local camYaw, camPitch, lookT = math.pi, .28, 0
 	local mode = "menu"
 	local function spawnPlayer(at) P.x, P.z = at.X, at.Z; P.y = groundH(at.X, at.Z); P.car = nil; P.rag = false; P.anim = nil; me.rag = false; me.blend = nil; me:setVisible(true); camYaw = 0; P.yaw = math.pi end
-	local function flop(c) if P.rag then return end P.rag = true; me:ragdoll(V(c.vx * 1.1, 6, c.vz * 1.1), 3, false, STEP); say("Watch where you're walking!") end
+	local function flop(c) if P.rag then return end P.rag = true; me:ragdoll(V(c.vx * 1.1, 6, c.vz * 1.1), 3, false, STEP); bang(.4); say("Watch where you're walking!") end
 	local function footStep(dt, inp)
 		if P.rag or P.anim then return end
 		local sp = inp.run and 8 or 4
@@ -515,7 +582,7 @@ return function(gui, ctx)
 		P.x += mx * sp * dt; P.z += mz * sp * dt; P.speed = l * sp; P.run = (inp.run and l > .1) and 1 or 0
 		if l > .1 then P.yaw += wrapA(math.atan2(mx, mz) - P.yaw) * math.min(1, dt * 12) end
 		local g = groundH(P.x, P.z)
-		if inp.jump and P.ground then P.vy = 9; P.ground = false end
+		if inp.jump and P.ground then P.vy = 9; P.ground = false; tone(300, 600, .1, "triangle", .04) end
 		local was = P.vy
 		P.vy -= 28 * dt; P.y += P.vy * dt
 		if P.y <= g then if not P.ground and was < -5 then P.landT = .18 end P.y = g; P.vy = 0; P.ground = true elseif P.y > g + .05 then P.ground = false end
@@ -544,7 +611,7 @@ return function(gui, ctx)
 	end
 	local function push()
 		if P.car or P.rag or P.anim or mode ~= "play" or P.pushT > 0 then return end
-		P.pushT = .6; P.pushA = .3
+		P.pushT = .6; P.pushA = .3; tone(220, 110, .12, "square", .05)
 		local fx, fz = math.sin(P.yaw), math.cos(P.yaw)
 		local best, bd = nil, 2.4
 		for _, p in ipairs(peds) do
@@ -555,6 +622,7 @@ return function(gui, ctx)
 		end
 		if not best then return end
 		knock(best, fx * 9 + rnd(-1, 1), fz * 9 + rnd(-1, 1), 4, true)
+		noiseB(.15, .35, 1200)
 		task.delay(.25, function() if best.rig.model.Parent then bubble(best, pick({ "Oi!", "Rude!", "Why?!", "Hey!", "My hat!" })) end end)
 		for _, o in ipairs(cars) do if o.kind == "cop" and hypot(o.x - P.x, o.z - P.z) < 35 then wanted(1) break end end
 	end
@@ -577,6 +645,7 @@ return function(gui, ctx)
 		local c = P.car
 		if not c or P.anim then return end
 		if math.abs(c:speed()) > 8 then return say("Slow down first!") end
+		radioOff()
 		P.anim = { kind = "out", c = c, t = 0 }; speedoF.Visible = false
 	end
 	local function enterCar()
@@ -599,7 +668,7 @@ return function(gui, ctx)
 		local faceCar = math.atan2(sx, sz)
 		if a.kind == "in" then
 			if a.t < .35 then local k = a.t / .35; P.x = a.fx + (dX - a.fx) * k; P.z = a.fz + (dZ - a.fz) * k; P.y = dY; P.yaw += wrapA(faceCar - P.yaw) * math.min(1, dt * 14); P.speed = 4; P.phase += dt * 10
-			else P.speed = 0; P.yaw = faceCar; c.doorA = math.min(1.15, (a.t - .35) / .2 * 1.15) end
+			else P.speed = 0; P.yaw = faceCar; c.doorA = math.min(1.15, (a.t - .35) / .2 * 1.15); if not a.opened then a.opened = true; doorSnd() end end
 			if a.jack and a.t > .5 and not a.pulled then
 				a.pulled = true
 				local col = c.headCol or 0xc8102e
@@ -615,15 +684,15 @@ return function(gui, ctx)
 				c.ai = nil; c.crashT = 0
 			end
 			if a.t > .62 and a.t < .85 then local k = (a.t - .62) / .23; P.x = dX + (seX - dX) * k; P.z = dZ + (seZ - dZ) * k; P.y = dY + (seY - dY) * k * .6 end
-			if a.t >= .85 and not a.done then a.done = true; P.car = c; c:setDriver("player", tonumber(W.myLook().c:sub(2), 16)); c.ai = nil; speedoF.Visible = true end
+			if a.t >= .85 and not a.done then a.done = true; P.car = c; c:setDriver("player", tonumber(W.myLook().c:sub(2), 16)); c.ai = nil; speedoF.Visible = true; radioOn() end
 			if a.t > .85 then c.doorA = math.max(0, 1.15 - (a.t - .85) / .2 * 1.15) end
-			if a.t > 1.1 then c.doorA = 0; P.anim = nil end
+			if a.t > 1.1 then c.doorA = 0; doorSnd(); P.anim = nil end
 		else
 			if a.t < .2 then c.doorA = a.t / .2 * 1.15
-			elseif not a.out then a.out = true; P.car = nil; c:setDriver(nil); P.x, P.z, P.y = seX, seZ, seY; P.yaw = faceCar + math.pi end
+			elseif not a.out then a.out = true; doorSnd(); P.car = nil; c:setDriver(nil); P.x, P.z, P.y = seX, seZ, seY; P.yaw = faceCar + math.pi end
 			if a.t >= .2 and a.t < .5 then local k = (a.t - .2) / .3; P.x = seX + (dX - seX) * k; P.z = seZ + (dZ - seZ) * k; P.y = seY + (dY - seY) * k; P.speed = 4; P.phase += dt * 10 end
 			if a.t >= .5 then P.speed = 0; c.doorA = math.max(0, 1.15 - (a.t - .5) / .2 * 1.15) end
-			if a.t > .75 then c.doorA = 0; P.anim = nil; P.ground = true; P.vy = 0; camYaw = c.h + math.pi end
+			if a.t > .75 then c.doorA = 0; doorSnd(); P.anim = nil; P.ground = true; P.vy = 0; camYaw = c.h + math.pi end
 		end
 	end
 
@@ -697,7 +766,7 @@ return function(gui, ctx)
 		end
 		if not P.car and hypot(P.x - c.x, P.z - c.z) < 9 then
 			local dx, dz = P.x - c.x, P.z - c.z
-			if (dx * math.sin(c.h) + dz * math.cos(c.h)) / hypot(dx, dz) > .8 then target = 0 end
+			if (dx * math.sin(c.h) + dz * math.cos(c.h)) / hypot(dx, dz) > .8 then target = 0; if math.random() < .01 then honk(c) end end
 		end
 		local sp = c:speed()
 		local throttle = sp < target - 1 and .7 or sp > target + 1 and -.6 or 0
@@ -734,7 +803,7 @@ return function(gui, ctx)
 	function wanted(n, add)
 		local was = P.stars
 		P.stars = math.min(5, add and P.stars + n or math.max(P.stars, n))
-		if P.stars > was then P.evadeT = 0 end
+		if P.stars > was then P.evadeT = 0; tone(880, 660, .2, "square", .05); tone(880, 660, .2, "square", .05, .25) end
 	end
 	local busted
 	local function updatePolice(dt)
@@ -746,7 +815,7 @@ return function(gui, ctx)
 		if P.stars == 0 then P.bustT = 0 return end
 		local seen = false
 		for _, c in ipairs(cops) do if hypot(c.x - P.x, c.z - P.z) < 55 then seen = true end end
-		if seen then P.evadeT = 0 else P.evadeT += dt; if P.evadeT > 6 + P.stars * 3.5 then P.stars = 0; P.evadeT = 0; say("You lost them.") end end
+		if seen then P.evadeT = 0 else P.evadeT += dt; if P.evadeT > 6 + P.stars * 3.5 then P.stars = 0; P.evadeT = 0; say("You lost them."); tone(523, 523, .2, "triangle", .07); tone(784, 784, .3, "triangle", .07, .15) end end
 		local px, pz = P.car and P.car.x or P.x, P.car and P.car.z or P.z
 		local near = false
 		for _, c in ipairs(cops) do if hypot(c.x - px, c.z - pz) < (P.car and 6 or 4.5) then near = true end end
@@ -871,14 +940,14 @@ return function(gui, ctx)
 			mText.Text = "Deliver the pizza · " .. m.done .. "/" .. (m.done + m.left); mTime.Text = math.max(0, math.floor(m.t)) .. "s"
 			if m.t <= 0 then return failMission("The pizza went cold.") end
 			if hypot(pos.x - m.target.X, pos.z - m.target.Z) < 4 and math.abs(P.car and P.car:speed() or 0) < 8 then
-				local pay = 40 + math.floor(m.t * 2); cash(pay); m.done += 1; m.left -= 1
+				local pay = 40 + math.floor(m.t * 2); cash(pay); m.done += 1; m.left -= 1; tone(660, 660, .1, "square", .06); tone(990, 990, .15, "square", .06, .1)
 				if m.left <= 0 then hide(jobTarget); mission = nil; missionF.Visible = false; bigText("JOB DONE", "Big John is proud. Probably.", "#3ddc84")
 				else say("+$" .. pay .. ". Next one!"); nextDelivery() end
 			end
 		elseif m.type == "race" then
 			if m.count > 0 then
 				local before = math.ceil(m.count); m.count -= dt; local now = math.ceil(m.count)
-				if now ~= before then if now > 0 then bigText(tostring(now), "", "#35c9f0", 700) else bigText("GO!", "", "#3ddc84", 800) end end
+				if now ~= before then if now > 0 then tone(440, 440, .15, "square", .07); bigText(tostring(now), "", "#35c9f0", 700) else tone(880, 880, .3, "square", .08); bigText("GO!", "", "#3ddc84", 800) end end
 				if P.car then P.car.vx = 0; P.car.vz = 0 end
 				mText.Text = "Get ready…"; mTime.Text = ""
 				return
@@ -886,7 +955,7 @@ return function(gui, ctx)
 			m.t += dt
 			local c = P.car; if not c then return failMission("You left your car.") end
 			local t = m.route[m.cp]
-			if t and hypot(t.X - c.x, t.Z - c.z) < 7 then m.cp += 1; if m.cp > #m.route then return finishRace() end showCP() end
+			if t and hypot(t.X - c.x, t.Z - c.z) < 7 then m.cp += 1; tone(990, 1320, .12, "triangle", .07); if m.cp > #m.route then return finishRace() end showCP() end
 			local function prog(cp, x, z) local tg = m.route[math.min(cp, #m.route)]; return cp * 1000 - hypot(tg.X - x, tg.Z - z) end
 			local mine = prog(m.cp, c.x, c.z)
 			local place = 1
@@ -1001,7 +1070,7 @@ return function(gui, ctx)
 	local card
 	local function setCard(c) if card then card:Destroy() end card = c; if c then j:add(c) end end
 	local function start()
-		mode = "play"; setCard(nil); hudF.Visible = true
+		mode = "play"; setCard(nil); hudF.Visible = true; sfxOn()
 		spawnPlayer(V(markers.pizza.X + 6, 0, markers.pizza.Z - 4))
 		toast("Welcome to John City")
 		task.delay(1.8, function() say(UIS.TouchEnabled and "Walk up to a car and tap CAR." or "Walk up to a car and press E.") end)
@@ -1009,13 +1078,13 @@ return function(gui, ctx)
 	local showMenu
 	local function pause()
 		if mode ~= "play" then return end
-		mode = "paused"
-		setCard(W.card(gui, ctx, { title = "PAUSED", h2 = true, buttons = { { "Resume", function() setCard(nil); mode = "play" end, go = true }, { "Save and quit", function() saveAll(); ctx.back() end } } }))
+		mode = "paused"; radioOff()
+		setCard(W.card(gui, ctx, { title = "PAUSED", h2 = true, buttons = { { "Resume", function() setCard(nil); mode = "play"; if P.car then radioOn() end end, go = true }, { "Save and quit", function() saveAll(); ctx.back() end } } }))
 	end
 	function busted()
 		mode = "busted"; P.bustT = 0
 		local lose = math.min(P.cash, 100 + P.stars * 50)
-		P.cash -= lose; P.stars = 0; failMission()
+		P.cash -= lose; P.stars = 0; failMission(); radioOff()
 		bigText("BUSTED", "You paid a $" .. lose .. " fine.", "#2f6fd6")
 		task.delay(3, function()
 			for i = #cars, 1, -1 do if cars[i].kind == "cop" then cars[i]:remove() end end
@@ -1036,10 +1105,12 @@ return function(gui, ctx)
 		if mode ~= "play" then return end
 		if k == "e" or k == "enter" then enterCar() end
 		if k == "f" then push() end
+		if k == "h" and P.car then honk(P.car) end
+		if k == "r" and P.car then nextStation() end
 		if k == "escape" or k == "p" then pause() end
 		if k == "q" and mission then failMission("You quit the job.") end
 	end)
-	W.touchPad(j, gui, { { "JUMP", " " }, { "CAR", "_car", function(on) if on and mode == "play" then enterCar() end end }, { "PUSH", "_push", function(on) if on and mode == "play" then push() end end }, { "GAS", "_gas" }, { "BRAKE", "_brake" } })
+	W.touchPad(j, gui, { { "JUMP", " " }, { "CAR", "_car", function(on) if on and mode == "play" then enterCar() end end }, { "PUSH", "_push", function(on) if on and mode == "play" then push() end end }, { "HORN", "_horn", function(on) if on and P.car then honk(P.car) end end }, { "RADIO", "_radio", function(on) if on and P.car then nextStation() end end }, { "GAS", "_gas" }, { "BRAKE", "_brake" } })
 	local drag = W.drag(j)
 	local function input()
 		local f = (W.held("w") or W.held("arrowup")) and 1 or (W.held("s") or W.held("arrowdown")) and -1 or 0
@@ -1149,7 +1220,8 @@ return function(gui, ctx)
 				if not g.got then
 					if hypot(g.x - pos.x, g.z - pos.z) < 2.6 and math.abs(g.y - (pos.y or 0) - 1.2) < 1.8 then
 						g.got = true; g.m.Parent = nil; table.insert(save.heads, g.k); cash(100)
-						bigText("GOLDEN BIG JOHN", (#save.heads) .. " of " .. #HEADS .. " found · +$100", "#ffd23f")
+						for i, f in ipairs({ 523, 659, 784, 1047 }) do tone(f, f, .25, "triangle", .08, (i - 1) * .08) end
+		bigText("GOLDEN BIG JOHN", (#save.heads) .. " of " .. #HEADS .. " found · +$100", "#ffd23f")
 					end
 				end
 			end
@@ -1174,7 +1246,7 @@ return function(gui, ctx)
 				cam.CFrame = CFrame.lookAt(camPos, toWorld(V(tx, ty + 1.4, tz)))
 				cam.FieldOfView += (62 - cam.FieldOfView) * math.min(1, dt * 3)
 			end
-			hud(); minimap()
+			hud(); minimap(); sfxTick(true); radioTick()
 		elseif mode == "menu" then
 			menuA += dt * .05
 			for _, p in ipairs(peds) do pedStep(p, dt, V(CITY / 2, 0, CITY / 2)) end
@@ -1182,6 +1254,7 @@ return function(gui, ctx)
 			P.x, P.z = CITY / 2, CITY / 2
 			cam.CFrame = CFrame.lookAt(toWorld(V(CITY / 2 + math.sin(menuA) * 90, 55, CITY / 2 + math.cos(menuA) * 90)), toWorld(V(CITY / 2, 0, CITY / 2)))
 		else
+			sfxTick(false)
 			puffStep(dt)
 			for _, p in ipairs(peds) do pedStep(p, dt, (cam.CFrame.Position - O) / K) end
 		end

@@ -176,6 +176,18 @@ for _, d in ipairs({ { "Your John", GAMES[1] }, { "Random game", "random" } }) d
 	b.Border.Color = UI.WHITE
 	b.Activated:Connect(function() if d[2] == "random" then openGame(GAMES[math.random(2, #GAMES)]) else openGame(d[2]) end end)
 end
+-- sound: the website's sounds, rebuilt from one uploaded file (see Snd)
+local Snd = require(BJ:WaitForChild("Snd"))
+Snd.on = LS.get("bj_3d_sound", true) ~= false
+Snd.setAsset(Snd.ID)
+do
+	local sb = UI.button(heroBtns, Snd.on and "Sound on" or "Sound off", { BackgroundColor3 = UI.WHITE, TextColor3 = UI.REDD, TextSize = 17, Size = UDim2.fromOffset(130, 48) })
+	sb.Border.Color = UI.WHITE
+	sb.Activated:Connect(function()
+		Snd.on = not Snd.on; LS.set("bj_3d_sound", Snd.on); sb.Text = Snd.on and "Sound on" or "Sound off"
+		if not Snd.on then Snd.stopAll() else Snd.tone(523, 523, .1, "triangle", .07); Snd.tone(784, 784, .15, "triangle", .07, .1) end
+	end)
+end
 player:GetAttributeChangedSignal("JohnLook"):Connect(function()
 	if cardHeads.avatar then local p = cardHeads.avatar.Parent; cardHeads.avatar:Destroy(); cardHeads.avatar = Art.icon(p, myLookEarly(), 38, { Position = UDim2.fromOffset(0, 2) }) end
 end)

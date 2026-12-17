@@ -1,3 +1,4 @@
+local Snd = require(game:GetService("ReplicatedStorage"):WaitForChild("BJ"):WaitForChild("Snd"))
 -- John Jump, ported from the website: notebook-paper tower, normal/moving/breaking/vanishing platforms, springs,
 -- rockets, the crew to stomp or shoot, same gravity and jump numbers. Tilt isn't available in Roblox, so phones use
 -- the left and right halves of the screen (like the website's touch controls).
@@ -17,6 +18,9 @@ return function(root, ctx)
 	local conns = {}
 	local look = ctx.look()
 	local best, muted = LS.get("bj_jump_best", 0), LS.get("bj_jump_mute", false)
+	local function tone(f1, f2, d, type, v) if muted then return end Snd.tone(f1, f2, d, type or "sine", v or .12) end
+	local sfx = { jump = function() tone(330, 660, .12, "triangle", .1) end, spring = function() tone(300, 1400, .3, "square", .07) end, rocket = function() tone(120, 900, 1.2, "sawtooth", .06) end, brk = function() tone(200, 60, .2, "sawtooth", .08) end,
+		shoot = function() tone(900, 400, .08, "square", .05) end, hit = function() tone(500, 90, .25, "square", .09) end, fall = function() tone(600, 60, 1.1, "sine", .12) end, stomp = function() tone(200, 500, .15, "triangle", .12) end }
 	local state, p, plats, mons, bullets, parts, camY, score, hiY, left, right, deadT, rocketT, shake, line = "title", nil, {}, {}, {}, {}, 0, 0, 0, false, false, 0, 0, 0, ""
 	local sb; sb = ctx.headerButton(muted and "Sound off" or "Sound on", function() muted = not muted; LS.set("bj_jump_mute", muted); sb.Text = muted and "Sound off" or "Sound on" end)
 	if sb then sb.Size = UDim2.fromOffset(86, 34); sb.TextSize = 13 end
@@ -74,9 +78,9 @@ return function(root, ctx)
 		while y > -H * 2 do y -= gapAt(0); addPlat(y) end
 	end
 	local function start() reset(); state = "play"; line = "" end
-	local function die(why) if state ~= "play" then return end state = "dead"; deadT = 0; if score > best then best = score; LS.set("bj_jump_best", best) end line = why end
+	local function die(why) if state ~= "play" then return end state = "dead"; deadT = 0; sfx.fall(); if score > best then best = score; LS.set("bj_jump_best", best) end line = why end
 	local function burst(x, y, col) for i = 1, 14 do table.insert(parts, { x = x, y = y, vx = (math.random() - .5) * 300, vy = -math.random() * 300, l = .8, c = hex(col) }) end end
-	local function shoot() if state ~= "play" then return end table.insert(bullets, { x = p.x, y = p.y - 20 }) end
+	local function shoot() if state ~= "play" then return end table.insert(bullets, { x = p.x, y = p.y - 20 }); sfx.shoot() end
 	local function update(dt)
 		for i = #parts, 1, -1 do local q = parts[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 900 * dt; q.l -= dt; if q.l <= 0 then if q.f then q.f:Destroy() end table.remove(parts, i) end end
 		shake = math.max(0, shake - dt * 30)
@@ -94,11 +98,11 @@ return function(root, ctx)
 		local py0 = p.y; p.y += p.vy * dt; p.squish = math.max(0, p.squish - dt * 4)
 		if p.vy > 0 then for _, pl in ipairs(plats) do
 			if not pl.gone and py0 + 20 <= pl.y and p.y + 20 >= pl.y and p.x + 14 > pl.x and p.x - 14 < pl.x + pl.w then
-				if pl.t == "b" then pl.gone = true; pl.fall = 0
+				if pl.t == "b" then pl.gone = true; pl.fall = 0; sfx.brk()
 				else
-					if pl.item == "spring" and math.abs(p.x - (pl.x + pl.w / 2)) < 22 then p.vy = SPRING; pl.sprung = .3
-					elseif pl.item == "rocket" and math.abs(p.x - (pl.x + pl.w / 2)) < 22 then pl.item = nil; rocketT = 2.2
-					else p.vy = JUMP end
+					if pl.item == "spring" and math.abs(p.x - (pl.x + pl.w / 2)) < 22 then p.vy = SPRING; pl.sprung = .3; sfx.spring()
+					elseif pl.item == "rocket" and math.abs(p.x - (pl.x + pl.w / 2)) < 22 then pl.item = nil; rocketT = 2.2; sfx.rocket()
+					else p.vy = JUMP; sfx.jump() end
 					p.y = pl.y - 20; p.squish = 1; if pl.t == "v" then pl.gone = true; pl.fall = 0 end
 					break
 				end
@@ -113,14 +117,14 @@ return function(root, ctx)
 			if m.alive then
 				m.ph += dt; local mx, my = m.x + math.sin(m.ph * 1.5) * 30, m.y + math.sin(m.ph * 3) * 4
 				if math.abs(p.x - mx) < 30 and math.abs(p.y - my) < 34 then
-					if p.vy > 0 and p.y < my - 8 then m.alive = false; p.vy = JUMP * 1.1; burst(mx, my, m.k[1])
+					if p.vy > 0 and p.y < my - 8 then m.alive = false; p.vy = JUMP * 1.1; sfx.stomp(); burst(mx, my, m.k[1])
 					elseif rocketT <= 0 then p.vy = 200; die(m.k[2] == "bow" and "Jumbo Janice got you." or m.k[2] == "chef" and "Johnny Johnson got you." or m.k[2] == "cap" and "Jeff got you." or "Party John got you.") end
 				end
 			end
 		end
 		for _, b in ipairs(bullets) do
 			b.y -= 900 * dt
-			for _, m in ipairs(mons) do if m.alive then local mx = m.x + math.sin(m.ph * 1.5) * 30; if math.abs(b.x - mx) < 26 and math.abs(b.y - m.y) < 26 then m.alive = false; b.y = -1e9; burst(mx, m.y, m.k[1]) end end end
+			for _, m in ipairs(mons) do if m.alive then local mx = m.x + math.sin(m.ph * 1.5) * 30; if math.abs(b.x - mx) < 26 and math.abs(b.y - m.y) < 26 then m.alive = false; b.y = -1e9; sfx.hit(); burst(mx, m.y, m.k[1]) end end end
 		end
 		for i = #bullets, 1, -1 do if bullets[i].y <= camY - 50 then if bullets[i].f then bullets[i].f:Destroy() end table.remove(bullets, i) end end
 		if p.y < camY + H * .42 then camY = p.y - H * .42 end

@@ -9,11 +9,14 @@ local BJ = game:GetService("ReplicatedStorage"):WaitForChild("BJ")
 local UIS = game:GetService("UserInputService")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 local Tex = require(BJ:WaitForChild("Tex3D"))
 
 local V = Vector3.new
 local function rnd(a, b) return a + math.random() * (b - a) end
 local function pick(t) return t[math.random(1, #t)] end
+local PAINT = { "paint_hills", "paint_sea", "paint_flowers", "paint_founder" }
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local H, DOORW, LAST = 3.2, 2.0, 100
 local CHASES = { { 30, 35 }, { 68, 74 }, { 94, 99 } }
@@ -29,6 +32,59 @@ return function(gui, ctx)
 	local UI, LS = ctx.UI, ctx.LS
 	local j = Z.janitor()
 	ctx.lock(true)
+	----------------------------------------------------------------- sounds (made with the website's tone()/noise())
+	local loops = {}
+	local function loopStop(k) local l = loops[k]; if l then for _, s in ipairs(l.srcs) do s:stop() end loops[k] = nil end end
+	local SFX = {}
+	function SFX.door() noise(.35, .12, 700); tone(190, 150, .45, "sawtooth", .025); tone(260, 210, .3, "triangle", .02, .12) end
+	function SFX.slam() noise(.3, .6, 500); tone(80, 40, .3, "sine", .5) end
+	function SFX.rattle() for i = 0, 2 do noise(.06, .25, 2500, 1, i * .09); tone(900, 700, .04, "square", .02, i * .09) end end
+	function SFX.unlock() tone(1200, 1200, .05, "square", .05); tone(900, 900, .08, "square", .05, .07) end
+	function SFX.drawer() noise(.22, .18, 1400); tone(300, 240, .12, "triangle", .04) end
+	function SFX.coin() tone(1320, 1320, .06, "triangle", .06); tone(1760, 1760, .12, "triangle", .06, .06) end
+	function SFX.key() for i, f in ipairs({ 1047, 1319, 1568 }) do tone(f, f, .12, "triangle", .08, (i - 1) * .07) end end
+	function SFX.batt() tone(600, 900, .12, "square", .04) end
+	function SFX.click() tone(2200, 2000, .03, "square", .05) end
+	function SFX.wardrobe() noise(.25, .25, 500, 2); tone(110, 80, .2, "sine", .2) end
+	function SFX.knob() tone(300, 200, .1, "square", .04) end
+	function SFX.tick() tone(2400, 2400, .02, "square", .03) end
+	function SFX.ding() tone(1568, 1568, 1.4, "sine", .15); tone(2093, 2093, 1.2, "sine", .08, .02) end
+	function SFX.buzz() tone(120, 118, .07, "square", .03) end
+	function SFX.rumble() tone(60, 40, 2.6, "sawtooth", .06); noise(2.5, .12, 200) end
+	function SFX.eyes() tone(48, 30, 1.6, "sine", .35); tone(1800, 1500, 1.2, "sine", .01) end
+	function SFX.giggle() tone(700, 950, .09, "triangle", .04); tone(760, 1000, .09, "triangle", .035, .12) end
+	function SFX.janice() tone(500, 200, .35, "square", .08); noise(.3, .35, 900) end
+	function SFX.step(run) noise(.2, run and .22 or .12, 400, 3) end
+	function SFX.stomp(v) noise(.25, .5 * v, 220, 3); tone(70, 40, .2, "sine", .4 * v) end
+	function SFX.scare() noise(1.3, 1, 7000); tone(900, 110, 1.2, "sawtooth", .4); tone(1350, 180, 1.1, "square", .2); tone(60, 40, 1, "sine", .6) end
+	function SFX.win() for i, f in ipairs({ 523, 659, 784, 1047, 784, 1047 }) do tone(f, f, .8, "triangle", .15, (i - 1) * .3) end end
+	function SFX.creak() tone(160, 95, 1.6, "sawtooth", .02); noise(1.2, .05, 300) end
+	function SFX.humOn()
+		if loops.hum or not Snd.on then return end
+		local o, g = Snd.osc("sine", 60), Snd.gain(.012); Snd.connect(o, g); o:start()
+		local n, f, ng = Snd.buffer(2, nil, true), Snd.filter("lowpass", 200), Snd.gain(.06); Snd.connect(n, f, ng); n:start()
+		loops.hum = { srcs = { o, n } }
+	end
+	function SFX.rushOn()
+		if loops.rush or not Snd.on then return end
+		local o, f, g = Snd.osc("sawtooth", 70), Snd.filter("lowpass", 500), Snd.gain(0); Snd.connect(o, f, g); o:start()
+		local o2 = Snd.osc("square", 104); Snd.connect(o2, f, g); o2:start()
+		local n, nf, ng = Snd.buffer(2, nil, true), Snd.filter("bandpass", 600, .8), Snd.gain(0); Snd.connect(n, nf, ng); n:start()
+		loops.rush = { srcs = { o, o2, n }, g = g, ng = ng, o = o }
+	end
+	function SFX.rushNear(d)
+		local l = loops.rush; if not l then return end
+		local k = math.clamp(1 - d / 28, 0, 1)
+		l.g.gain:setTargetAtTime(.25 * k * k, Snd.now(), .05); l.ng.gain:setTargetAtTime(.9 * k * k, Snd.now(), .05); l.o.frequency:setTargetAtTime(60 + k * 50, Snd.now(), .1)
+	end
+	function SFX.chaseOn()
+		if loops.chase or not Snd.on then return end
+		local c1, c2, cl, cg = Snd.osc("sawtooth", 55), Snd.osc("sawtooth", 58.3), Snd.filter("lowpass", 400), Snd.gain(0)
+		Snd.connect(c1, cl, cg); Snd.connect(c2, cl, cg); c1:start(); c2:start(); cg.gain:setTargetAtTime(.09, Snd.now(), .4)
+		loops.chase = { srcs = { c1, c2 } }
+	end
+	function SFX.stopLoops() for k in pairs(loops) do loopStop(k) end end
+	j:add(SFX.stopLoops)
 	local K = W.K
 	local O = Z.origin("Doors")
 	local F = Instance.new("Folder"); F.Name = "Doors"; F.Parent = workspace; j:add(F)
@@ -37,11 +93,12 @@ return function(gui, ctx)
 	local Cam = W.camera(j, 72)
 	local cam = Cam.cam
 	W.lights(j, { fog = { 0x0a0608, 5, 30 }, S = K, hemi = { 0x9a8070, 0x150a08, .35 } })
-	local stats = LS.get("bj_doors", nil) or { best = 0, wins = 0, slices = 0, runs = 0 }
+	local stats = LS.get("bj_doors", nil) or { best = 0, wins = 0, coins = 0, runs = 0 }
+	stats.coins = stats.coins or 0
 
 	----------------------------------------------------------------- rooms
 	local rooms = {}
-	local P = { x = 0, z = -2, yaw = 0, pitch = 0, batt = 1, light = false, hidden = nil, hideT = 0, keys = {}, slices = 0, bob = 0 }
+	local P = { x = 0, z = -2, yaw = 0, pitch = 0, batt = 1, light = false, hidden = nil, hideT = 0, keys = {}, coins = 0, bob = 0 }
 	local mode = "menu"
 	local doorN = 0
 	local roomI = 1
@@ -49,7 +106,7 @@ return function(gui, ctx)
 	local function partIn(f, x, y, z, w, h, d, col, props) local p = B.box(x, y, z, w, h, d, col, props); p.Parent = f return p end
 	local function wallTex(p, faces, len)
 		for _, face in ipairs(faces) do
-			local t = Instance.new("Texture"); t.Texture = Tex.TEX.fn_wall; t.Face = face
+			local t = Instance.new("Texture"); t.Texture = Tex.TEX.hotel_wall; t.Face = face
 			local sz = p.Size
 			local u = (face == Enum.NormalId.Left or face == Enum.NormalId.Right) and sz.Z or sz.X
 			t.StudsPerTileU = u / math.max(1, math.floor(len / 2.5 + .5)); t.StudsPerTileV = sz.Y; t.Parent = p
@@ -92,9 +149,8 @@ return function(gui, ctx)
 			return p
 		end
 		-- floor, ceiling, walls
-		local carpet = (kind == "dining" or kind == "kitchen") and "fn_floor" or "bk_carpet"
-		local fl = partIn(f, cx, -.05, z0 - L / 2, w, .1, L, 0xffffff); floorTex(fl, carpet, carpet == "fn_floor" and 2 or 3)
-		if carpet == "bk_carpet" then for _, t in ipairs(fl:GetChildren()) do if t:IsA("Texture") then t.Color3 = Color3.fromRGB(170, 60, 60) end end end
+		local carpet = kind == "kitchen" and "hotel_tile" or (kind == "dining" or kind == "storage") and "hotel_wood" or "hotel_carpet"
+		local fl = partIn(f, cx, -.05, z0 - L / 2, w, .1, L, 0xffffff); floorTex(fl, carpet, carpet == "hotel_tile" and 2 or 3)
 		partIn(f, cx, H + .05, z0 - L / 2, w, .1, L, 0x1a1618)
 		for _, s in ipairs({ -1, 1 }) do local wl = solid(cx + s * (w / 2 + .1), H / 2, z0 - L / 2, .2, H, L, 0xffffff); wallTex(wl, { s < 0 and Enum.NormalId.Right or Enum.NormalId.Left }, L) end
 		local function frontWall(z, gapX, faceIn)
@@ -149,7 +205,7 @@ return function(gui, ctx)
 		end
 		local function poster(side, z, name)
 			local x = side < 0 and x0 + .01 or x1 - .01
-			local p = partIn(f, x, 1.7, z, .02, 1.6, 1.2, 0xffffff, { Transparency = 1 })
+			local p = partIn(f, x, 1.85, z, .02, 1.0, 1.28, 0xffffff, { Transparency = 1 })
 			B.decal(p, name, side < 0 and Enum.NormalId.Right or Enum.NormalId.Left)
 		end
 		local wantWardrobe = false
@@ -159,17 +215,20 @@ return function(gui, ctx)
 		local function contents()
 			if locked and not keyPlaced then keyPlaced = true; return { key = true } end
 			local q = math.random()
-			if q < .45 then return { slices = math.random(3, 12) } elseif q < .65 then return { batt = .35 } else return {} end
+			if q < .45 then return { coins = math.random(3, 12) } elseif q < .65 then return { batt = .35 } else return {} end
 		end
 		if kind == "lobby" then
 			solid(cx, .55, z0 - 9, 5, 1.1, 1.2, Color3.fromRGB(90, 30, 30))
 			local sign = partIn(f, cx, 2.6, z0 - 13.85, 6, 1, .05, Color3.fromRGB(29, 20, 22))
 			local sg = Instance.new("SurfaceGui"); sg.Face = Enum.NormalId.Back; sg.CanvasSize = Vector2.new(600, 100); sg.Parent = sign
 			local l = Instance.new("TextLabel"); l.Size = UDim2.fromScale(1, 1); l.BackgroundTransparency = 1; l.Text = "BIG JOHN'S HOTEL"; l.TextColor3 = Color3.fromRGB(255, 77, 102); l.FontFace = UI.H; l.TextSize = 70; l.Parent = sg
-			poster(-1, z0 - 6, "fn_p5"); poster(1, z0 - 6, "fn_p1")
+			poster(-1, z0 - 6, "paint_founder"); poster(1, z0 - 6, "paint_hills")
+			-- reception desk and a couple of plants
+			solid(cx - 4.5, .55, z0 - 9, .8, 1.1, 3, Color3.fromRGB(80, 50, 30))
+			for _, px in ipairs({ x0 + .6, x1 - .6 }) do local pot = B.cyl(px, .25, z0 - 12.5, .3, .5, 0x8a5a32); pot.Parent = f; local leaf = B.ball(px, .9, z0 - 12.5, .45, 0x3f7a3a); leaf.Parent = f end
 			local statue = W.puppet(f, "bj", 1.1); statue.at(B.pos(cx + 4.5, 0, z0 - 4), -math.pi / 2); statue.arms(-.3, -2.6)
 			table.insert(r.boxes, { x0 = cx + 4, x1 = cx + 5, z0 = z0 - 4.5, z1 = z0 - 3.5 })
-			wardrobe(-1, z0 - 4); dresser(-1, z0 - 9, { slices = 5 })
+			wardrobe(-1, z0 - 4); dresser(-1, z0 - 9, { coins = 5 })
 		elseif kind == "room" then
 			local bs = math.random() < .5 and -1 or 1
 			solid(bs < 0 and x0 + 1.1 or x1 - 1.1, .3, z0 - L * .35, 2, .6, 2.4, Color3.fromRGB(150, 30, 40))
@@ -178,16 +237,21 @@ return function(gui, ctx)
 			if math.random() < .7 or wantWardrobe then wardrobe(bs, z0 - L * .75) end
 			if math.random() < .4 then wardrobe(-bs, z0 - L * .72) end
 			if math.random() < .5 then dresser(bs, z0 - L * .55, contents()) end
-			poster(-bs, z0 - L * .5, "fn_p" .. math.random(1, 6))
+			poster(-bs, z0 - L * .5, pick(PAINT))
 		elseif kind == "hall" then
-			for k = 1, math.floor(L / 6) do poster(k % 2 == 0 and -1 or 1, z0 - k * 5.5, "fn_d" .. math.random(1, 6)) end
+			for k = 1, math.floor(L / 6) do poster(k % 2 == 0 and -1 or 1, z0 - k * 5.5, pick(PAINT)) end
 			if wantWardrobe or math.random() < .6 then wardrobe(math.random() < .5 and -1 or 1, z0 - L * rnd(.3, .7)) end
 			if locked or math.random() < .4 then dresser(math.random() < .5 and -1 or 1, z0 - L * rnd(.2, .5), contents()) end
 		elseif kind == "dining" then
 			for k = 1, math.random(2, 4) do table_(cx + rnd(-w / 2 + 1.5, w / 2 - 1.5), z0 - L * k / 5, true) end
 			wardrobe(-1, z0 - L * .6); if wantWardrobe or math.random() < .5 then wardrobe(1, z0 - L * .4) end
 			dresser(1, z0 - L * .8, contents())
-			local b = partIn(f, cx, 2.7, z0 - .3, math.min(8, w - 1), 1, .02, 0xffffff, { Transparency = 1 }); B.decal(b, "fn_bday", Enum.NormalId.Front)
+			-- a chandelier
+			local cz = z0 - L / 2
+			local hub = B.ball(cx, H - .5, cz, .18, 0xd8b04a); hub.Parent = f; hub.Material = Enum.Material.Metal
+			partIn(f, cx, H - .2, cz, .04, .4, .04, Color3.fromRGB(216, 176, 74), { Material = Enum.Material.Metal })
+			for a = 0, 5 do local ang = a / 6 * math.pi * 2; local bulb = B.ball(cx + math.cos(ang) * .45, H - .55, cz + math.sin(ang) * .45, .09, 0xfff2c8); bulb.Parent = f; bulb.Material = Enum.Material.Neon end
+			poster(-1, z0 - L * .3, pick(PAINT)); poster(1, z0 - L * .75, pick(PAINT))
 		elseif kind == "storage" then
 			for k = 1, math.floor(L / 3) do
 				local s = k % 2 == 0 and -1 or 1
@@ -282,7 +346,7 @@ return function(gui, ctx)
 	local function saveStats() LS.set("bj_doors", stats) end
 	local function die(who, why)
 		if mode ~= "play" then return end
-		mode = "dead"; mouseFree(true); hudF.Visible = false; slits.Visible = false; pinkF.BackgroundTransparency = 1
+		mode = "dead"; mouseFree(true); hudF.Visible = false; slits.Visible = false; pinkF.BackgroundTransparency = 1; SFX.stopLoops(); SFX.scare()
 		local pj = who == "jeff" and jeff or who == "johnny" and johnny or who == "janice" and janice or bigjohn
 		pj.show(true); pj.face("scream")
 		local cf = cam.CFrame
@@ -301,7 +365,7 @@ return function(gui, ctx)
 		task.spawn(function()
 			for _, st in ipairs({ { .1, Color3.new(1, 1, 1), .1 }, { .15, W.hex(0xc8102e), .3 }, { .3, Color3.new(0, 0, 0), .6 }, { .5, Color3.new(0, 0, 0), 0 } }) do fx.BackgroundColor3 = st[2]; fx.BackgroundTransparency = st[3]; task.wait(st[1]) end
 		end)
-		stats.best = math.max(stats.best, doorN); stats.slices += P.slices; saveStats()
+		stats.best = math.max(stats.best, doorN); stats.coins += P.coins; saveStats()
 		task.delay(1.4, function()
 			fx.BackgroundTransparency = 1
 			local names = { jeff = "Jeff", johnny = "Johnny Johnson", janice = "Jumbo Janice", bigjohn = "Big John" }
@@ -310,16 +374,16 @@ return function(gui, ctx)
 		end)
 	end
 	local function win()
-		mode = "won"; mouseFree(true); hudF.Visible = false
-		stats.best = LAST; stats.wins += 1; stats.slices += P.slices; saveStats()
-		setCard(W.card(gui, ctx, { title = "YOU ESCAPED!", h2 = true, text = "You got through all 100 doors of Big John's Hotel with " .. P.slices .. " pizza slices.\nBig John says: come back soon. He means it.",
+		mode = "won"; mouseFree(true); hudF.Visible = false; SFX.stopLoops(); SFX.win()
+		stats.best = LAST; stats.wins += 1; stats.coins += P.coins; saveStats()
+		setCard(W.card(gui, ctx, { title = "YOU ESCAPED!", h2 = true, text = "You got through all 100 doors of Big John's Hotel with " .. P.coins .. " gold coins.\nBig John says: come back soon. He means it.",
 			buttons = { { "Play again", function() start() end, go = true }, { "Menu", function() showMenu() end } }, small = "Escapes: " .. stats.wins }))
 	end
 
 	----------------------------------------------------------------- events
 	local function lampsAround(fn) for k = roomI - 2, roomI + 1 do local r = rooms[k]; if r then for _, lp in ipairs(r.lamps) do fn(lp, r) end end end end
 	local function startRush()
-		rush = { phase = "flicker", t = rnd(2.6, 3.6) }
+		rush = { phase = "flicker", t = rnd(2.6, 3.6) }; SFX.rumble()
 		shake = 3.2
 	end
 	local function rushPath()
@@ -338,14 +402,15 @@ return function(gui, ctx)
 		if rush.phase == "flicker" then
 			rush.t -= dt
 			lampsAround(function(lp) lp.l.Brightness = math.random() < .5 and lp.base or lp.base * .05 end)
+			if math.random() < .15 then SFX.buzz() end
 			if rush.t <= 0 then
 				rush.phase = "run"; rush.path = rushPath(); rush.idx = 1; rush.x, rush.z = rush.path[1].X, rush.path[1].Z
-				jeff.show(true); jeff.face("scream")
+				jeff.show(true); jeff.face("scream"); SFX.rushOn()
 			end
 		else
 			local tgt = rush.path[rush.idx + 1]
 			if not tgt then
-				jeff.show(false); rush = nil
+				jeff.show(false); rush = nil; loopStop("rush")
 				-- the lights he ran past are broken now
 				lampsAround(function(lp) lp.base = lp.base * .25; lp.l.Brightness = lp.base end)
 				hint("He's gone. For now.", 2)
@@ -358,7 +423,7 @@ return function(gui, ctx)
 			local sw = math.sin(os.clock() * 30)
 			jeff.at(B.pos(rush.x, math.abs(sw) * .1, rush.z), yaw); jeff.arms(1.2 + sw * .4, 1.2 - sw * .4); jeff.lean(.5)
 			lampsAround(function(lp) lp.l.Brightness = math.random() < .7 and lp.base or 0 end)
-			shake = .6
+			shake = .6; SFX.rushNear(hypot(rush.x - P.x, rush.z - P.z))
 			if not P.hidden and math.abs(rush.z - P.z) < 1.6 then die("jeff", "Jeff ran right through the room you were in.") end
 		end
 	end
@@ -366,7 +431,7 @@ return function(gui, ctx)
 		local back = rooms[roomI - 1] or r
 		chase = { x = back.entryX, z = back.z0 - .5, trail = { V(P.x, 0, P.z) }, speed = 4.9, endN = chaseAt(doorN + 1)[2] }
 		bigjohn.show(true); bigjohn.face("creepy")
-		hint("RUN!", 2); shake = 1.2
+		hint("RUN!", 2); shake = 1.2; SFX.chaseOn()
 	end
 	local function chaseStep(dt)
 		if not chase then return end
@@ -383,6 +448,7 @@ return function(gui, ctx)
 		local dx, dz = P.x - chase.x, P.z - chase.z
 		if #chase.trail == 0 then local d = hypot(dx, dz); if d > 0 then chase.x += dx / d * math.min(d, chase.speed * dt); chase.z += dz / d * math.min(d, chase.speed * dt) end chase.yaw = math.atan2(dx, dz) end
 		local sw = math.sin(os.clock() * 11)
+		chase.stepT = (chase.stepT or 0) - dt; if chase.stepT <= 0 then chase.stepT = .42; SFX.stomp(math.clamp(1 - hypot(P.x - chase.x, P.z - chase.z) / 20, .15, 1)) end
 		bigjohn.at(B.pos(chase.x, math.abs(sw) * .08, chase.z), chase.yaw or 0); bigjohn.arms(-1.5 + sw * .3, -1.5 - sw * .3)
 		local d = hypot(P.x - chase.x, P.z - chase.z)
 		vig.BackgroundTransparency = 1 - math.clamp(1 - d / 14, 0, .9)
@@ -393,15 +459,16 @@ return function(gui, ctx)
 		if r.jeff and not r.jeffDone then r.jeffDone = true; task.delay(rnd(.6, 2.5), function() if mode == "play" and not rush and not chase then startRush() end end) end
 		if r.kind == "kitchen" and r.oven and not r.ovenStarted then r.ovenStarted = true; hint("Something is ticking in the oven…", 2.5) end
 		if r.chase and not chase and doorN >= chaseAt(doorN + 1)[1] - 1 then startChase(r) end
-		if r.preChase and not r.eyesHint then r.eyesHint = true; hint("Big John's eyes are on the walls…", 2.5) end
+		if r.preChase and not r.eyesHint then r.eyesHint = true; SFX.eyes(); hint("Big John's eyes are on the walls…", 2.5) end
 	end
 	local function ovenStep(dt)
 		for _, r in pairs(rooms) do
 			if r.ovenStarted and r.oven then
 				r.ovenT -= dt
+				r.tickT = (r.tickT or 0) - dt; if r.tickT <= 0 then r.tickT = math.max(.12, r.ovenT / 14 * .8); SFX.tick() end
 				r.ovenGlow.Color = Color3.fromRGB(255, 90 + math.floor((math.sin(os.clock() * (16 - r.ovenT)) + 1) * 40), 30)
 				if r.ovenT <= 0 then
-					r.oven = false; r.ovenGlow.Color = Color3.fromRGB(60, 20, 10)
+					r.oven = false; r.ovenGlow.Color = Color3.fromRGB(60, 20, 10); SFX.ding()
 					local inside = P.z <= r.z0 and P.z > r.z1
 					if inside then
 						johnny.show(true); johnny.at(B.pos(r.x0 + 1.4, 0, (r.z0 + r.z1) / 2), math.pi / 2)
@@ -441,29 +508,30 @@ return function(gui, ctx)
 		if mode ~= "play" then return end
 		local it = focus; if not it then return end
 		if it.kind == "leave" then
+			SFX.wardrobe()
 			local wd = P.hidden; P.hidden = nil; P.x = wd.outX; P.z = wd.z; P.yaw = wd.side < 0 and -math.pi / 2 or math.pi / 2; slits.Visible = false; pinkF.BackgroundTransparency = 1; hideBg.Visible = false
 		elseif it.kind == "wardrobe" then
-			P.hidden = it.obj; P.hideT = 0; janiceT = 7.5 - math.min(3.5, doorN / 28) + rnd(0, 1.5); slits.Visible = true; hideBg.Visible = true
+			SFX.wardrobe(); P.hidden = it.obj; P.hideT = 0; janiceT = 7.5 - math.min(3.5, doorN / 28) + rnd(0, 1.5); slits.Visible = true; hideBg.Visible = true
 			P.yaw = it.obj.side < 0 and -math.pi / 2 or math.pi / 2; P.pitch = 0
 		elseif it.kind == "drawer" then
-			local dr = it.obj; dr.opened = true
+			local dr = it.obj; dr.opened = true; SFX.drawer()
 			for _, fr in ipairs(dr.fronts) do fr.CFrame = fr.CFrame + Vector3.new(-dr.side * .35 * K, 0, 0) end
 			local c = dr.contents or {}
-			if c.key then P.keys[it.r.i] = true; keyL.Visible = true; hint("You found a key.", 2)
-			elseif c.slices then P.slices += c.slices; hint("+" .. c.slices .. " pizza slices", 1.5)
-			elseif c.batt then P.batt = math.min(1, P.batt + c.batt); hint("Torch batteries", 1.5)
+			if c.key then P.keys[it.r.i] = true; keyL.Visible = true; SFX.key(); hint("You found a key.", 2)
+			elseif c.coins then P.coins += c.coins; SFX.coin(); hint("+" .. c.coins .. " gold coins", 1.5)
+			elseif c.batt then P.batt = math.min(1, P.batt + c.batt); SFX.batt(); hint("Torch batteries", 1.5)
 			else hint("Empty.", 1) end
 		elseif it.kind == "oven" then
-			it.obj.oven = false; it.obj.ovenGlow.Color = Color3.fromRGB(60, 20, 10); it.obj.ovenKnob.p.Color = Color3.fromRGB(60, 60, 60); hint("You turned the oven off. Phew.", 2)
+			SFX.knob(); it.obj.oven = false; it.obj.ovenGlow.Color = Color3.fromRGB(60, 20, 10); it.obj.ovenKnob.p.Color = Color3.fromRGB(60, 60, 60); hint("You turned the oven off. Phew.", 2)
 		elseif it.kind == "lock" then
 			if P.keys[it.r.i] then
-				it.r.door.locked = false; P.keys[it.r.i] = nil; keyL.Visible = false
+				SFX.unlock(); it.r.door.locked = false; P.keys[it.r.i] = nil; keyL.Visible = false
 				if it.r.lockPart then it.r.lockPart:Destroy() end
 				hint("Unlocked.", 1)
-			else hint("It's locked. The key is in a drawer in this room.", 2.5) end
+			else SFX.rattle(); hint("It's locked. The key is in a drawer in this room.", 2.5) end
 		end
 	end
-	local function toggleLight() if P.batt <= 0 and not P.light then hint("The torch is dead.", 1.5) return end P.light = not P.light end
+	local function toggleLight() if P.batt <= 0 and not P.light then hint("The torch is dead.", 1.5) return end P.light = not P.light; SFX.click() end
 	W.keys(j, function(k)
 		if mode ~= "play" then return end
 		if k == "e" then interact() end
@@ -481,18 +549,18 @@ return function(gui, ctx)
 
 	----------------------------------------------------------------- flow
 	function start()
-		setCard(nil); clearRooms(); rush = nil; chase = nil; jeffCool = 3
+		SFX.stopLoops(); setCard(nil); clearRooms(); rush = nil; chase = nil; jeffCool = 3
 		jeff.show(false); bigjohn.show(false); johnny.show(false); janice.show(false)
-		P.x, P.z, P.yaw, P.pitch, P.batt, P.light, P.hidden, P.keys, P.slices = 0, -2, 0, 0, 1, false, nil, {}, 0
+		P.x, P.z, P.yaw, P.pitch, P.batt, P.light, P.hidden, P.keys, P.coins = 0, -2, 0, 0, 1, false, nil, {}, 0
 		doorN = 0; roomI = 1
 		newRoom(1); newRoom(2)
 		stats.runs += 1; saveStats()
 		mode = "play"; hudF.Visible = true; slits.Visible = false; vig.BackgroundTransparency = 1
 		if not UIS.TouchEnabled then mouseFree(false) end
-		hint("Get through 100 doors. Walk into a door to open it.", 4)
+		hint("Get through 100 doors. Walk into a door to open it.", 4); SFX.humOn()
 	end
 	function showMenu()
-		mode = "menu"; mouseFree(true); hudF.Visible = false; slits.Visible = false; rush = nil; chase = nil
+		SFX.stopLoops(); mode = "menu"; mouseFree(true); hudF.Visible = false; slits.Visible = false; rush = nil; chase = nil
 		jeff.show(false); bigjohn.show(false); johnny.show(false); janice.show(false); vig.BackgroundTransparency = 1; pinkF.BackgroundTransparency = 1
 		clearRooms(); doorN = 0; roomI = 1; jeffCool = 99; newRoom(1)
 		setCard(W.card(gui, ctx, { title = "JOHN'S DOORS", text = "Big John's Hotel has 100 doors. Get through all of them.\nWhen the lights flicker, hide. Don't hog the wardrobe. Don't let the oven ding. And when his eyes are on the walls, run.",
@@ -500,7 +568,7 @@ return function(gui, ctx)
 				setCard(W.card(gui, ctx, { title = "THE HOTEL", h2 = true, text = '<font color="#6fe08f">Jeff</font> rushes through when the lights flicker. Hide in a wardrobe.\n<font color="#ffd04a">Johnny Johnson</font> lives in the ovens. Turn the knob off or leave the kitchen.\n<font color="#ff8ac4">Jumbo Janice</font> wants the wardrobe. Don\'t stay inside too long.\n<font color="#ff6a7f">Big John</font> puts his eyes on the walls before he chases you. Run.\nSome rooms are dark (F for the torch). Locked doors need the key from a drawer in the same room.',
 					buttons = { { "Back", function() showMenu() end } } }))
 			end }, { "Big John home", function() ctx.back() end, newRow = true } },
-			small = "Best: Door " .. stats.best .. " · Escapes: " .. stats.wins .. " · Pizza slices found: " .. stats.slices .. "\nKeys: WASD move · mouse to look · E use · F torch · Esc pause." }))
+			small = "Best: Door " .. stats.best .. " · Escapes: " .. stats.wins .. " · Gold coins found: " .. stats.coins .. "\nKeys: WASD move · mouse to look · E use · F torch · Esc pause." }))
 	end
 
 	----------------------------------------------------------------- loop
@@ -532,14 +600,15 @@ return function(gui, ctx)
 			local sx, cz = math.sin(P.yaw), math.cos(P.yaw)
 			local mx, mz = (-f * sx + r * cz) / n * l, (-f * cz - r * sx) / n * l
 			P.x += mx * sp * dt; P.z += mz * sp * dt
-			if l > .1 then P.bob += dt * sp * 2.2 end
+			if l > .1 then local was = math.sin(P.bob); P.bob += dt * sp * 2.2; if was < 0 and math.sin(P.bob) >= 0 then SFX.step(chase ~= nil) end end
+			P.ambT = (P.ambT or 10) - dt; if P.ambT <= 0 then P.ambT = 10 + math.random() * 12; SFX.creak() end
 			-- doors open when you walk up to them
 			for k = roomI - 1, roomI + 1 do
 				local rm = rooms[k]
 				if rm and rm.door.open < .05 and rm.door.want == 0 and hypot(P.x - rm.door.x, P.z - rm.door.z) < 1.5 then
-					if rm.door.locked then if not rm.lockHint then rm.lockHint = true; hint("It's locked. The key is in a drawer in this room.", 2.5) end
+					if rm.door.locked then SFX.rattle(); if not rm.lockHint then rm.lockHint = true; hint("It's locked. The key is in a drawer in this room.", 2.5) end
 					elseif not (rm.n + 1 == LAST and false) then
-						rm.door.want = 1
+						rm.door.want = 1; SFX.door()
 						if not rooms[k + 1] and rm.n + 1 < LAST then newRoom(k + 1) end
 					end
 				end
@@ -564,13 +633,14 @@ return function(gui, ctx)
 			local k = P.hideT / janiceT
 			hideFill.Size = UDim2.fromScale(math.min(1, k), 1)
 			pinkF.BackgroundTransparency = 1 - math.clamp((k - .6) * .6, 0, .3)
+			if k > .6 then P.gigT = (P.gigT or 0) - dt; if P.gigT <= 0 then P.gigT = 1.4 - k; SFX.giggle() end end
 			if k >= 1 then
 				local wd = P.hidden
 				P.hidden = nil; slits.Visible = false; hideBg.Visible = false; pinkF.BackgroundTransparency = 1
 				P.x = wd.outX; P.z = wd.z
 				janice.show(true); janice.at(B.pos(wd.outX - wd.side * .9, 0, wd.z), wd.side < 0 and -math.pi / 2 or math.pi / 2); janice.arms(-1.5, -1.5)
 				task.delay(1.5, function() janice.show(false) end)
-				hint("Jumbo Janice wanted the wardrobe.", 2.5)
+				SFX.janice(); hint("Jumbo Janice wanted the wardrobe.", 2.5)
 				shake = .8
 				if rush and rush.phase == "run" and hypot(rush.x - P.x, rush.z - P.z) < 12 then task.delay(.05, function() end) end
 			end
@@ -585,10 +655,10 @@ return function(gui, ctx)
 				enterRoom(cur)
 				for k, rm in pairs(rooms) do if k < roomI - 2 then rm.f:Destroy(); rooms[k] = nil end end
 				-- during a chase, the next door is already open
-				if cur.chase then cur.door.want = 1; if not rooms[ci + 1] and cur.n + 1 < LAST then newRoom(ci + 1) end end
+				if cur.chase then cur.door.want = 1; SFX.door(); if not rooms[ci + 1] and cur.n + 1 < LAST then newRoom(ci + 1) end end
 				if chase and doorN > chase.endN then
-					chase = nil; bigjohn.show(false); vig.BackgroundTransparency = 1
-					local back = rooms[ci - 1]; if back then back.door.want = 0 end
+					chase = nil; bigjohn.show(false); vig.BackgroundTransparency = 1; loopStop("chase")
+					local back = rooms[ci - 1]; if back then back.door.want = 0; SFX.slam() end
 					hint("The door slammed behind you. You lost him.", 3)
 				end
 			else roomI = ci end
@@ -614,7 +684,7 @@ return function(gui, ctx)
 		battBg.Visible = P.light or P.batt < 1; battFill.Size = UDim2.fromScale(P.batt, 1)
 		-- HUD
 		doorL.Text = "Door " .. string.format("%04d", math.max(1, doorN + 1))
-		sliceL.Text = P.slices .. " pizza slices"
+		sliceL.Text = P.coins .. " gold coins"
 		focus = findFocus()
 		local key = UIS.TouchEnabled and "USE" or (UIS:GetLastInputType().Name:find("Gamepad") and "X" or "E")
 		if focus then

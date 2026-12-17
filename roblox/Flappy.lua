@@ -1,3 +1,4 @@
+local Snd = require(game:GetService("ReplicatedStorage"):WaitForChild("BJ"):WaitForChild("Snd"))
 -- Flappy John, ported from the website: same 288x512 field, physics, pipe gaps, city, clouds, medals and game-over card.
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -12,6 +13,8 @@ return function(root, ctx)
 	LS.ready()
 	local conns = {}
 	local best, plays, muted = LS.get("bj_flappy_best", 0), LS.get("bj_flappy_plays", 0), LS.get("bj_flappy_mute", false)
+	local function tone(f1, f2, dur, type, vol) if muted then return end Snd.tone(f1, f2, dur, type or "sine", vol or .18) end
+	local sfx = { flap = function() tone(520, 820, .09, "triangle", .12) end, point = function() tone(880, 880, .08, "square", .06); task.delay(.08, function() tone(1320, 1320, .12, "square", .06) end) end, hit = function() tone(220, 60, .3, "sawtooth", .2) end, fall = function() tone(500, 120, .5, "sine", .12) end }
 	local state, t, bird, pipes, score, ground, city, clouds, flash, shake, deadT, line, newBest = "ready", 0, nil, {}, 0, 0, 0, {}, 0, 0, 0, "", false
 	local look = ctx.look()
 
@@ -101,11 +104,11 @@ return function(root, ctx)
 	local function flap()
 		if state == "dead" then if deadT > .6 then reset() end return end
 		if state == "ready" then state = "play"; addPipe(W + 60) end
-		bird.v = FLAP; bird.squish = 1
+		bird.v = FLAP; bird.squish = 1; sfx.flap()
 	end
 	local function die()
 		if state ~= "play" then return end
-		state = "dead"; flash = 1; shake = 12; plays += 1; LS.set("bj_flappy_plays", plays)
+		state = "dead"; flash = 1; shake = 12; sfx.hit(); task.delay(.18, sfx.fall); plays += 1; LS.set("bj_flappy_plays", plays)
 		if score > best then best = score; newBest = true; LS.set("bj_flappy_best", best) end
 		line = math.random() < .6 and DEATH[math.random(#DEATH)] or ""
 		scoreV.Text = tostring(score); bestV.Text = tostring(best); newBestL.Visible = newBest; bestReady.Text = "Best: " .. best
@@ -141,7 +144,7 @@ return function(root, ctx)
 		if #pipes > 0 and pipes[#pipes].x < W - SPACING then addPipe(W + 10) end
 		for i = #pipes, 1, -1 do if pipes[i].x <= -60 then pipes[i].f:Destroy(); table.remove(pipes, i) end end
 		for _, p in ipairs(pipes) do
-			if not p.passed and p.x + 26 < bird.x then p.passed = true; score += 1 end
+			if not p.passed and p.x + 26 < bird.x then p.passed = true; score += 1; sfx.point() end
 			local function hit(x, y, w, h) local cx, cy = math.clamp(bird.x, x, x + w), math.clamp(bird.y, y, y + h) return (bird.x - cx) ^ 2 + (bird.y - cy) ^ 2 < R * R * .8 end
 			if hit(p.x, -10, 52, p.top + 10) or hit(p.x, p.top + GAP, 52, GROUND - p.top - GAP) then die() break end
 		end

@@ -1,3 +1,4 @@
+local Snd = require(game:GetService("ReplicatedStorage"):WaitForChild("BJ"):WaitForChild("Snd"))
 -- Johntris, ported from the website: same pieces, colours, face blocks, kicks, scoring, speeds, hold and 3 next pieces.
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -16,6 +17,22 @@ return function(root, ctx)
 	local conns = {}
 	local grid, cur, hold, canHold, queue, bag = nil, nil, nil, true, {}, {}
 	local score, lines, level, over, paused, dropT, lockT, clearing = 0, 0, 1, true, false, 0, 0, nil
+	local function tone(f, d, type, v, t0) Snd.tone(f, f, d, type or "square", v or .05, t0) end
+	local sfx = { move = function() tone(220, .04, "square", .02) end, rot = function() tone(440, .05, "triangle", .04) end, drop = function() tone(110, .12, "sine", .12) end,
+		clear = function(n) for i, f in ipairs({ 523, 659, 784, 1047 }) do if i <= n then tone(f, .15, "triangle", .08, (i - 1) * .06) end end end,
+		level = function() for i, f in ipairs({ 523, 784, 1047 }) do tone(f, .2, "square", .05, (i - 1) * .1) end end }
+	local TUNE = { { 659, 1 }, { 587, 1 }, { 523, 2 }, { 587, 1 }, { 659, 1 }, { 784, 2 }, { 659, 1 }, { 587, 1 }, { 523, 1 }, { 440, 1 }, { 494, 2 }, { 523, 2 }, { 392, 1 }, { 440, 1 }, { 494, 1 }, { 523, 1 }, { 587, 2 }, { 494, 2 }, { 440, 4 } }
+	local mOn, mi, mTok = LS.get("bj_tris_music", true), 0, 0
+	local function music(on)
+		mTok += 1; local my = mTok
+		if not on or not mOn then return end
+		task.spawn(function()
+			while my == mTok and not over do
+				local beat = .2 * .97 ^ (level - 1)
+				if not paused then local n = TUNE[mi % #TUNE + 1]; tone(n[1], beat * n[2] * .9, "triangle", .035); tone(n[1] / 4, beat * n[2] * .9, "sine", .04); mi += 1; task.wait(beat * n[2]) else task.wait(.2) end
+			end
+		end)
+	end
 	local best = LS.get("bj_tris_best", 0)
 	local flashText, flashTime = "", 0
 	local CS = 30
@@ -137,29 +154,29 @@ return function(root, ctx)
 	local function start()
 		grid = {}; for y = 1, ROWS + HID do grid[y] = {} end
 		bag = {}; queue = { refill(), refill(), refill() }; hold = nil; score = 0; lines = 0; level = 1; over = false; paused = false; clearing = nil
-		overF.Visible = false; spawn(); stats()
+		overF.Visible = false; spawn(); stats(); music(true)
 	end
 	function endGame()
-		over = true
+		over = true; music(false)
 		if score > best then best = score; LS.set("bj_tris_best", best) end
 		oT.Text = "GAME OVER"; oP.Text = ("Score <b>%d</b> · Lines <b>%d</b>"):format(score, lines); goB.Text = "Play again"; bestL.Text = "Best: " .. best
 		overF.Visible = true; ctx.select(goB)
 	end
 	local function active() return not over and not paused and not clearing and cur end
-	local function move(dx) if not active() then return end if fits(cur, dx, 0) then cur.x += dx; lockT = 0 end end
+	local function move(dx) if not active() then return end if fits(cur, dx, 0) then cur.x += dx; lockT = 0; sfx.move() end end
 	local function rotate(dir)
 		if not active() then return end
 		local nc = rot(cur.cells, dir, cur.k)
-		for _, k in ipairs(KICKS) do if fits(cur, k[1], k[2], nc) then cur.cells = nc; cur.x += k[1]; cur.y += k[2]; lockT = 0 return end end
+		for _, k in ipairs(KICKS) do if fits(cur, k[1], k[2], nc) then cur.cells = nc; cur.x += k[1]; cur.y += k[2]; lockT = 0; sfx.rot() return end end
 	end
 	local lock
 	local function soft() if not active() then return end if fits(cur, 0, 1) then cur.y += 1; score += 1; stats(); dropT = 0 end end
-	local function hard() if not active() then return end local n = 0 while fits(cur, 0, 1) do cur.y += 1; n += 1 end score += n * 2; stats(); lock() end
+	local function hard() if not active() then return end local n = 0 while fits(cur, 0, 1) do cur.y += 1; n += 1 end score += n * 2; stats(); lock(); sfx.drop() end
 	local function doHold()
 		if not active() or not canHold then return end
 		local k = cur.k
 		if hold then cur = newPiece(hold) else cur = newPiece(table.remove(queue, 1)); table.insert(queue, refill()) end
-		hold = k; canHold = false; drawSide()
+		hold = k; canHold = false; drawSide(); sfx.rot()
 	end
 	function lock()
 		for _, c in ipairs(cur.cells) do local y = cur.y + c[2] if y >= 0 then grid[y + 1][cur.x + c[1] + 1] = cur.k end end
@@ -170,7 +187,7 @@ return function(root, ctx)
 		for y = 0, ROWS + HID - 1 do local ok = true for x = 1, COLS do if not grid[y + 1][x] then ok = false break end end if ok then table.insert(full, y) end end
 		cur = nil
 		if #full > 0 then
-			clearing = { rows = full, t = 0 }
+			clearing = { rows = full, t = 0 }; sfx.clear(#full)
 			if #full == 4 then bubble("JOHNTRIS!") elseif math.random() < .25 then bubble(({ "Nice.", "Clean.", "Tidy." })[math.random(3)]) end
 		else spawn() end
 	end
@@ -179,7 +196,7 @@ return function(root, ctx)
 		local n = #clearing.rows
 		score += ({ 100, 300, 500, 800 })[n] * level; lines += n
 		local nl = math.floor(lines / 10) + 1
-		if nl > level then level = nl; bubble("Level " .. level) end
+		if nl > level then level = nl; sfx.level(); bubble("Level " .. level) end
 		clearing = nil; stats(); spawn()
 	end
 	local function togglePause() if over then return end paused = not paused; pauseB.Text = paused and "Resume" or "Pause" end
@@ -285,5 +302,5 @@ return function(root, ctx)
 	end))
 	pauseB.Activated:Connect(togglePause); goB.Activated:Connect(start)
 	ctx.select(goB)
-	return function() over = true; for _, c in ipairs(conns) do c:Disconnect() end end
+	return function() over = true; music(false); for _, c in ipairs(conns) do c:Disconnect() end end
 end

@@ -1,3 +1,4 @@
+local Snd = require(game:GetService("ReplicatedStorage"):WaitForChild("BJ"):WaitForChild("Snd"))
 -- Johnnetry Dash, ported from the website: same engine numbers and 3 levels, the level cards with Normal and Practice
 -- progress, attempts, pause card, practice checkpoints every 2.5s, the trail, cube spin and ship mode.
 -- Roblox can't make music on the fly like the website, so there's no soundtrack.
@@ -27,6 +28,45 @@ return function(root, ctx)
 	local conns = {}
 	local look = ctx.look()
 	local save = LS.get("bj_jd", { best = {}, prac = {}, att = {} })
+	-- the website's music, made on the fly: same seeds, same random numbers, same notes
+	local MUS = { start = { 128, 3 }, pizza = { 140, 11 }, rush = { 156, 29 } }
+	local MASTER = Snd.gain(.5)
+	local function env(g, t, a, d, v) g.gain:setValueAtTime(.0001, t); g.gain:exponentialRampToValueAtTime(v, t + a); g.gain:exponentialRampToValueAtTime(.0001, t + a + d) end
+	local function osc(type, f, t, dur, v, f2) local o, g = Snd.osc(type), Snd.gain(0); o.frequency:setValueAtTime(f, t); if f2 then o.frequency:exponentialRampToValueAtTime(f2, t + dur) end env(g, t, .005, dur, v); Snd.connect(o, g, MASTER); o:start(t); o:stop(t + dur + .05) end
+	local function hat(t, v) local n, f, g = Snd.buffer(.05), Snd.filter("highpass", 7000), Snd.gain(0); env(g, t, .001, .05, v); Snd.connect(n, f, g, MASTER); n:start(t) end
+	local rng = 1
+	local function R() rng = bit32.band((rng * 1103515245 + 12345) % 4294967296, 0x7fffffff); return rng / 0x7fffffff end
+	local song, lv, nextT, beat, mTok = nil, nil, 0, 0, 0
+	local function makeSong(seed)
+		rng = seed * 7919
+		local scale = { 0, 3, 5, 7, 10, 12, 15, 17 }
+		local roots = ({ { 0, -4, -2, -7 }, { 0, -5, -3, -7 }, { 0, 3, -2, 5 } })[seed % 3 + 1]
+		local lead = {}
+		for i = 1, 32 do if R() < .7 then lead[i] = scale[math.floor(R() * #scale) + 1] else lead[i] = false end end
+		return { roots = roots, lead = lead, base = seed % 2 == 1 and 55 or 49 }
+	end
+	local function schedule()
+		if not lv or not song then return end
+		local spb = 60 / lv.bpm / 2
+		while nextT < Snd.now() + .15 do
+			local t, b = nextT, beat
+			local bar = math.floor(b / 8) % 4
+			local root = song.base * 2 ^ (song.roots[bar + 1] / 12)
+			if save.music ~= false then
+				if b % 2 == 0 then osc("sine", 150, t, .18, .9, 40) end
+				hat(t, b % 2 == 1 and .12 or .05)
+				if b % 4 == 2 then hat(t, .2) end
+				osc("sawtooth", root, t, spb * .9, .09); osc("square", root * 2, t, spb * .5, .03)
+				local n = song.lead[b % 32 + 1]
+				if n and (math.floor(b / 32) % 2 == 1 or b % 3 == 0) then osc("triangle", root * 4 * 2 ^ (n / 12), t, spb * 1.6, .07) end
+			end
+			nextT += spb; beat += 1
+		end
+	end
+	local function runTimer() mTok += 1; local my = mTok; task.spawn(function() while my == mTok do schedule(); task.wait(.04) end end) end
+	local function startMusic() nextT = Snd.now() + .05; beat = 0; runTimer() end
+	local function stopMusic() mTok += 1 end
+	local sfx = { die = function() local t = Snd.now(); osc("sawtooth", 300, t, .35, .25, 40); hat(t, .4) end, win = function() local t = Snd.now(); for i, f in ipairs({ 523, 659, 784, 1047 }) do osc("triangle", f, t + (i - 1) * .12, .4, .15) end end }
 	save.best = save.best or {}; save.prac = save.prac or {}; save.att = save.att or {}
 
 	------------------------------------------------------------ the 16:9 stage
@@ -199,10 +239,11 @@ return function(root, ctx)
 		L = LEVELS[i]; L.i = i; L.id = IDS[i]; parse(L); practice = prac; attempt = 1; checkpoints = {}; jumps = 0; startedAt = os.clock()
 		for _, c in ipairs(cpF) do c:Destroy() end cpF = {}
 		menu.Visible = false; pauseF.Visible = false; doneF.Visible = false; hud.Visible = true; pracL.Visible = practice
-		mode = "play"; paused = false; heads(); buildWorld(); reset()
+		local m = MUS[L.id] or { 128, 3 }; lv = { bpm = m[1] }; song = makeSong(m[2])
+		mode = "play"; paused = false; heads(); buildWorld(); reset(); startMusic()
 	end
 	local function die()
-		S.dead = true; deadT = 0
+		S.dead = true; deadT = 0; sfx.die()
 		save.att[L.id] = (save.att[L.id] or 0) + 1
 		local p = pct()
 		if practice then if p > (save.prac[L.id] or 0) then save.prac[L.id] = p end
@@ -213,16 +254,17 @@ return function(root, ctx)
 	end
 	local menuUI
 	local function win()
-		mode = "done"; save.att[L.id] = (save.att[L.id] or 0) + 1
+		mode = "done"; stopMusic(); sfx.win(); save.att[L.id] = (save.att[L.id] or 0) + 1
 		if practice then save.prac[L.id] = 100 else save.best[L.id] = 100 end
 		LS.set("bj_jd", save)
 		doneF.Visible = true
 		dInfo.Text = ("%s%s<br/>Attempts: %d · Jumps: %d · Time: %ds"):format(L.name, practice and " (practice)" or "", attempt, jumps, math.floor(os.clock() - startedAt))
 	end
-	local function toMenu() mode = "menu"; hud.Visible = false; pauseF.Visible = false; doneF.Visible = false; menu.Visible = true; L = nil; world:ClearAllChildren(); menuUI() end
+	local function toMenu() stopMusic(); mode = "menu"; hud.Visible = false; pauseF.Visible = false; doneF.Visible = false; menu.Visible = true; L = nil; world:ClearAllChildren(); menuUI() end
 	local function togglePause()
 		if mode ~= "play" then return end
 		paused = not paused; pauseF.Visible = paused
+		if paused then stopMusic() else nextT = Snd.now() + .05; runTimer() end
 		pInfo.Text = ("%s · %d%% · Attempt %d"):format(L.name, pct(), attempt)
 		if paused then ctx.select(pRow:FindFirstChildWhichIsA("TextButton")) end
 	end
@@ -275,7 +317,7 @@ return function(root, ctx)
 	local function stepParts(dt) for i = #parts, 1, -1 do local q = parts[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= 30 * dt; q.l -= dt * 1.4; if q.l <= 0 then table.remove(parts, i) end end end
 	local function update(dt)
 		if mode ~= "play" or paused then return end
-		if S.dead then deadT += dt; if deadT > .75 then attempt += 1; reset() end stepParts(dt) return end
+		if S.dead then deadT += dt; if deadT > .75 then attempt += 1; reset(); if not practice then startMusic() end end stepParts(dt) return end
 		acc += dt; local n = 0
 		while acc >= P.DT and n < 40 do
 			local vy0 = S.vy; updateNear(S.x); step(S, hold); acc -= P.DT; n += 1
@@ -376,5 +418,5 @@ return function(root, ctx)
 	table.insert(conns, UIS.InputEnded:Connect(function(io) if isJump(io) or io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then hold = false end end))
 	stage.InputBegan:Connect(function(io) if (io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1) and mode == "play" and not paused then hold = true end end)
 	menuUI()
-	return function() for _, c in ipairs(conns) do c:Disconnect() end end
+	return function() stopMusic(); for _, c in ipairs(conns) do c:Disconnect() end end
 end

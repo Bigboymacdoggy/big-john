@@ -1,3 +1,4 @@
+local Snd = require(game:GetService("ReplicatedStorage"):WaitForChild("BJ"):WaitForChild("Snd"))
 -- Pac-John, ported from the website: same maze, speeds, scatter/chase timing, each crew member's chase style,
 -- whole pizzas, bonus cup, extra life at 10,000, levels.
 local UIS = game:GetService("UserInputService")
@@ -18,6 +19,11 @@ return function(root, ctx)
 	local conns = {}
 	local look = ctx.look()
 	local best, muted = LS.get("bj_pac_best", 0), LS.get("bj_pac_mute", false)
+	local function tone(f1, f2, d, type, v, t0) if muted then return end Snd.tone(f1, f2, d, type or "square", v or .05, t0) end
+	local waka = 0
+	local sfx = { eat = function() waka = 1 - waka; tone(waka == 1 and 330 or 480, waka == 1 and 480 or 330, .07, "triangle", .06) end, power = function() tone(200, 800, .4, "sawtooth", .05) end, ghost = function() tone(300, 1500, .3, "square", .06) end,
+		die = function() for i = 0, 7 do tone(700 - i * 70, 600 - i * 70, .12, "square", .05, i * .12) end end, start = function() for i, f in ipairs({ 523, 659, 784, 659, 784, 1047 }) do tone(f, f, .15, "square", .05, (i - 1) * .15) end end,
+		bonus = function() tone(600, 1200, .2, "triangle", .08) end, life = function() for i, f in ipairs({ 784, 988, 1175 }) do tone(f, f, .12, "triangle", .06, (i - 1) * .1) end end }
 	local dots, pl, gh, score, lives, level, state, stateT, fright, eatChain, modeT, scatter, bonus, dotsEaten, extra, msg, msgT = nil, nil, nil, 0, 0, 1, "title", 0, 0, 0, 0, true, nil, 0, false, "", 0
 	local sb; sb = ctx.headerButton(muted and "Sound off" or "Sound on", function() muted = not muted; LS.set("bj_pac_mute", muted); sb.Text = muted and "Sound off" or "Sound on" end)
 	if sb then sb.Size = UDim2.fromOffset(86, 34); sb.TextSize = 13 end
@@ -104,7 +110,7 @@ return function(root, ctx)
 		end
 		fright = 0; modeT = 0; scatter = true
 	end
-	local function newGame() score = 0; lives = 3; level = 1; extra = false; resetDots(); dotsEaten = 0; place(); state = "ready"; stateT = 0 end
+	local function newGame() score = 0; lives = 3; level = 1; extra = false; resetDots(); dotsEaten = 0; place(); state = "ready"; stateT = 0; sfx.start() end
 	local function SPEED() return 7.2 + math.min(2, level * .25) end
 	local function speedOf(g)
 		if g.state == "eyes" then return 15 end
@@ -139,12 +145,12 @@ return function(root, ctx)
 	local function eatAt(x, y)
 		if not dots[y] or not dots[y][x] or dots[y][x] == 0 then return end
 		local v = dots[y][x]; dots[y][x] = 0; dotsEaten += 1
-		if v == 1 then score += 10 else
-			score += 50; fright = math.max(3, 8 - level * .7); eatChain = 0
+		if v == 1 then score += 10; sfx.eat() else
+			score += 50; fright = math.max(3, 8 - level * .7); eatChain = 0; sfx.power()
 			for _, g in ipairs(gh) do if g.state == "out" and not g.eaten then g.dx = -g.dx; g.dy = -g.dy end end
 		end
 		if dotsEaten == 70 or dotsEaten == 150 then bonus = { x = 9, y = 11, t = 9 } end
-		if not extra and score >= 10000 then extra = true; lives += 1 end
+		if not extra and score >= 10000 then extra = true; lives += 1; sfx.life() end
 		if count() == 0 then state = "clear"; stateT = 0 end
 	end
 	local function chooseP(e)
@@ -199,12 +205,12 @@ return function(root, ctx)
 		local spd = SPEED() * ((pl.y == 9 and (pl.x < 3 or pl.x > 15)) and .9 or 1)
 		stepEntity(pl, spd, dt, chooseP)
 		if pl.dx ~= 0 or pl.dy ~= 0 then pl.mouth += dt * 14; pl.face = pl.dx ~= 0 and pl.dx or pl.face end
-		if bonus and math.abs(pl.px - bonus.x) < .6 and math.abs(pl.py - bonus.y) < .6 then score += 200 * level; bonus = nil; msg = "+" .. 200 * level; msgT = 1 end
+		if bonus and math.abs(pl.px - bonus.x) < .6 and math.abs(pl.py - bonus.y) < .6 then score += 200 * level; bonus = nil; sfx.bonus(); msg = "+" .. 200 * level; msgT = 1 end
 		for _, g in ipairs(gh) do
 			g.t += dt; stepEntity(g, speedOf(g), dt, chooseG)
 			if g.state == "out" and math.abs(g.px - pl.px) < .6 and math.abs(g.py - pl.py) < .6 then
-				if fright > 0 and not g.eaten and not g.immune then g.eaten = true; g.state = "eyes"; eatChain += 1; local pts = 200 * 2 ^ (eatChain - 1); score += pts; msg = "+" .. pts; msgT = 1
-				elseif not g.eaten then state = "dying"; stateT = 0 return end
+				if fright > 0 and not g.eaten and not g.immune then g.eaten = true; g.state = "eyes"; eatChain += 1; local pts = 200 * 2 ^ (eatChain - 1); score += pts; msg = "+" .. pts; msgT = 1; sfx.ghost()
+				elseif not g.eaten then state = "dying"; stateT = 0; sfx.die() return end
 			end
 		end
 	end

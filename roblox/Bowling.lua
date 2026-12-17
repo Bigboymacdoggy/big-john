@@ -4,11 +4,20 @@ local BJ = game:GetService("ReplicatedStorage"):WaitForChild("BJ")
 local UIS = game:GetService("UserInputService")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 local Art = require(BJ:WaitForChild("Art"))
 
 return function(gui, ctx)
 	local UI, LS = ctx.UI, ctx.LS
 	local j = Z.janitor()
+	local lastClack, rollNode = 0, nil
+	local function clack(v) local t = os.clock(); if t - lastClack < .03 then return end lastClack = t; noise(.08, math.min(.35, .08 + v * .04), 3000); tone(900 + math.random() * 500, 300, .06, "triangle", .05) end
+	local function rollSnd(on)
+		if on and not rollNode and Snd.on then local s = Snd.buffer(2, nil, true); local f = Snd.filter("lowpass", 180); local g = Snd.gain(.25); Snd.connect(s, f, g); s:start(); rollNode = s end
+		if not on and rollNode then rollNode:stop(); rollNode = nil end
+	end
+	j:add(function() rollSnd(false) end)
 	ctx.lock(true)
 	local S = 6.78 / 1.75 -- the website fits your John to 1.75 m tall; our John is 6.78 studs, so 1 m = 3.87 studs
 	local O = Z.origin("Bowling")
@@ -202,7 +211,7 @@ return function(gui, ctx)
 		phase = "roll"; BL.x = x
 		local sp = 5 + power * 5.5
 		BL.vx = math.sin(ang) * sp; BL.vz = -math.cos(ang) * sp; BL.rolling = true
-		hint.Visible = false; BL.spin = (math.random() - .5) * .3; throwAt = os.clock()
+		hint.Visible = false; BL.spin = (math.random() - .5) * .3; throwAt = os.clock(); noise(.25, .15, 400); rollSnd(true)
 	end
 	local function botThrow()
 		local wob = ({ .11, .06, .028 })[diff + 1]
@@ -225,6 +234,7 @@ return function(gui, ctx)
 		local p = players[cur]; local t
 		if n == fs.standing and fs.standing == 10 then t = "STRIKE!" elseif n == fs.standing then t = "SPARE!" elseif n == 0 then t = BL.gutter and "Gutter ball" or "Missed" else t = n .. (n == 1 and " pin" or " pins") end
 		popCall(t)
+		if t == "STRIKE!" then for i, f in ipairs({ 523, 659, 784, 1047 }) do tone(f, f, .25, "square", .07, (i - 1) * .09) end elseif t == "SPARE!" then for i, f in ipairs({ 523, 784 }) do tone(f, f, .2, "triangle", .07, (i - 1) * .1) end end
 		if t == "STRIKE!" then if p.bot then say(({ "Too easy.", "Big John strikes.", "Watch and learn." })[math.random(1, 3)]) end
 		elseif n == 0 and p.bot then say("That did not happen.")
 		elseif n == 0 and not p.bot and #players > 1 then say(math.random() < .5 and "Gutter." or "Bold choice.") end
@@ -232,10 +242,10 @@ return function(gui, ctx)
 	local function physics(dt)
 		if BL.rolling then
 			BL.vx += BL.spin * dt; BL.x += BL.vx * dt; BL.z += BL.vz * dt
-			if not BL.gutter and math.abs(BL.x) > HALF - .02 and BL.z > PIN_Z + .2 then BL.gutter = true; BL.vx = 0 end
+			if not BL.gutter and math.abs(BL.x) > HALF - .02 and BL.z > PIN_Z + .2 then BL.gutter = true; BL.vx = 0; tone(150, 60, .4, "sawtooth", .04) end
 			if BL.gutter then BL.x = (BL.x > 0 and 1 or -1) * (HALF + .12) end
 			ballRot = CFrame.Angles(-BL.vz * dt / RB, 0, 0) * ballRot
-			if BL.z < PIN_Z - 1.3 or math.abs(BL.x) > HALF + .4 then BL.rolling = false; ball.Parent = nil; settleT = 0; phase = "settle" end
+			if BL.z < PIN_Z - 1.3 or math.abs(BL.x) > HALF + .4 then BL.rolling = false; ball.Parent = nil; rollSnd(false); settleT = 0; phase = "settle" end
 		end
 		for _, p in ipairs(pins) do
 			if not (p.gone or p.out) and BL.rolling and not BL.gutter then
@@ -243,7 +253,7 @@ return function(gui, ctx)
 				if d < RB + RP then
 					local nx, nz = dx / d, dz / d
 					local rel = (BL.vx - p.vx) * nx + (BL.vz - p.vz) * nz
-					if rel > 0 then local jj = rel * 1.6; p.vx += nx * jj + (math.random() - .5) * .6; p.vz += nz * jj; BL.vx -= nx * jj * .18; BL.vz -= nz * jj * .18; knock(p, nx, nz) end
+					if rel > 0 then local jj = rel * 1.6; p.vx += nx * jj + (math.random() - .5) * .6; p.vz += nz * jj; BL.vx -= nx * jj * .18; BL.vz -= nz * jj * .18; knock(p, nx, nz); clack(rel) end
 					p.x = BL.x + nx * (RB + RP); p.z = BL.z + nz * (RB + RP)
 				end
 			end
@@ -260,6 +270,7 @@ return function(gui, ctx)
 						local jj = rel * .85; p.vx -= nx * jj; p.vz -= nz * jj; q.vx += nx * jj; q.vz += nz * jj
 						if not q.down then knock(q, nx, nz) end
 						if not p.down then knock(p, -nx, -nz) end
+						clack(rel)
 					end
 				end
 			end

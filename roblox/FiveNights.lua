@@ -7,6 +7,8 @@ local UIS = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 local Tex = require(BJ:WaitForChild("Tex3D"))
 
 local V = Vector3.new
@@ -24,6 +26,67 @@ return function(gui, ctx)
 	W.lights(j, { fog = { 0x020102, 6, 30 }, S = S, amb = { 0x6a6080, .35 }, hemi = { 0x8890ff, 0x201010, .25 } })
 	local C = W.camera(j, 72)
 	local save = LS.get("bj_5n2", nil) or { night = 1, stars = 0, soft = false }
+	-- game.js sounds: its own tone() fades in over 10 ms
+	local function tone(f1, f2, dur, type, vol, pan, delay)
+		if not Snd.on then return end
+		local t = Snd.now() + (delay or 0)
+		local o, g = Snd.osc(type or "sine"), Snd.gain(0)
+		o.frequency:setValueAtTime(f1, t); o.frequency:exponentialRampToValueAtTime(math.max(20, f2), t + dur)
+		g.gain:setValueAtTime(.0001, t); g.gain:exponentialRampToValueAtTime(vol or .15, t + .01); g.gain:exponentialRampToValueAtTime(.0001, t + dur)
+		Snd.connect(o, g); o:start(t); o:stop(t + dur + .05)
+	end
+	local function noise(dur, vol, lp) Snd.noise(dur, vol, lp or 2000) end
+	local SFX = {
+		door = function() noise(.3, .55, 500); tone(90, 40, .3, "sine", .45) end, light = function() tone(120, 120, .08, "square", .03) end, cam = function() noise(.12, .12, 4000); tone(1800, 1200, .05, "square", .03) end,
+		step = function() noise(.09, .25, 260); task.delay(.42, function() noise(.09, .2, 260) end) end, clank = function() tone(800, 600, .25, "triangle", .06); noise(.1, .1, 3000) end,
+		bang = function() for i = 0, 2 do task.delay(i * .26, function() noise(.2, .8, 600); tone(70, 40, .2, "sine", .6) end) end end,
+		scare = function() if save.soft then tone(500, 200, .5, "square", .12) return end noise(1.3, 1, 7000); tone(900, 110, 1.2, "sawtooth", .4); tone(1350, 180, 1.1, "square", .2); tone(60, 40, 1, "sine", .6) end,
+		chime = function() for i, f in ipairs({ 523, 659, 784, 1047, 784, 1047 }) do tone(f, f, .9, "triangle", .18, 0, (i - 1) * .32) end end,
+		out = function() tone(220, 30, 1.6, "sawtooth", .25) end,
+		musicBox = function() for i, f in ipairs({ 784, 659, 523, 659, 784, 784, 784, 698, 659, 587, 659, 523 }) do tone(f, f * .995, .5, "triangle", .07, -.7, (i - 1) * .38) end end,
+		laugh = function() for _, d in ipairs({ 0, .18, .36 }) do tone(300, 170, .16, "square", .05, 0, d) end end,
+	}
+	local hum
+	local SND = { drone = nil, whirr = {}, next = 8, beat = 0, revealed = {} }
+	local function droneOn()
+		if SND.drone or not Snd.on then return end
+		local g = Snd.gain(0); local lp = Snd.filter("lowpass", 260)
+		local lfo, lg = Snd.osc("sine", .07), Snd.gain(120); lp.frequency:addMod(lfo, lg); lfo:start()
+		local os_ = {}
+		for i, f in ipairs({ 55, 55.6, 82.4 }) do local o = Snd.osc(i == 3 and "sine" or "sawtooth", f); Snd.connect(o, lp, g); o:start(); os_[i] = o end
+		local ns, bp, ng = Snd.buffer(3, nil, true), Snd.filter("bandpass", 500, .6), Snd.gain(.25); Snd.connect(ns, bp, ng, g); ns:start()
+		SND.drone = { g = g, os = os_, lfo = lfo, ns = ns }
+		for _, side in ipairs({ "L", "R" }) do
+			local o, f, gg, m, mg = Snd.osc("square", side == "L" and 92 or 104), Snd.filter("bandpass", 900, 3), Snd.gain(0), Snd.osc("sine", 7), Snd.gain(60)
+			o.frequency:addMod(m, mg); Snd.connect(o, f, gg); o:start(); m:start(); SND.whirr[side] = { o = o, m = m, gg = gg }
+		end
+	end
+	local function droneOff()
+		local d = SND.drone; if not d then return end
+		for _, o in ipairs(d.os) do o:stop() end d.ns:stop()
+		for _, w in pairs(SND.whirr) do w.o:stop() end
+		SND.drone = nil; SND.whirr = {}
+	end
+	local function startHum()
+		droneOn(); if hum or not Snd.on then return end
+		local o, g, o2 = Snd.osc("sawtooth", 60), Snd.gain(.014), Snd.osc("sine", 43)
+		Snd.connect(o, g); Snd.connect(o2, g); o:start(); o2:start(); hum = { o = o, o2 = o2, g = g }
+	end
+	local function stopHum() droneOff(); if hum then hum.o:stop(); hum.o2:stop(); hum = nil end end
+	j:add(stopHum)
+	local AMBIENT = {
+		function() tone(160, 95, 1.6, "sawtooth", .025); noise(1.2, .05, 300) end,
+		function() noise(.15, .25, 900); task.delay(.18, function() noise(.25, .18, 500) end) end,
+		function() for i, f in ipairs({ 784, 659, 523, 659 }) do tone(f, f * .97, .6, "triangle", .025, 0, (i - 1) * .5) end end,
+		function()
+			if not Snd.on then return end
+			local s = Snd.buffer(1.4, function(k) return math.sin(k * math.pi) * (.5 + .5 * math.sin(k * 1.4 * 48000 / 900)) end)
+			local f, g = Snd.filter("bandpass", 1800, 4), Snd.gain(.25); Snd.connect(s, f, g); s:start()
+		end,
+		function() for i = 0, 3 do task.delay(i * .52, function() noise(.08, .15, 220) end) end end,
+		function() tone(55, 30, 2.2, "sine", .3) end,
+	}
+	local function heartbeat(v) tone(70, 40, .12, "sine", .5 * v); task.delay(.17, function() tone(62, 38, .14, "sine", .4 * v) end) end
 	local function rnd(n) return math.random(0, n - 1) end
 
 	----------------------------------------------------------------- the pizzeria (models.js buildPizzeria)
@@ -271,7 +334,7 @@ return function(gui, ctx)
 		local b = UI.new("TextButton", { Text = "CAM " .. ROOMS[r].cam, FontFace = MONO, TextSize = 14, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.fromRGB(55, 55, 55), BackgroundTransparency = .15, Position = UDim2.fromScale(mp[1] / 100, mp[2] / 100), Size = UDim2.fromScale(mp[3] / 100, mp[4] / 100), ZIndex = 34 }, map)
 		UI.corner(b, 3); local st = UI.stroke(b, Color3.fromRGB(187, 187, 187), 2)
 		mapBtns[r] = { b, st }
-		b.Activated:Connect(function() camRoom = r; LS.set("bj_5n_cam2", r); burst(); camUIUpdate() end)
+		b.Activated:Connect(function() camRoom = r; LS.set("bj_5n_cam2", r); burst(); SFX.cam(); camUIUpdate() end)
 	end
 	local you = mono(map, "YOU", 14, { Position = UDim2.fromScale(.42, .84), Size = UDim2.fromScale(.16, .13), TextColor3 = Color3.fromRGB(170, 170, 170), ZIndex = 34 })
 	UI.stroke(you, Color3.fromRGB(136, 136, 136), 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -307,9 +370,9 @@ return function(gui, ctx)
 		if not G or G.over or G.out then return end
 		local left = k == "doorL" or k == "lightL"
 		if k:sub(1, 5) == "light" then
-			local o = left and "lightR" or "lightL"; G[o] = false; G[k] = not G[k]
+			local o = left and "lightR" or "lightL"; G[o] = false; G[k] = not G[k]; SFX.light()
 			if G[k] then yawT = left and .95 or -.95 end
-		else G[k] = not G[k] end
+		else G[k] = not G[k]; SFX.door() end
 		hud()
 	end
 	function setCams(on)
@@ -318,6 +381,7 @@ return function(gui, ctx)
 		G.cams = on; camUI.Visible = on; camBtn.Text = on and "v  CAMERAS  v" or "^  CAMERAS  ^"
 		ctrlL.Visible = not on; ctrlR.Visible = not on
 		if on then G.lightL = false; G.lightR = false; burst(); camUIUpdate() end
+		SFX.cam()
 		hud()
 	end
 	camBtn.Activated:Connect(function() if G then setCams(not G.cams) end end)
@@ -370,10 +434,10 @@ return function(gui, ctx)
 		if g.t >= HOUR * 6 then return win() end
 		if not g.out then
 			g.power -= dt * (.098 * usage() + (g.n >= 6 and .02 or 0))
-			if g.power <= 0 then g.power = 0; g.out = true; g.doorL = false; g.doorR = false; g.lightL = false; g.lightR = false; setCams(false); hud() end
+			if g.power <= 0 then g.power = 0; g.out = true; g.doorL = false; g.doorR = false; g.lightL = false; g.lightR = false; setCams(false); SFX.out(); stopHum(); hud() end
 		else
 			g.outT += dt
-			if g.outPhase == 0 and g.outT > 3 then g.outPhase = 1; g.m.bj.i = 4; placeAll() end
+			if g.outPhase == 0 and g.outT > 3 then g.outPhase = 1; g.m.bj.i = 4; placeAll(); SFX.musicBox() end
 			if g.outPhase == 1 and g.outT > 9 then g.outPhase = 2 end
 			if g.outPhase == 2 and g.outT > 11 then return scare("bj") end
 			hud(); return
@@ -388,23 +452,26 @@ return function(gui, ctx)
 				c.timer = ({ bj = 5, party = 4.6, chef = 4.9 })[k] + math.random()
 				if c.i == last then
 					if chance(g.ai[k] + 4) then
-						if g["door" .. side] then c.i = 1 + rnd(2); moved = true else return scare(k) end
+						if g["door" .. side] then c.i = 1 + rnd(2); moved = true; SFX.step() else return scare(k) end
 					end
 				elseif chance(g.ai[k]) then
 					local was = path[c.i + 1]
 					c.i = math.min(last, c.i + 1)
 					if side == "L" and c.i == last and roomOf("cowboy") == "DOOR_L" then c.i -= 1 end
 					moved = true
+					if c.i >= last - 2 then SFX.step() end
 					if G.cams and (was == camRoom or path[c.i + 1] == camRoom) then g.camGlitch = 1.2; burst() end
+					if k == "chef" and path[c.i + 1] == "kitchen" then SFX.clank() end
 				end
 			end
 		end
 		local cw = g.cow
 		if G.cams and camRoom == "partyRoom" then cw.lastSeen = g.t end
 		if cw.run > 0 then
-			cw.run += dt; moved = true
+			local before = cw.run; cw.run += dt; moved = true
+			if before < .1 then SFX.step() end if before < 1.4 and cw.run >= 1.4 then SFX.step() end
 			if cw.run >= 3.4 then
-				if g.doorL then g.power -= 5 + g.n; cw.run = 0; cw.stage = rnd(2) else return scare("cowboy") end
+				if g.doorL then SFX.bang(); g.power -= 5 + g.n; cw.run = 0; cw.stage = rnd(2) else return scare("cowboy") end
 			end
 		else
 			cw.timer -= dt
@@ -417,17 +484,33 @@ return function(gui, ctx)
 		-- hallucinations, more often on later nights
 		if g.n >= 2 and math.random() < .0025 * g.n then
 			local r = math.random()
-			if r < .45 and not G.cams then peek.show(true); task.delay(.38 + math.random() * .25, function() peek.show(false) end)
-			elseif r < .8 then g.blackout = .9
-			else g.camGlitch = 1.4; burst() end
+			if r < .45 and not G.cams then tone(48, 30, .9, "sine", .5); peek.show(true); task.delay(.38 + math.random() * .25, function() peek.show(false) end)
+			elseif r < .8 then g.blackout = .9; tone(2000, 1800, .03, "square", .05); noise(.06, .2, 5000)
+			else g.camGlitch = 1.4; burst(); SFX.laugh() end
 		end
+		if math.random() < .003 and not G.cams then SFX.laugh() end
+		-- creepier sound: the drone grows through the night, the whirr of someone at the door, the stinger, the heartbeat
+		local hour = g.t / HOUR
+		if SND.drone then SND.drone.g.gain:setTargetAtTime(g.out and .05 or .025 + hour * .009, Snd.now(), .5) end
+		local function near(s) if s == "L" then return roomOf("bj") == "DOOR_L" or roomOf("cowboy") == "DOOR_L" end return roomOf("party") == "DOOR_R" or roomOf("chef") == "DOOR_R" end
+		local function corner(s) if s == "L" then return roomOf("bj") == "westCorner" end return roomOf("party") == "eastCorner" or roomOf("chef") == "eastCorner" end
+		for _, s in ipairs({ "L", "R" }) do
+			local w = SND.whirr[s]
+			if w then local v = near(s) and (g["door" .. s] and .02 or .06) or corner(s) and .012 or 0; w.gg.gain:setTargetAtTime(g.out and 0 or v, Snd.now(), .3) end
+			local on = g["light" .. s] and near(s)
+			if on and not SND.revealed[s] then SND.revealed[s] = true; noise(.5, .6, 1400); tone(1500, 900, .5, "sawtooth", .08); tone(50, 35, .8, "sine", .6) end
+			if not near(s) then SND.revealed[s] = false end
+		end
+		local danger = (near("L") and not g.doorL) or (near("R") and not g.doorR) or g.power < 8 or g.out
+		SND.beat -= dt; if danger and SND.beat <= 0 then SND.beat = g.out and .6 or .85; heartbeat(g.out and .9 or .6) end
+		SND.next -= dt; if SND.next <= 0 then SND.next = 7 + math.random() * (16 - math.min(8, hour * 1.5)); AMBIENT[math.random(1, #AMBIENT)]() end
 		hud()
 	end
 	local LINES = { bj = { "Big John got you. He just wanted a hug.", "Big John: “Pizza time.”", "Big John came through the left door." }, party = { "Jumbo Janice got you. She just wanted a jumbo hug.", "Jumbo Janice came through the right door." }, chef = { "Johnny Johnson got you. You’re on the menu now.", "Johnny Johnson came through the right door." }, cowboy = { "Jeff ran in. Should have watched the Party Room.", "Jeff got you. Classic Jeff." } }
 	function scare(who)
 		local g = G
 		if g.over then return end
-		g.over = true; clearMid(); setCams(false); callTok += 1; callF.Visible = false; hudF.Visible = false
+		g.over = true; clearMid(); stopHum(); setCams(false); callTok += 1; callF.Visible = false; hudF.Visible = false; SFX.scare()
 		scareWho = who; scareT = 0
 		local jn = johns[who]; jn.face("scream")
 		yawT = yaw
@@ -447,7 +530,7 @@ return function(gui, ctx)
 		end)
 	end
 	function win()
-		local g = G; g.over = true; clearMid(); setCams(false); mode = "six"; hudF.Visible = false
+		local g = G; g.over = true; clearMid(); stopHum(); setCams(false); SFX.chime(); mode = "six"; hudF.Visible = false
 		if g.n >= save.night and g.n < 6 then save.night = g.n + 1 end
 		if g.n == 5 then save.stars = math.max(save.stars, 1) end
 		if g.n == 6 then save.stars = 2 end
@@ -472,7 +555,7 @@ return function(gui, ctx)
 		local g = G
 		task.delay(2.4, function()
 			if G ~= g or mode ~= "intro" then return end
-			setCard(nil); mode = "play"; tickAcc = 0
+			setCard(nil); mode = "play"; tickAcc = 0; startHum()
 			if not resume then startCall(n) end
 		end)
 	end
@@ -490,7 +573,7 @@ return function(gui, ctx)
 	local menuView = "title"
 	local menuCamPos = MB.pos(.3, 2.25, 3.6)
 	function showMenu()
-		G = nil; mode = "menu"; menuView = "title"; hudF.Visible = false; callTok += 1; scareWho = nil; scareFx.BackgroundTransparency = 1
+		stopHum(); G = nil; mode = "menu"; menuView = "title"; hudF.Visible = false; callTok += 1; scareWho = nil; scareFx.BackgroundTransparency = 1
 		local c = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 38 }, gui)
 		UI.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, .15), NumberSequenceKeypoint.new(.45, .6), NumberSequenceKeypoint.new(.7, 1), NumberSequenceKeypoint.new(1, 1) }) }, c)
 		local col = UI.new("Frame", { Position = UDim2.new(.05, 0, 0, 70), Size = UDim2.new(.5, 0, 1, -90), BackgroundTransparency = 1, ZIndex = 39 }, c)

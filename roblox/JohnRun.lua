@@ -3,6 +3,8 @@
 local BJ = game:GetService("ReplicatedStorage"):WaitForChild("BJ")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 local Art = require(BJ:WaitForChild("Art"))
 
 return function(gui, ctx)
@@ -132,13 +134,13 @@ return function(gui, ctx)
 		nextRow = -100
 	end
 	function start()
-		reset(); mode = "play"
+		reset(); mode = "play"; tone(523, 523, .1); tone(784, 784, .15, "square", .08, .1)
 		if card then card:Destroy(); card = nil end
 		hud.Visible = true
 	end
 	local function crash(what)
 		if mode ~= "play" then return end
-		mode = "dead"; deadT = 0
+		mode = "dead"; deadT = 0; noise(.4, .35, 800); tone(300, 60, .6, "sawtooth", .12)
 		local score = math.floor(dist) + coins * 10
 		totalCoins += coins; LS.set("bj_run_coins", totalCoins)
 		local nb = score > best
@@ -158,10 +160,10 @@ return function(gui, ctx)
 			if (a == "tap" or a == "up") and mode == "dead" and deadT > 1.2 then start() end
 			return
 		end
-		if a == "left" and lane > 1 then lane -= 1
-		elseif a == "right" and lane < 3 then lane += 1
-		elseif a == "up" and y < .05 then vy = 11; slide = 0
-		elseif a == "down" then slide = .8; if y > 0 then vy = -18 end end
+		if a == "left" and lane > 1 then lane -= 1; tone(400, 500, .06, "triangle", .05)
+		elseif a == "right" and lane < 3 then lane += 1; tone(400, 500, .06, "triangle", .05)
+		elseif a == "up" and y < .05 then vy = 11; slide = 0; tone(300, 700, .15, "triangle", .07)
+		elseif a == "down" then slide = .8; if y > 0 then vy = -18 end tone(500, 200, .12, "sine", .07) end
 	end
 	W.swipes(j, act)
 	local KM = { arrowleft = "left", a = "left", arrowright = "right", d = "right", arrowup = "up", w = "up", [" "] = "up", arrowdown = "down", s = "down" }
@@ -206,7 +208,7 @@ return function(gui, ctx)
 				if math.abs(o.z) <= .7 then
 					local myLane = math.floor((x + 2.3) / 2.3 + .5) + 1
 					if o.lane == myLane and o.active then
-						if o.type == "coin" then if math.abs(o.y - (y + 1)) < 1.4 then coins += 1; o.active = false; o.show(false) end
+						if o.type == "coin" then if math.abs(o.y - (y + 1)) < 1.4 then coins += 1; o.active = false; o.show(false); tone(880, 1320, .08, "triangle", .06) end
 						elseif o.type == "barrier" then if y < .75 then crash("You tripped over a barrier.") end
 						elseif o.type == "bar" then if slide <= 0 then crash("You hit a bar. Slide under those.") end
 						else crash(o.type == "crew" and "You ran straight into the crew." or "You ran into a pizza table.") end

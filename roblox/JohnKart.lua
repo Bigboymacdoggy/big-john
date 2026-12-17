@@ -5,6 +5,8 @@ local BJ = game:GetService("ReplicatedStorage"):WaitForChild("BJ")
 local UIS = game:GetService("UserInputService")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 local Look = require(BJ:WaitForChild("JohnLook"))
 
 local V = Vector3.new
@@ -72,6 +74,22 @@ local DIFF = { easy = .86, normal = .96, hard = 1.03 }
 return function(gui, ctx)
 	local UI, LS = ctx.UI, ctx.LS
 	local j = Z.janitor()
+	local eng, bumpT = nil, 0
+	local function beep(f, d, v, type) Snd.beep(f, d, v or .12, type) end
+	local function startEngine()
+		if not Snd.on or eng then return end
+		local o, o2, g, f = Snd.osc("sawtooth"), Snd.osc("square"), Snd.gain(.05), Snd.filter("lowpass", 900)
+		Snd.connect(o, f, g); Snd.connect(o2, f, g); o:start(); o2:start(); eng = { o = o, o2 = o2, g = g }
+	end
+	local function stopEngine() if eng then eng.o:stop(); eng.o2:stop(); eng = nil end end
+	j:add(stopEngine)
+	local function bump(v) if bumpT > 0 then return end bumpT = .25; beep(90, .15, .15 * (v or 1), "sine") end
+	local function boostSound()
+		if not Snd.on then return end
+		local t = Snd.now(); local o, g = Snd.osc("sawtooth"), Snd.gain(0)
+		o.frequency:setValueAtTime(200, t); o.frequency:exponentialRampToValueAtTime(900, t + .4); g.gain:setValueAtTime(.08, t); g.gain:exponentialRampToValueAtTime(.0001, t + .5)
+		Snd.connect(o, g); o:start(t); o:stop(t + .55)
+	end
 	ctx.lock(true)
 	local S = W.K
 	local O = Z.origin("JohnKart")
@@ -234,7 +252,7 @@ return function(gui, ctx)
 			if k.driftDir == 0 then k.driftDir = steer > 0 and 1 or -1 end
 			k.drift += dt
 		else
-			if k.drift > .9 then k.boost = math.min(1.6, .5 + k.drift * .5) end
+			if k.drift > .9 then k.boost = math.min(1.6, .5 + k.drift * .5); boostSound() end
 			k.drift = 0; k.driftDir = 0
 		end
 		local turn = d.grip * (k.driftDir ~= 0 and 1.35 or 1) * math.min(1, math.abs(k.v) / 9) * (k.v < 0 and -1 or 1)
@@ -245,11 +263,11 @@ return function(gui, ctx)
 		local prev = k.idx; k.idx = nearestIdx(k, k.x, k.z)
 		local n, p = norm[k.idx], pts[k.idx]
 		k.lat = (k.x - p.X) * n.X + (k.z - p.Z) * n.Z
-		if math.abs(k.lat) > HALF + 3.6 then local s = k.lat > 0 and 1 or -1; local ex = math.abs(k.lat) - HALF - 3.6; k.x -= n.X * ex * s; k.z -= n.Z * ex * s; k.v *= .7 end
+		if math.abs(k.lat) > HALF + 3.6 then local s = k.lat > 0 and 1 or -1; local ex = math.abs(k.lat) - HALF - 3.6; k.x -= n.X * ex * s; k.z -= n.Z * ex * s; k.v *= .7; if not k.ai then bump() end end
 		for _, b in ipairs(BOOSTS) do
 			if k.idx >= b - 3 and k.idx <= b + 3 then
 				local bl = ((b % 2 == 1) and 1 or -1) * 3
-				if math.abs(k.lat - bl) < 3 and k.boost < .9 then k.boost = 1.3 end
+				if math.abs(k.lat - bl) < 3 and k.boost < .9 then k.boost = 1.3; if not k.ai then boostSound() end end
 			end
 		end
 		if prev > N * .45 and prev < N * .55 then k.half = true end
@@ -263,7 +281,7 @@ return function(gui, ctx)
 		for a = 1, #racers do for b = a + 1, #racers do
 			local p, q = racers[a], racers[b]
 			local dx, dz = q.x - p.x, q.z - p.z; local d = math.sqrt(dx * dx + dz * dz)
-			if d < 2.6 and d > .01 then local push = (2.6 - d) / 2; p.x -= dx / d * push; p.z -= dz / d * push; q.x += dx / d * push; q.z += dz / d * push end
+			if d < 2.6 and d > .01 then local push = (2.6 - d) / 2; p.x -= dx / d * push; p.z -= dz / d * push; q.x += dx / d * push; q.z += dz / d * push; if p == me or q == me then bump(.4) end end
 		end end
 	end
 	local function place()
@@ -355,7 +373,7 @@ return function(gui, ctx)
 			UI.corner(dt, 6); if r == me then UI.stroke(dt, Color3.new(1, 1, 1), 2) end
 			r.dot = dt; table.insert(dots, dt)
 		end
-		finishOrder = {}; raceT = 0; mode = "count"; count = 3.5; laps = 3
+		finishOrder = {}; raceT = 0; mode = "count"; count = 3.5; laps = 3; startEngine()
 		setCard(nil); hud.Visible = true
 	end
 	function finishRace()
@@ -382,7 +400,7 @@ return function(gui, ctx)
 			LS.set("bj_kart", save)
 			local lines = {}
 			for i, r in ipairs(finishOrder) do table.insert(lines, (r == me and "<b>" or "") .. i .. ". " .. r.d.name .. (r == me and " (you)" or "") .. "   " .. fmt(r.time) .. (r == me and "</b>" or "")) end
-			hud.Visible = false
+			hud.Visible = false; stopEngine()
 			setCard(W.card(gui, ctx, { title = myPos == 1 and "You win!" or ({ "", "2nd place", "3rd place", "4th place" })[myPos], h2 = true, text = table.concat(lines, "\n"),
 				small = "Best time (" .. save.diff .. "): " .. fmt(save.best[save.diff]) .. " · Wins: " .. save.wins,
 				buttons = { { "Race again", function() startRace() end, go = true }, { "Menu", function() showMenu() end }, { "Big John home", function() ctx.back() end } } }))
@@ -400,7 +418,7 @@ return function(gui, ctx)
 		LS.set("bj_kart", save)
 		local lines = {}
 		for i, r in ipairs(all) do table.insert(lines, i .. ". " .. (r == me and "You" or online.info.opp.name) .. "   " .. (r.time == nil and (online.left and "left" or "did not finish") or fmt(r.time))) end
-		hud.Visible = false
+		hud.Visible = false; stopEngine()
 		if online.lobby then online.lobby.free() end
 		setCard(W.card(gui, ctx, { title = won and "You win!" or (online.info.opp.name .. " wins"), h2 = true, text = table.concat(lines, "\n"), small = "Online race · Wins: " .. save.wins,
 			buttons = { { "Back to online", function() if online and online.sess then online.sess.close() end online = nil; showMenu(true) end, go = true }, { "Menu", function() showMenu() end }, { "Big John home", function() ctx.back() end } } }))
@@ -452,7 +470,7 @@ return function(gui, ctx)
 		})
 	end
 	function showMenu(toOnline)
-		mode = "menu"; hud.Visible = false
+		mode = "menu"; hud.Visible = false; stopEngine()
 		if online and online.sess and not toOnline then online.sess.close(); online = nil end
 		local c, parts
 		if toOnline then
@@ -526,14 +544,16 @@ return function(gui, ctx)
 		if mode == "count" then
 			count -= dt
 			local c = math.ceil(count)
-			if c ~= lastCount then lastCount = c; countL.Text = (c > 0 and c <= 3) and tostring(c) or "" end
-			if count <= 0 then mode = "race"; countL.Text = "GO!"; task.delay(.7, function() if countL.Text == "GO!" then countL.Text = "" end end) end
+			if c ~= lastCount then lastCount = c; countL.Text = (c > 0 and c <= 3) and tostring(c) or ""; if c > 0 and c <= 3 then beep(440, .2) end end
+			if count <= 0 then mode = "race"; countL.Text = "GO!"; beep(880, .4); task.delay(.7, function() if countL.Text == "GO!" then countL.Text = "" end end) end
 		end
 		if mode == "race" or mode == "finish" then
 			raceT += dt
 			for _, k in ipairs(racers) do physics(k, dt) end
 			if not online then collide() end
 		end
+		bumpT = math.max(0, bumpT - dt)
+		if eng and me then local f = 60 + math.abs(me.v) * 6; eng.o.frequency:setTargetAtTime(f, Snd.now(), .05); eng.o2.frequency:setTargetAtTime(f * .5, Snd.now(), .05) end
 		if online and online.sess and me and (mode == "race" or mode == "finish" or mode == "count") then
 			sendT -= dt
 			if sendT <= 0 then

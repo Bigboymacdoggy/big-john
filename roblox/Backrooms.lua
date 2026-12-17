@@ -7,6 +7,8 @@ local UIS = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 local Look = require(BJ:WaitForChild("JohnLook"))
 local Tex = require(BJ:WaitForChild("Tex3D"))
 
@@ -32,6 +34,33 @@ end
 return function(gui, ctx)
 	local UI, LS = ctx.UI, ctx.LS
 	local j = Z.janitor()
+	-- bk.js sounds
+	local hum
+	local function humOn()
+		if hum or not Snd.on then return end
+		local o, o2, f, g = Snd.osc("sawtooth", 120), Snd.osc("square", 240.6), Snd.filter("bandpass", 900, 2), Snd.gain(0)
+		Snd.connect(o, f, g); Snd.connect(o2, f, g); o:start(); o2:start()
+		local ns, lp, ng = Snd.buffer(2, nil, true), Snd.filter("lowpass", 180), Snd.gain(0)
+		Snd.connect(ns, lp, ng); ns:start()
+		local c1, c2, cg, cl = Snd.osc("sawtooth", 55), Snd.osc("sawtooth", 58.3), Snd.gain(0), Snd.filter("lowpass", 400)
+		Snd.connect(c1, cl, cg); Snd.connect(c2, cl, cg); c1:start(); c2:start()
+		hum = { o = o, o2 = o2, g = g, ns = ns, ng = ng, c1 = c1, c2 = c2, cg = cg }
+	end
+	local function humOff() if not hum then return end for _, k in ipairs({ "o", "o2", "ns", "c1", "c2" }) do hum[k]:stop() end hum = nil end
+	j:add(humOff)
+	local function blip(f1, f2, d, type, v, p, delay) Snd.tone(f1, f2, d, type, v, delay) end
+	local function thud(v, p, lp) Snd.noise(.2, v, lp or 200, 3) end
+	local function radarSnd(v, p, f) f = f or 1; blip(1400 * f, 1300 * f, .07, "square", .03 * v, p) end
+	local function stepSnd(d) local v = math.min(1.2, 5 / math.max(1, d * d * .25)); if v < .02 then return end thud(v, 0, 160 + 400 / math.max(1, d)); blip(70, 45, .15, "sine", v * .4) end
+	local function spottedSnd() blip(60, 35, 1.2, "sawtooth", .35); thud(1.2, 0, 900); blip(1800, 500, .6, "sawtooth", .05) end
+	local function ambient()
+		local r = math.random()
+		if r < .3 then for i = 0, 2 do task.delay(i * .33, function() thud(.35, 0, 300) end) end
+		elseif r < .55 then blip(180, 120, 2.5, "sawtooth", .015)
+		elseif r < .75 then blip(300, 296, 1.8, "sine", .02); blip(302, 299, 1.8, "sine", .02)
+		else thud(.6, 0, 120) end
+	end
+	local ambT, radarT = 6, 0
 	ctx.lock(true)
 	local S = W.K
 	local O = Z.origin("Backrooms")
@@ -261,7 +290,7 @@ return function(gui, ctx)
 		local x, z = c[1] * C + C / 2, c[2] * C + C / 2
 		m:PivotTo(CFrame.new(toWorld(V(x, 0, z))) * CFrame.Angles(0, hash(c[1], c[2], 11) * 6.28, 0))
 		exitDoor = { g = m, cx = c[1], cz = c[2], x = x, z = z }
-		say("The exit is open. Follow the signal.")
+		say("The exit is open. Follow the signal."); radarSnd(1, 0, 1.5)
 	end
 
 	----------------------------------------------------------------- Big John
@@ -366,7 +395,8 @@ return function(gui, ctx)
 			if math.sqrt(dx * dx + dz * dz) > 6 then bj.x, bj.z = bt.x, bt.z else bj.x += dx * math.min(1, dt * 10); bj.z += dz * math.min(1, dt * 10) end
 			bj.ry = bt.ry; bj.hunt = bt.hunt; bj.state = bt.state; bj.moving = bt.moving; bj.speed = bt.hunt and LV.chase or LV.walk; bj.spotted = bt.spotted
 		end
-		if bj.spotted ~= lastSpotted then lastSpotted = bj.spotted; if meAlive() and d < 30 then say(({ "He saw you. RUN.", "RUN.", "He knows where you are." })[math.random(1, 3)]) end end
+		if bj.spotted ~= lastSpotted then lastSpotted = bj.spotted; if meAlive() and d < 30 then spottedSnd(); say(({ "He saw you. RUN.", "RUN.", "He knows where you are." })[math.random(1, 3)]) end end
+		bj.stepT = (bj.stepT or .55) - dt * (bj.moving and bj.speed / 2.2 or 0); if bj.stepT <= 0 and bj.moving then bj.stepT = .55; stepSnd(d) end
 		local a = bj.ry - bj.rot
 		while a > math.pi do a -= 6.283 end while a < -math.pi do a += 6.283 end
 		bj.rot += a * math.min(1, dt * 8)
@@ -402,7 +432,7 @@ return function(gui, ctx)
 	local plist = UI.label(gui, "", 14, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -16), Size = UDim2.fromOffset(240, 90), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = .3, RichText = true, ZIndex = 33 }); j:add(plist)
 	local qcF = UI.new("Frame", { AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -16), Size = UDim2.fromOffset(560, 36), BackgroundTransparency = 1, Visible = false, ZIndex = 33 }, gui); j:add(qcF)
 	UI.list(qcF, Enum.FillDirection.Horizontal, 6)
-	local function sendQC(i) if mp and inGame then mp.send("e", { t = "qc", m = i - 1 }); say("You: " .. QC[i]) end end
+	local function sendQC(i) if mp and inGame then mp.send("e", { t = "qc", m = i - 1 }); say("You: " .. QC[i]); blip(660, 880, .12, "triangle", .06) end end
 	for i, q in ipairs(QC) do
 		local b = UI.new("TextButton", { Text = i .. " " .. q, FontFace = UI.B, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .45, Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 34 }, qcF)
 		UI.corner(b, 8); UI.pad(b, 0, 10)
@@ -422,7 +452,7 @@ return function(gui, ctx)
 	local lightsJ
 	local function startLevel(i, o)
 		o = o or {}
-		lvI = i; LV = LEVELS[i + 1]; seed = o.seed or math.random(0, 999999); inGame = true
+		lvI = i; LV = LEVELS[i + 1]; seed = o.seed or math.random(0, 999999); inGame = true; humOff(); humOn()
 		for _, t in ipairs(tapes) do t.g:Destroy() end tapes = {}
 		if exitDoor then exitDoor.g:Destroy(); exitDoor = nil end
 		got = 0; timeT = 0
@@ -455,6 +485,7 @@ return function(gui, ctx)
 		if collected[k] then return end
 		collected[k] = true; got = 0; for _ in pairs(collected) do got += 1 end
 		for i, t in ipairs(tapes) do if t.k == k then t.g:Destroy(); table.remove(tapes, i) break end end
+		for jj, q in ipairs({ 880, 1320 }) do blip(q, q, .15, "triangle", .1, 0, (jj - 1) * .08) end
 		say(got < LV.tapes and ((who and (who .. " found a tape") or "Tape") .. " " .. got .. " of " .. LV.tapes .. ".") or "All tapes found.")
 		if got >= LV.tapes and not exitDoor and (not mp or mp.host) then openExit(); if mp then mp.sendState() end
 		elseif got >= 2 and bj.state == "wander" and (not mp or mp.host) then bj.state = "search"; bj.searchT = 6; bj.lastSeen = { x = P.x, z = P.z }; bj.repath = 0 end
@@ -462,7 +493,8 @@ return function(gui, ctx)
 	local scareT = 0
 	local specI = 1
 	function caught()
-		mode = "caught"; scareT = 0; deaths += 1; bjm.face("scream"); mouseFree(true)
+		mode = "caught"; scareT = 0; deaths += 1; bjm.face("scream"); mouseFree(true); humOff()
+		blip(900, 110, 1.2, "sawtooth", .35); blip(1350, 180, 1.1, "square", .2); thud(2, 0, 3000); blip(60, 40, 1, "sine", .6)
 		hudF.Visible = false
 		task.spawn(function()
 			for _, st in ipairs({ { .1, Color3.new(1, 1, 1), .1 }, { .13, W.hex(0xc8102e), .3 }, { .25, Color3.new(0, 0, 0), 1 }, { .2, W.hex(0x330000), .5 } }) do fx.BackgroundColor3 = st[2]; fx.BackgroundTransparency = st[3]; task.wait(st[1]) end
@@ -471,7 +503,7 @@ return function(gui, ctx)
 		if mp then
 			mp.send("e", { t = "caught" })
 			if mp.host then task.delay(1.7, function() if mp then mp.checkWipe() end end) end
-			task.delay(1.6, function() if mode ~= "caught" then return end bjm.face("creepy"); mode = "spec"; say("You're out. Watching the others…") end)
+			task.delay(1.6, function() if mode ~= "caught" then return end bjm.face("creepy"); humOn(); mode = "spec"; say("You're out. Watching the others…") end)
 			return
 		end
 		task.delay(1.5, function()
@@ -486,7 +518,8 @@ return function(gui, ctx)
 			if mode == "play" then mode = "exiting"; say("Out you go…"); if mp.host then mp.nextLevel() else mp.send("e", { t = "exit" }) end end
 			return
 		end
-		inGame = false; mode = "won"; mouseFree(true); hudF.Visible = false
+		inGame = false; mode = "won"; mouseFree(true); hudF.Visible = false; humOff()
+		for i, f in ipairs({ 523, 659, 784, 1047 }) do blip(f, f, .5, "triangle", .1, 0, (i - 1) * .15) end
 		local h, txt, nb, n
 		if lvI < #LEVELS - 1 then h = "You got out…"; txt = "…into " .. LEVELS[lvI + 2].name .. ": " .. LEVELS[lvI + 2].sub .. "."; nb = "Keep going"; n = lvI + 1; progress.lv = math.max(progress.lv, lvI + 1)
 		else h = "You escaped!"; txt = "You got out of the Backrooms. Big John is still in there. Probably. Falls: " .. deaths .. "."; nb = "Play again"; n = 0; progress.done = true end
@@ -499,7 +532,7 @@ return function(gui, ctx)
 	end
 	local function pause()
 		if mode ~= "play" then return end
-		mode = "paused"; mouseFree(true)
+		mode = "paused"; mouseFree(true); if hum then hum.g.gain:set(0); hum.ng.gain:set(0); hum.cg.gain:set(0) end
 		setCard(W.card(gui, ctx, { title = "PAUSED", h2 = true, buttons = { { "Resume", function() setCard(nil); mode = "play"; if not UIS.TouchEnabled then mouseFree(false) end end, go = true }, { "Menu", function() showMenu() end } } }))
 	end
 
@@ -581,9 +614,9 @@ return function(gui, ctx)
 			if m.t == "start" then M.begin(m)
 			elseif m.t == "grab" and M.host and inGame then if not collected[m.k] then collectTape(m.k, who); M.send("e", { t = "got", k = m.k, n = who }); M.sendState() end
 			elseif m.t == "got" and not M.host then collectTape(m.k, m.n ~= Players.LocalPlayer.DisplayName and m.n or nil)
-			elseif m.t == "caught" then M.dead[from] = true; if p then p.alive = false end say("Big John got " .. who .. "."); if M.host then M.checkWipe() end
+			elseif m.t == "caught" then M.dead[from] = true; if p then p.alive = false end say("Big John got " .. who .. "."); thud(.8, 0, 300); if M.host then M.checkWipe() end
 			elseif m.t == "exit" and M.host then M.nextLevel()
-			elseif m.t == "qc" then local i = math.clamp(math.floor(tonumber(m.m) or 0), 0, 3) + 1; say(who .. ": " .. QC[i]); if p then p.tag.Text = p.name .. ": " .. QC[i]; p.bubbleT = 3 end
+			elseif m.t == "qc" then local i = math.clamp(math.floor(tonumber(m.m) or 0), 0, 3) + 1; say(who .. ": " .. QC[i]); if p then p.tag.Text = p.name .. ": " .. QC[i]; p.bubbleT = 3; blip(660, 880, .12, "triangle", .08) end
 			elseif m.t == "win" then levelDone(true)
 			elseif m.t == "wipe" then wipe() end
 		end
@@ -670,7 +703,7 @@ return function(gui, ctx)
 		jb.Activated:Connect(function() if #box.Text == 4 then openRoom("join", box.Text) else say("Room codes are 4 letters.") end end)
 	end
 	function showMenu()
-		mode = "menu"; inGame = false; hudF.Visible = false; mouseFree(true)
+		mode = "menu"; inGame = false; hudF.Visible = false; mouseFree(true); humOff()
 		if mp then mp.leave() end
 		if lightsJ then lightsJ:clean() end
 		lightsJ = Z.janitor()
@@ -690,7 +723,7 @@ return function(gui, ctx)
 	end
 
 	----------------------------------------------------------------- input
-	local function toggleLight() if P.batt <= 0 and not P.light then say("The torch is dead.") return end P.light = not P.light end
+	local function toggleLight() if P.batt <= 0 and not P.light then say("The torch is dead.") return end P.light = not P.light; blip(2200, 2000, .03, "square", .05) end
 	W.keys(j, function(k)
 		if mode == "play" then
 			if k == "f" or k == "e" then toggleLight() end
@@ -727,7 +760,9 @@ return function(gui, ctx)
 			P.x += mx * sp * dt; P.z += mz * sp * dt; collide(P); collide(P)
 			P.stam = math.clamp(P.stam + (run and -dt / 4.5 or dt / 7), 0, 1)
 			P.noise = run and 20 or l > .1 and 7 or 2.5
-			if l > .1 then P.bob += dt * sp * 2.2 end
+			if l > .1 then local was = math.sin(P.bob); P.bob += dt * sp * 2.2; if was < 0 and math.sin(P.bob) >= 0 then thud(run and .25 or .12, 0, 400) end end
+			ambT -= dt; if ambT <= 0 then ambT = 6 + math.random() * 10; ambient() end
+			if hum then local bd = math.sqrt((bj.x - P.x) ^ 2 + (bj.z - P.z) ^ 2); local now = Snd.now(); hum.g.gain:setTargetAtTime(LV.dark and .004 or .012, now, .3); hum.ng.gain:setTargetAtTime(math.min(.5, 3 / math.max(1, bd)), now, .3); hum.cg.gain:setTargetAtTime(bj.hunt and .09 or bj.state == "search" and .03 or 0, now, .4) end
 			if P.light then P.batt = math.max(0, P.batt - dt / (LV.dark and 140 or 90)); if P.batt <= 0 then P.light = false; say("The torch is dead.") end end
 			torch.Brightness = P.light and 3 * ((P.batt < .15 and math.random() < .2) and .2 or 1) or 0
 			updateChunks(P.x, P.z); updateLights(P.x, P.z, t)
@@ -742,6 +777,7 @@ return function(gui, ctx)
 			local gd = 1e9
 			if exitDoor then gd = math.sqrt((exitDoor.x - P.x) ^ 2 + (exitDoor.z - P.z) ^ 2) else for _, tp in ipairs(tapes) do gd = math.min(gd, math.sqrt((tp.x - P.x) ^ 2 + (tp.z - P.z) ^ 2)) end end
 			local full = math.max(1, 5 - math.floor(gd / 12))
+			radarT -= dt; if gd < 1e9 and radarT <= 0 then radarT = math.max(.12, math.min(2.2, gd / 14)); radarSnd(gd < 40 and 1 or .4, 0, exitDoor and 1.3 or 1) end
 			for i, b in ipairs(sigBars) do b.BackgroundTransparency = i <= full and 0 or 1 end
 			local d = math.sqrt((bj.x - P.x) ^ 2 + (bj.z - P.z) ^ 2)
 			vig.BackgroundTransparency = 1 - (bj.hunt and .9 or math.max(0, .6 - d / 40))

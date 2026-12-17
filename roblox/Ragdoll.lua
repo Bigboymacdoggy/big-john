@@ -6,6 +6,8 @@ local BJ = game:GetService("ReplicatedStorage"):WaitForChild("BJ")
 local Players = game:GetService("Players")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 local Look = require(BJ:WaitForChild("JohnLook"))
 local HttpService = game:GetService("HttpService")
 
@@ -211,6 +213,9 @@ return function(gui, ctx)
 		for i = 1, 12 do local l = loc[i]; J.P[i] = V(J.pos.X + l.X * c + l.Z * sn, J.pos.Y + l.Y, J.pos.Z - l.X * sn + l.Z * c) end
 	end
 	local ragUI
+	local lastBoom, lastFlop = 0, 0
+	local function boom() local t = os.clock(); if t - lastBoom < .3 then return end lastBoom = t; noise(.4, .45, 600); tone(90, 40, .4, "sine", .15) end
+	local function flop() local t = os.clock(); if t - lastFlop < .25 then return end lastFlop = t; noise(.12, .2, 700); tone(180, 70, .18, "triangle", .06) end
 	local function ragdoll(J, v, spin, mild)
 		spin = spin or 0
 		if J.rag then if not mild then J.mild = false end for i = 1, 12 do J.O[i] -= v * STEP end return end
@@ -219,7 +224,7 @@ return function(gui, ctx)
 			J.O[i] = J.P[i] - v * STEP
 			if spin ~= 0 then local h = (J.P[i].Y - J.pos.Y - 1.2) * spin * STEP; J.O[i] += V(h * math.cos(J.yaw), 0, -h * math.sin(J.yaw)) end
 		end
-		if J == me and ragUI then ragUI() end
+		if J == me then flop(); if ragUI then ragUI() end end
 	end
 	local function getUp(J)
 		local P = J.P
@@ -243,7 +248,7 @@ return function(gui, ctx)
 			while d > math.pi do d -= 6.283 end while d < -math.pi do d += 6.283 end
 			J.yaw += d * math.min(1, dt * 14)
 		end
-		if J.jump and J.ground then J.vel = V(J.vel.X, 13, J.vel.Z); J.ground = false end
+		if J.jump and J.ground then J.vel = V(J.vel.X, 13, J.vel.Z); J.ground = false; if J == me then tone(300, 650, .1, "triangle", .05) end end
 		local preVy = J.vel.Y
 		J.vel -= V(0, G * dt, 0); J.pos += J.vel * dt; J.ground = false; J.airT += dt
 		for _, c in ipairs(cols) do
@@ -257,14 +262,14 @@ return function(gui, ctx)
 						J.ground = true; J.airT = 0
 						if preVy < -27 and J.vel.Y > -1 then return ragdoll(J, V(J.vel.X, 4, J.vel.Z), 2) end
 						if c.type == "slide" then J.slide = c.dir end
-						if c.type == "tramp" then J.vel = V(J.vel.X, 24, J.vel.Z); J.ground = false end
-						if c.type == "launch" then return ragdoll(J, c.dir * 26 + V(0, 24, 0), 3) end
+						if c.type == "tramp" then J.vel = V(J.vel.X, 24, J.vel.Z); J.ground = false; if J == me then tone(200, 900, .25, "sine", .07) end end
+						if c.type == "launch" then tone(150, 900, .4, "square", .06); return ragdoll(J, c.dir * 26 + V(0, 24, 0), 3) end
 					elseif n.Y > .6 then J.ground = true end
 				end
 			end
 		end
 		local bp = J.pos + V(0, 1.2, 0)
-		if (bp - WB.pos).Magnitude < WB.R + .9 and WB.vel.Magnitude > 2 then local d = (bp - WB.pos).Unit; return ragdoll(J, WB.vel * 1.6 + d * 10 + V(0, 10, 0), 5) end
+		if (bp - WB.pos).Magnitude < WB.R + .9 and WB.vel.Magnitude > 2 then local d = (bp - WB.pos).Unit; boom(); return ragdoll(J, WB.vel * 1.6 + d * 10 + V(0, 10, 0), 5) end
 		if J.pos.Y < -40 then respawn(J) end
 	end
 
@@ -397,8 +402,9 @@ return function(gui, ctx)
 				if dist <= bd and math.abs(op.Y - J.pos.Y - (o.rag and 1 or 0)) <= 2.2 and dist > 0 and dv.Unit:Dot(f) >= .35 then best = o; bd = dist end
 			end
 		end
+		if J == me then tone(220, 110, .12, "square", .05) end
 		if not best then return end
-		local v = f * 13 + V(0, 5, 0)
+		local v = f * 13 + V(0, 5, 0); noise(.15, .3, 1200)
 		if best.remote then net.push(best, v) else ragdoll(best, v, 1.5, true) end
 		if J == me then pushes += 1 end
 		if best == me and toast then toast(J.name .. " pushed you") end

@@ -4,6 +4,8 @@
 local BJ = game:GetService("ReplicatedStorage"):WaitForChild("BJ")
 local Z = require(BJ:WaitForChild("Zone"))
 local W = require(BJ:WaitForChild("Web3D"))
+local Snd = require(BJ:WaitForChild("Snd"))
+local tone, noise = Snd.tone, Snd.noise
 
 return function(gui, ctx)
 	local UI, LS = ctx.UI, ctx.LS
@@ -107,7 +109,7 @@ return function(gui, ctx)
 	local function fmt(t) local m = math.floor(t / 60) return string.format("%d:%04.1f", m, t - m * 60) end
 
 	local function respawn() P.x, P.y, P.z = spawnP.x, spawnP.y, spawnP.z; P.vx, P.vy, P.vz = 0, 0, 0; P.ground = nil; camYaw = 0 end
-	local function die(why) deaths += 1; flash(why); respawn() end
+	local function die(why) deaths += 1; noise(.25, .25, 900); tone(400, 120, .35, "sawtooth", .08); flash(why); respawn() end
 	local function ov(a1, a2, b1, b2) return a1 < b2 and a2 > b1 end
 	local function hits(b, px, py, pz)
 		if b.fade and b.gone then return false end
@@ -138,13 +140,14 @@ return function(gui, ctx)
 		local acc = P.ground and 14 or 6
 		P.vx += (wx * sp - P.vx) * math.min(1, acc * dt); P.vz += (wz * sp - P.vz) * math.min(1, acc * dt)
 		if math.sqrt(wx * wx + wz * wz) > .1 then P.face = math.atan2(wx, wz) end
-		if input.jump and P.ground then P.vy = 11.5; P.ground = nil end
+		if input.jump and P.ground then P.vy = 11.5; P.ground = nil; tone(300, 600, .1, "triangle", .05) end
+		local wasGround = P.ground
 		P.vy -= 30 * dt; if P.vy < -30 then P.vy = -30 end
 		P.x += P.vx * dt
 		for _, b in ipairs(solids) do if hits(b, P.x, P.y + .35, P.z) then P.x = P.vx > 0 and b.x - b.w / 2 - HW - .001 or b.x + b.w / 2 + HW + .001; P.vx = 0 end end
 		P.z += P.vz * dt
 		for _, b in ipairs(solids) do if hits(b, P.x, P.y + .35, P.z) then P.z = P.vz > 0 and b.z - b.d / 2 - HW - .001 or b.z + b.d / 2 + HW + .001; P.vz = 0 end end
-		P.y += P.vy * dt; P.ground = nil
+		wasGround = wasGround or P.ground; P.y += P.vy * dt; P.ground = nil
 		for _, b in ipairs(solids) do
 			if hits(b, P.x, P.y, P.z) then
 				if P.vy <= 0 then P.y = b.y + b.h / 2; P.vy = 0; P.ground = b; if b.fade and b.touchT == nil then b.touchT = 0 end
@@ -158,15 +161,15 @@ return function(gui, ctx)
 			local lx = (P.x - s.x) * math.cos(s.a) - (P.z - s.z) * math.sin(s.a)
 			local lz = (P.x - s.x) * math.sin(s.a) + (P.z - s.z) * math.cos(s.a)
 			if math.abs(lx) < s.len / 2 + HW and math.abs(lz) < .25 + HW and ov(P.y, P.y + HH, s.y - .25, s.y + .25) then
-				local push = (s.speed > 0 and 1 or -1) * 9; P.vx = -math.sin(s.a) * push; P.vz = -math.cos(s.a) * push; P.vy = 7
+				local push = (s.speed > 0 and 1 or -1) * 9; P.vx = -math.sin(s.a) * push; P.vz = -math.cos(s.a) * push; P.vy = 7; tone(200, 100, .2, "square", .06)
 			end
 		end
 		for _, p in ipairs(pads) do
-			if P.ground and math.sqrt((P.x - p.x) ^ 2 + (P.z - p.z) ^ 2) < .95 and math.abs(P.y - p.y) < .3 then P.vy = 20; P.ground = nil end
+			if P.ground and math.sqrt((P.x - p.x) ^ 2 + (P.z - p.z) ^ 2) < .95 and math.abs(P.y - p.y) < .3 then P.vy = 20; P.ground = nil; tone(300, 1200, .25, "square", .06) end
 		end
 		for _, c in ipairs(checks) do
 			if c.n > stageN and P.ground == c.b then
-				stageN = c.n; spawnP = { x = c.x, y = c.y, z = c.z }; c.flag.Color = W.hex(0x2bdc5c); flash("Stage " .. stageN .. " done!")
+				stageN = c.n; spawnP = { x = c.x, y = c.y, z = c.z }; c.flag.Color = W.hex(0x2bdc5c); tone(523, 523, .1, "triangle", .07); tone(784, 784, .15, "triangle", .07, .1); flash("Stage " .. stageN .. " done!")
 				LS.set("bj_obby_save", { stageN = stageN, spawn = spawnP, deaths = deaths, timeT = timeT })
 			end
 		end
@@ -175,7 +178,7 @@ return function(gui, ctx)
 	end
 
 	function win()
-		won = true; mode = "won"
+		won = true; mode = "won"; for i, f in ipairs({ 523, 659, 784, 1047, 1319 }) do tone(f, f, .3, "triangle", .08, (i - 1) * .12) end
 		if best == nil or timeT < best then best = timeT; LS.set("bj_obby_best", best); Z.best("Obby", best, true) end
 		LS.set("bj_obby_save", nil)
 		hud.Visible = false

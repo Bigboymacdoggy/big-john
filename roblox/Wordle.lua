@@ -161,6 +161,7 @@ return function(root, ctx)
 					local wide = c == "+" or c == "-"
 					local b = UI.new("TextButton", { Text = c == "+" and "ENTER" or c == "-" and "⌫" or c:upper(), FontFace = UI.B, TextSize = wide and (c == "-" and 20 or 12) or 16, TextColor3 = UI.INK, BackgroundColor3 = C.key, AutoButtonColor = true, LayoutOrder = i, Size = UDim2.new(0, 10, 1, 0), Selectable = true }, fr)
 					UI.corner(b, 7); UI.ring(b, 7)
+					if c == "-" then b.Text = ""; UI.new("ImageLabel", { BackgroundTransparency = 1, Image = UI.Art.id(UI.Art.UI.backspace), ImageColor3 = UI.INK, AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.fromOffset(22, 22) }, b) end
 					local fl = UI.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Custom, GrowRatio = wide and 1.55 or 1, ShrinkRatio = 1 }, b)
 					UI.new("UISizeConstraint", { MaxSize = Vector2.new(wide and 70 or 46, 56) }, b)
 					local k = c == "+" and "enter" or c == "-" and "back" or c
@@ -389,9 +390,10 @@ return function(root, ctx)
 			toggle(b, "Big John talks", "His comments after each guess.", set.talk, function(v) set.talk = v; applySet(); say(nil) end)
 		end)
 	end
+	-- added right to left, so on screen they read ?, stats, settings like the website
+	ctx.headerButton("", settings, UI.Art.id(UI.Art.UI.gear))
+	ctx.headerButton("", function() showStats() end, UI.Art.id(UI.Art.UI.stats))
 	ctx.headerButton("?", help)
-	ctx.headerButton("▮▮", function() showStats() end)
-	ctx.headerButton("⚙", settings)
 
 	------------------------------------------------------------------ options and starting a game
 	local buildOpts

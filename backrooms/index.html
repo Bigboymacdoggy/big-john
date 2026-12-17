@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Big John's Backrooms | Big John</title>
+<meta name="description" content="A first-person horror game: endless yellow rooms, buzzing lights, and Big John somewhere nearby. Find the tapes, find the exit.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0a06;color:#fff;font:16px/1.4 Inter,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#c8102e}
+.top b{flex:1;font:400 18px/1 "Archivo Black",sans-serif}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}.bjhome img{width:24px;height:24px}
+.wrap{display:flex;justify-content:center;padding:8px}
+#stage{position:relative;width:min(100vw - 16px,(100dvh - 70px)*1.6,1300px);aspect-ratio:16/10;overflow:hidden;border-radius:14px;background:#000;touch-action:none}
+@media (orientation:portrait){#stage{aspect-ratio:3/4;width:min(100vw - 16px,(100dvh - 70px)*.75)}}
+#stage:fullscreen{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0}.hidden{display:none!important}
+#loading{display:grid;place-items:center;background:#0b0a06;font-weight:800;z-index:30;text-align:center;padding:20px}
+.card{z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.65));padding:16px}
+.card h1,.card h2{margin:0;font:400 clamp(34px,7vw,80px)/.95 "Archivo Black",sans-serif;-webkit-text-stroke:2px #1a0a20;text-shadow:0 6px 0 #c8102e,0 12px 0 #5a0815}
+.card h2{font-size:clamp(28px,5vw,56px)}
+.card p{margin:0;font-weight:700;max-width:560px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:.5em 1.2em;font-weight:900;cursor:pointer;text-decoration:none;color:#fff}
+.btn.go{background:#c8102e;border-color:#ff8a9a;font-size:clamp(18px,2.6vw,26px);padding:.4em 2em}
+.small{font-size:14px;opacity:.85}
+
+#stage{background:#000}
+#hud{pointer-events:none;z-index:5}
+#hud .tl{position:absolute;left:3%;top:3%;font:400 clamp(16px,2.6vw,26px)/1.2 VT323,monospace;color:#f3e9b5;text-shadow:0 2px 0 #000}
+#lvName{font-size:.75em;opacity:.8}
+#sig{position:absolute;right:3%;top:3%;font:400 clamp(16px,2.6vw,26px)/1 VT323,monospace;color:#9effb8;text-shadow:0 0 8px #3f8;opacity:.25;transition:opacity .08s}
+.bars{position:absolute;left:3%;bottom:4%;width:min(220px,40%);font:400 14px/1.2 VT323,monospace;color:#f3e9b5}
+.bar{height:7px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.4);border-radius:4px;margin:2px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:#f3e9b5}#batt{background:#ffd75e!important}
+#vig{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(90,0,0,.85));transition:opacity .4s}
+#grainB{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:.08;background-image:repeating-radial-gradient(circle at 17% 32%,#fff 0 1px,transparent 1px 3px);mix-blend-mode:overlay;animation:gr .3s steps(3) infinite}
+@keyframes gr{0%{transform:translate(0,0)}33%{transform:translate(-4px,3px)}66%{transform:translate(3px,-2px)}}
+#say{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);font:400 clamp(18px,3vw,30px)/1.1 VT323,monospace;color:#fff;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .3s;white-space:nowrap;z-index:6;pointer-events:none}
+#say.on{opacity:1}
+#clickHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:400 22px VT323,monospace;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:8px;z-index:6;pointer-events:none}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:7;opacity:0}
+#fx.on{animation:scfx 1.5s steps(14) forwards}
+@keyframes scfx{0%{opacity:.9;background:#fff}10%{opacity:.6;background:#c8102e}30%{opacity:0}50%{opacity:.4;background:#300}80%{opacity:.8;background:#000}100%{opacity:1;background:#000}}
+#touch{z-index:6;pointer-events:none}
+.joy{pointer-events:auto;position:absolute;left:4%;bottom:7%;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.6)}
+.tb{pointer-events:auto;position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.7);font:400 18px VT323,monospace;touch-action:none;color:#fff;background:rgba(0,0,0,.45)}
+#runB{right:4%;bottom:7%;width:90px;height:90px}#runB.on{background:rgba(200,16,46,.7)}
+#lightB{right:calc(4% + 100px);bottom:6%;width:66px;height:66px}
+.card{background:linear-gradient(rgba(10,8,0,.55),rgba(0,0,0,.85))!important}
+.card h1,.card h2{font-family:VT323,monospace!important;font-weight:400!important;-webkit-text-stroke:0!important;color:#f3e9b5;text-shadow:0 0 18px rgba(255,220,120,.6)!important;letter-spacing:.04em}
+.card h1{font-size:clamp(40px,8vw,96px)!important}
+.card p{font-weight:600}
+.btn{font-family:VT323,monospace;font-size:20px}.btn.go{background:#c9b04a;border-color:#f3e9b5;color:#1a1500}
+#intro{z-index:12;background:#000!important}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="top"><b>Big John's Backrooms</b><a class="bjhome" href="../">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
+<div class="wrap"><div id="stage">
+ <canvas id="gl"></canvas><div id="vig"></div><div id="grainB"></div>
+ <div class="layer card hidden" id="menu"><h1>THE BACKROOMS</h1><p>You've noclipped out of reality into endless yellow rooms. The lights buzz. The carpet is damp. And Big John is in here with you.</p>
+  <div class="row"><button class="btn go" id="newB">Enter</button><button class="btn go hidden" id="contB">Continue</button></div>
+  <div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="full">Full screen</button></div>
+  <p class="small">Find the tapes; the signal beeps faster when you're close. Sprinting is loud. If he sees you, break his line of sight. Headphones help. Contains jump scares.</p><p class="small" id="mDone"></p></div>
+ <div class="layer hidden" id="hud"><div class="tl"><span id="tapes">Tapes 0/5</span><br><span id="lvName"></span></div><div id="sig">SIGNAL <span id="sigBars">▮▯▯▯▯</span></div>
+  <div class="bars">STAMINA<div class="bar"><i id="stam"></i></div>TORCH<div class="bar"><i id="batt"></i></div></div></div>
+ <div id="say"></div><div id="clickHint" class="hidden">Click to look around</div><div id="fx"></div>
+ <div class="layer hidden" id="touch"><div class="joy" id="joy"><div id="knob"></div></div><button class="tb" id="runB">RUN</button><button class="tb" id="lightB">TORCH</button></div>
+ <div class="layer card hidden" id="intro"><h1 id="introN">Level 0</h1><p id="introS"></p></div>
+ <div class="layer card hidden" id="paused"><h2>PAUSED</h2><div class="row"><button class="btn go" id="resume">Resume</button><button class="btn" id="menuB3">Menu</button></div></div>
+ <div class="layer card hidden" id="dead"><h2>CAUGHT</h2><p id="deadT"></p><div class="row"><button class="btn go" id="retryB">Try again</button><button class="btn" id="menuB">Menu</button></div></div>
+ <div class="layer card hidden" id="won"><h2 id="wonH">You got out…</h2><p id="wonT"></p><div class="row"><button class="btn go" id="nextB">Keep going</button><button class="btn" id="menuB2">Menu</button></div></div>
+ <div class="layer" id="loading">Noclipping…</div>
+</div></div>
+<p class="tip">Keys: WASD move · Shift run · F torch · mouse to look (click first) · Esc pause. Phones: joystick, drag to look, RUN and TORCH buttons.</p>
+<script type="module" src="bk.js?v=1"></script>
+</body>
+</html>

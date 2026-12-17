@@ -68,11 +68,12 @@ main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;displ
 .banner.on{display:block}
 .banner img{width:70px}
 .banner h2{font-size:26px;margin:6px 0}
-body.creepy .say.top .bubble{background:#0b0607;color:#ff2a3d;border-color:#ff2a3d;font-family:"Archivo Black",Inter,sans-serif;font-size:24px;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;min-height:62px;text-shadow:0 0 8px rgba(255,42,61,.7)}
-body.creepy .say.top img{filter:drop-shadow(0 0 6px rgba(255,0,30,.8))}
-body.creepy .say.top .bubble.hit{animation:creep .45s steps(2) 1}
-@keyframes creep{0%{transform:translate(0,0) scale(1.06)}25%{transform:translate(-3px,1px) skewX(-6deg)}50%{transform:translate(3px,-1px) skewX(5deg)}75%{transform:translate(-2px,0)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){body.creepy .say.top .bubble.hit{animation:none}}
+body.creepy .say.top .bubble{background:#ffe14a;color:#1d1416;border:3px solid #1d1416;font-family:"Archivo Black",Inter,sans-serif;font-size:26px;letter-spacing:.02em;display:flex;align-items:center;min-height:62px;border-radius:18px 18px 18px 4px;box-shadow:4px 4px 0 #1d1416}
+body.creepy .say.top .bubble.hit{animation:pop .5s cubic-bezier(.3,1.8,.5,1) 1}
+body.creepy .say.top img.hit{animation:bob .6s ease 1}
+@keyframes pop{0%{transform:scale(.6) rotate(-4deg)}60%{transform:scale(1.08) rotate(2deg)}100%{transform:none}}
+@keyframes bob{0%,100%{transform:none}30%{transform:rotate(-12deg) scale(1.1)}60%{transform:rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){body.creepy .say.top .bubble.hit,body.creepy .say.top img.hit{animation:none}}
 footer{max-width:1100px;margin:0 auto;padding:0 clamp(12px,4vw,32px) 30px;color:var(--mut);font-size:13px}
 footer a{color:inherit}
 </style>
@@ -94,7 +95,7 @@ footer a{color:inherit}
   <div class="panel">
    <p class="status" id="status" style="margin:0"></p>
    <label class="muted" for="tone" style="display:block;margin-top:8px">Trash talk</label>
-   <select id="tone"><option value="creepy">Creepy 👁️ (one word)</option><option value="cheeky">Cheeky</option><option value="savage">Savage 🔥</option><option value="polite">Polite coach</option></select>
+   <select id="tone"><option value="creepy">One-word roasts 🤡</option><option value="cheeky">Cheeky</option><option value="savage">Savage 🔥</option><option value="polite">Polite coach</option></select>
   </div>
   <div class="panel">
    <h2 style="font-size:20px">Big John’s level</h2>
@@ -262,21 +263,22 @@ const T={
 };
 /* creepy mode: one word (or close to it), unsettling */
 const CREEPY={
- start:['Begin.','Sit.','Finally.','I’ve waited.','Play.'],startBj:['Watch.','Me first.','Begin.'],
- blunder:['Pathetic.','Delicious.','Mine.','Weak.','Foolish.','Thank you.','Doomed.'],allowMate:['It’s over.','Goodbye.','Doomed.','Checkmate… soon.'],
- mistake:['Sloppy.','Wrong.','Careless.','Feeble.','Weak.'],inacc:['Hesitant.','Nervous?','Shaky.','Hmm.','Unsure?'],
- good:['Hm.','Noted.','Lucky.','For now.','Fine.','…'],best:['Clever.','Interesting.','Who told you?','Hm. Good.'],brill:['…Impressive.','How?!','Who are you?'],
- castle:['Coward.','Hiding?','Run.','Scared?'],retreat:['Coward.','Wimp.','Retreating?','Run.','Scared?'],kingWalk:['Exposed.','Brave. Stupid.','I see him.'],
- earlyQueen:['Reckless.','Greedy.','Careful.'],check:['Cute.','Futile.','Pointless.'],fork:['Annoying.','Rude.','Hmph.'],trade:['Scared?','Wimp.','Coward.'],
- ep:['Nerd.'],promo:['Irrelevant.','So?'],opening:['Predictable.','Typical.','Begin.'],rookPawn:['Weird.','Strange.','Why?'],f3:['Fatal.','Weak.'],
- youCapture:['Thief.','Enjoy it.','Temporary.','Noted.'],bjCapture:['Mine.','Gone.','Delicious.','Taken.'],bjCheck:['Check.','Found you.','Tick tock.','Closer.'],
- bjMove:['Your move.','I’m waiting.','Tick tock.','I see you.','Closer.','Soon.','Think.'],bjOops:['…Intentional.','A trap.','Hm.'],
- bjWinning:['It’s over.','Give up.','Soon.','Resign.'],bjLosing:['Impossible.','…No.','This isn’t over.'],mateSoon:['Mate in {n}.','Soon.','Goodbye.'],
- think:['…','Hmm.','Thinking.','Wait.'],idle:['Scared?','Tick tock.','Hurry.','I’m waiting.','Still there?'],
- undo:['Coward.','Cheater.','Weak.'],hint:['Cheater.','Need help?','Weak.'],resign:['Coward.','As expected.'],
- bjWin:['Checkmate. As foretold.','I win. Always.'],youWin:['…This isn’t over.','Impossible.']
+ start:['Fight me. 🥊','Sit down, peasant.','Prepare. 😤','Ready, bozo?','Kneel. 👑'],startBj:['Watch. 😎','Me first, baby.','Bow. 👑'],
+ blunder:['BOZO. 🤡','Skill issue.','LOL.','Cooked. 🍳','Yoink. 😈','Clown. 🤡','Thanks, idiot. 💅','Free real estate.','Nom. 🍽️'],
+ allowMate:['Cooked. 🍳','Bye bye. 👋','RIP. 🪦','It’s joever.'],
+ mistake:['Oof.','Yikes. 😬','Bruh.','Cringe.','Goofy. 🤪','Mid.'],inacc:['Sus. 🤨','Hmm. 🤔','Shaky. 🫨','Nervous? 😏','Eh.'],
+ good:['Mid.','Okay. 🙄','Lucky.','Fine. 😒','Meh.','Whatever.','…Sure.'],best:['Who told you? 🤨','Cheater? 🧐','Hmph. 😤','Nerd. 🤓'],brill:['WHAT. 😱','Hacker. 🧑‍💻','No way. 😳'],
+ castle:['Coward. 🐔','Hiding? 🫣','Scaredy-cat. 🐱','Wimp.'],retreat:['Coward. 🐔','Wimp. 🥺','Run, baby. 🏃','Chicken. 🐔','Bye then. 👋'],kingWalk:['King’s on holiday? 🏖️','Brave. Stupid. 🤪','Lost? 🗺️'],
+ earlyQueen:['Tryhard. 😤','Show-off. 💅','Sweaty. 💦'],check:['Cute. 🥰','Ow. 😐','Rude. 😤','That’s it?'],fork:['Fork?! 🍴 Rude.','Ugh. 🙄','Hacker. 🧑‍💻'],trade:['Scared? 🐔','Wimp.','Boring. 😴'],
+ ep:['Holy hell. 🤯','Nerd. 🤓'],promo:['Big deal. 🙄','Show-off. 💅'],opening:['Basic. 🥱','Typical.','NPC move. 🤖'],rookPawn:['…Why? 🤨','Huh? 🤔','Bold. Weird. 🐸'],f3:['Yikes. 😬','LOL. 🤡'],
+ youCapture:['Thief! 🦹','Hey! 😠','Give it back. 😤','Rude. 😤'],bjCapture:['Yoink. 😈','Mine. 💅','Nom. 🍽️','Gone. 👋','Delicious. 😋'],bjCheck:['Check, bozo. 😏','Peekaboo. 👀','Knock knock. 🚪','Found you. 👁️'],
+ bjMove:['Your move, peasant.','Tick tock. ⏰','I’m waiting. 🥱','I see you. 👁️👄👁️','Go on then. 😏','Scared? 🐔','Think harder. 🧠'],bjOops:['…On purpose. 😅','Trap. Totally. 🙃','Shh. 🤫'],
+ bjWinning:['Cooked. 🍳','Just resign. 🏳️','Ratio. 📉','GG go next.'],bjLosing:['Hacks. 🧑‍💻','…Lag. 📶','Impossible. 😤','Mum said it’s my turn.'],mateSoon:['Mate in {n}. 😈','Cooked soon. 🍳','Say goodbye. 👋'],
+ think:['…','Hmm. 🤔','Calculating. 🧮','Shh. 🤫'],idle:['Asleep? 😴','Tick tock. ⏰','Hello?? 📞','Scared? 🐔','Still there? 👀'],
+ undo:['Coward. 🐔','Cheater. 🧐','Baby. 🍼'],hint:['Cheater. 🧐','Need Mummy? 🍼','Weak. 🥀'],resign:['Coward. 🐔','Rage quit? 😂'],
+ bjWin:['GG EZ. 😎','Checkmate, bozo. 👑','Skill issue. 💅'],youWin:['…Lag. 📶','Hacks! 🧑‍💻','Best of 3? 😤']
 };
-function creep(k,o){const w=fill(pick(CREEPY[k]||CREEPY.good),o||{});const b=$('#say');b.textContent=w;b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');return w}
+function creep(k,o){const w=fill(pick(CREEPY[k]||CREEPY.good),o||{});const b=$('#say'),f=document.querySelector('.say.top img');b.textContent=w;[b,f].forEach(x=>{x.classList.remove('hit');void x.offsetWidth;x.classList.add('hit')});return w}
 const SPECIAL={
  retreat:{cheeky:['Running away already?','Backwards? Scared of me?'],savage:['Retreating. Coward.','Back you go. Wimp.'],polite:['A retreating move to regroup.']},
  castle:{cheeky:['Castling. Hiding your king won’t save him.','Tucking your king away. Smart. Still losing though.'],savage:['Castling? Your king’s scared of me. Good.'],polite:['Castling: good for king safety.']},
@@ -426,7 +428,7 @@ cg=Chessground($('#board'),{
  events:{change:markBjKing}
 });
 new ResizeObserver(()=>{sizeVar();cg.redrawAll();markBjKing()}).observe($('#board'));sizeVar();
-buildLevels();showStats();$('#tone').value=LS.get('bj_chess_tone','creepy');document.body.classList.toggle('creepy',tone()==='creepy');$('#tone').onchange=()=>{LS.set('bj_chess_tone',$('#tone').value);document.body.classList.toggle('creepy',tone()==='creepy');sayT({creepy:['I see you.'],cheeky:['Cheeky mode. I’ll keep it friendly… ish.'],savage:['Savage mode on. Don’t cry. 🔥'],polite:['Polite coach mode. I’ll explain your moves kindly.']})};
+buildLevels();showStats();$('#tone').value=LS.get('bj_chess_tone','creepy');document.body.classList.toggle('creepy',tone()==='creepy');$('#tone').onchange=()=>{LS.set('bj_chess_tone',$('#tone').value);document.body.classList.toggle('creepy',tone()==='creepy');sayT({creepy:['Roast mode. 🤡'],cheeky:['Cheeky mode. I’ll keep it friendly… ish.'],savage:['Savage mode on. Don’t cry. 🔥'],polite:['Polite coach mode. I’ll explain your moves kindly.']})};
 $('#new').onclick=()=>newGame(false);
 $('#bAgain').onclick=()=>newGame(false);
 $('#flip').onclick=()=>{cg.toggleOrientation();markBjKing()};

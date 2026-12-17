@@ -78,6 +78,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
 .chead .who span.on{color:#0f8a5b}
 .chead select{width:auto;min-height:40px;padding:6px 10px;font-size:15px}
 .chead button{min-height:40px;padding:0 14px;font-size:15px}
+.cmode a{display:flex;align-items:center;white-space:nowrap;min-height:36px;padding:0 12px;font-size:14px;font-weight:700;border-radius:9px;color:var(--ink);text-decoration:none}.cmode a:hover{background:var(--card)}
 .cmode{display:flex;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:2px}.cmode button{white-space:nowrap;min-height:36px;border:0;background:none;color:var(--ink);padding:0 12px;font-size:14px;border-radius:9px}.cmode button[aria-pressed=true]{background:var(--red);color:#fff}
 .tb{background:#1d1416;color:#ffe14a;border:0}
 .tb[aria-pressed=true]{background:#0f8a5b;color:#fff}
@@ -119,7 +120,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
     <img src="head-icon.png" alt="">
     <div class="who"><b>Big John</b><span id="c-status">Built-in brain · ready</span></div>
     <label class="sr-only" for="c-subj">Subject</label>
-    <div class="cmode" role="group" aria-label="Mode"><button type="button" id="m-rev" aria-pressed="true">📚 Revision</button><button type="button" id="m-chat" aria-pressed="false">💬 Chat</button></div>
+    <div class="cmode" role="group" aria-label="Mode"><button type="button" id="m-rev" aria-pressed="true">📚 Revision</button><button type="button" id="m-chat" aria-pressed="false">💬 Chat</button><a id="m-chess" href="chess/" role="button">♟️ Chess</a></div>
     <select id="c-subj" aria-label="Subject"><option value="">Any subject</option><option value="it">BTEC IT</option><option value="web">BTEC IT Unit 3 (web dev)</option><option value="eng">English Literature</option><option value="hist">History</option><option value="psy">Psychology</option></select>
     <button class="ghost" id="c-wiki" aria-pressed="true" title="Look things up on Wikipedia too">🌐 Wiki: on</button>
     <button class="tb" id="c-own" aria-pressed="false" hidden title="Big John's own trained AI model" aria-label="Own AI">🧠 <span class="lbl">Own AI</span></button>

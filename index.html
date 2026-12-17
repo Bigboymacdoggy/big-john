@@ -144,6 +144,8 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px;scroll-behavior:smooth}
 .game{display:block;text-decoration:none;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px;transition:transform .15s,border-color .15s}
 .game:hover,.game:focus-visible{transform:translateY(-3px);border-color:var(--red)}
 .game b{display:block;font-size:19px;margin-bottom:4px}.game span{color:var(--mut);font-size:14px}
+.game{position:relative}.otag{position:absolute;top:12px;right:12px;font:900 11px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;font-style:normal;color:#fff;background:#1f9d55;padding:5px 8px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.otag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#b6ffcf;margin-right:5px;vertical-align:1px}
 .game .gimg{width:38px;height:38px;display:block;margin-bottom:8px}
 .game .gi{color:var(--red);font-weight:800;font-size:34px;line-height:1;margin-bottom:10px;display:block}
 .prof-line{margin-top:12px;color:var(--mut);font-size:14px}
@@ -224,17 +226,20 @@ textarea{min-height:170px;resize:vertical;line-height:1.55}
   <p class="sub">Take a break without leaving Big John.</p>
   <div class="games">
    <a class="game" href="avatar/" style="border-color:#c8102e"><img class="gimg" id="myJohnCard" src="head-icon.png" alt="" aria-hidden="true"><b>Your John</b><span>Pick your username, colour, hat and suit. Used in all the games.</span></a>
-   <a class="game" href="chess/"><span class="gi" aria-hidden="true">♚</span><b>Big John Chess</b><span>Play Big John at five levels, find someone online, or learn from scratch.</span></a>
+   <a class="game" href="chess/"><span class="gi" aria-hidden="true">♚</span><em class="otag">ONLINE</em><b>Big John Chess</b><span>Play Big John at five levels, find someone online, or learn from scratch.</span></a>
    <a class="game" href="wordle/"><span class="gi" aria-hidden="true">W</span><b>Big John Wordle</b><span>4 to 7 letter words, easy to hard, plus revision words with clues.</span></a>
-   <a class="game" href="connect4/"><span class="gi" aria-hidden="true">●</span><b>Connect 4</b><span>Beat Big John on easy, medium or hard, or play anyone online.</span></a>
-   <a class="game" href="battleships/"><span class="gi" aria-hidden="true">&#x2693;&#xFE0E;</span><b>Battleships</b><span>Sink Big John’s fleet before he sinks yours. Online too.</span></a>
+   <a class="game" href="connect4/"><span class="gi" aria-hidden="true">●</span><em class="otag">ONLINE</em><b>Connect 4</b><span>Beat Big John on easy, medium or hard, or play anyone online.</span></a>
+   <a class="game" href="battleships/"><span class="gi" aria-hidden="true">&#x2693;&#xFE0E;</span><em class="otag">ONLINE</em><b>Battleships</b><span>Sink Big John’s fleet before he sinks yours. Online too.</span></a>
    <a class="game" href="flappy/"><img class="gimg" src="head-icon.png" alt="" aria-hidden="true"><b>Flappy John</b><span>Tap to flap his head through the pipes. Chase the gold medal.</span></a>
    <a class="game" href="five-nights/"><img class="gimg" src="head-icon.png" alt="" aria-hidden="true" style="filter:brightness(.5) drop-shadow(0 0 6px #c8102e)"><b>5 Nights at John’s</b><span>3D horror. Survive the night shift at Big John’s Pizzeria. Jump scares!</span></a>
    <a class="game" href="johnnetry-dash/"><span class="gi" aria-hidden="true">&#x25B2;&#xFE0E;</span><b>Johnnetry Dash</b><span>Jump and fly Big John’s head through spikes to the beat. Three levels.</span></a>
-   <a class="game" href="john-kart/"><span class="gi" aria-hidden="true">&#x2691;&#xFE0E;</span><b>John Kart</b><span>3D kart racing against the crew. Drift, boost and win three laps.</span></a>
+   <a class="game" href="john-kart/"><span class="gi" aria-hidden="true">&#x2691;&#xFE0E;</span><em class="otag">ONLINE</em><b>John Kart</b><span>3D kart racing against the crew. Drift, boost and win three laps.</span></a>
    <a class="game" href="pac-john/"><span class="gi" aria-hidden="true">&#x25D4;&#xFE0E;</span><b>Pac-John</b><span>Eat every pizza slice while the crew chase you round the maze.</span></a>
    <a class="game" href="johntris/"><span class="gi" aria-hidden="true">&#x25A6;&#xFE0E;</span><b>Johntris</b><span>Stack the falling Big John blocks and clear lines.</span></a>
    <a class="game" href="john-jump/"><span class="gi" aria-hidden="true">&#x2191;&#xFE0E;</span><b>John Jump</b><span>Bounce Big John up an endless tower. Springs, rockets and the crew.</span></a>
+   <a class="game" href="john-run/"><span class="gi" aria-hidden="true">&#x00BB;&#xFE0E;</span><b>John Run</b><span>3D endless runner. Big John is right behind you. Dodge, jump, slide.</span></a>
+   <a class="game" href="obby/"><span class="gi" aria-hidden="true">&#x25A0;&#xFE0E;</span><b>John's Obby</b><span>3D obstacle course in the sky. 14 stages of lava, spinners and jump pads.</span></a>
+   <a class="game" href="bowling/"><span class="gi" aria-hidden="true">&#x25CF;&#xFE0E;</span><b>Big John Bowling</b><span>Ten-pin bowling in 3D. Bowl solo or take on Big John.</span></a>
   </div>
   <p class="prof-line" id="gmProf"></p>
  </div>
@@ -331,6 +336,9 @@ footer h2{font-size:26px}
   <a href="pac-john/">Pac-John</a>
   <a href="johntris/">Johntris</a>
   <a href="john-jump/">John Jump</a>
+  <a href="john-run/">John Run</a>
+  <a href="obby/">Obby</a>
+  <a href="bowling/">Bowling</a>
  </div>
 </footer>
 

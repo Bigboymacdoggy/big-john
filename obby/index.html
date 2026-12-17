@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>John's Obby | Big John</title>
+<meta name="description" content="A 3D obstacle course for your own John: 14 stages of jumps, lava, spinners, jump pads and vanishing blocks.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120810;color:#fff;font:16px/1.4 Inter,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#c8102e}
+.top b{flex:1;font:400 18px/1 "Archivo Black",sans-serif}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}.bjhome img{width:24px;height:24px}
+.wrap{display:flex;justify-content:center;padding:8px}
+#stage{position:relative;width:min(100vw - 16px,(100dvh - 70px)*1.6,1300px);aspect-ratio:16/10;overflow:hidden;border-radius:14px;background:#000;touch-action:none}
+@media (orientation:portrait){#stage{aspect-ratio:3/4;width:min(100vw - 16px,(100dvh - 70px)*.75)}}
+#stage:fullscreen{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0}.hidden{display:none!important}
+#loading{display:grid;place-items:center;background:#120810;font-weight:800;z-index:30;text-align:center;padding:20px}
+.card{z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.65));padding:16px}
+.card h1,.card h2{margin:0;font:400 clamp(34px,7vw,80px)/.95 "Archivo Black",sans-serif;-webkit-text-stroke:2px #1a0a20;text-shadow:0 6px 0 #c8102e,0 12px 0 #5a0815}
+.card h2{font-size:clamp(28px,5vw,56px)}
+.card p{margin:0;font-weight:700;max-width:560px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:.5em 1.2em;font-weight:900;cursor:pointer;text-decoration:none;color:#fff}
+.btn.go{background:#c8102e;border-color:#ff8a9a;font-size:clamp(18px,2.6vw,26px);padding:.4em 2em}
+.small{font-size:14px;opacity:.85}
+
+#hud{pointer-events:none;z-index:5}
+#hud .tl{position:absolute;left:3%;top:3%;font:400 clamp(18px,3vw,30px)/1.1 "Archivo Black",sans-serif;text-shadow:0 2px 0 #123}
+#hud .tr{position:absolute;right:3%;top:3%;text-align:right;font-weight:900;text-shadow:0 2px 0 #123}
+#timer{font:400 clamp(18px,3vw,30px)/1.1 "Archivo Black",sans-serif}
+#reset{pointer-events:auto;position:absolute;left:3%;bottom:3%;font-size:13px}
+#msg{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);font:400 clamp(22px,4vw,44px)/1 "Archivo Black",sans-serif;-webkit-text-stroke:2px #123;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;z-index:6}
+#msg.on{opacity:1;transform:translate(-50%,0)}
+#touch{z-index:7;pointer-events:none}
+.joy{pointer-events:auto;position:absolute;left:4%;bottom:6%;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.4);touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.7)}
+#jumpB{pointer-events:auto;position:absolute;right:5%;bottom:8%;width:96px;height:96px;border-radius:50%;background:rgba(200,16,46,.75);border:3px solid #fff;font-weight:900;font-size:18px;touch-action:none}
+#stage{background:#bfe3ff}
+</style>
+</head>
+<body>
+<div class="top"><b>John's Obby</b><a class="bjhome" href="../">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
+<div class="wrap"><div id="stage">
+ <canvas id="gl"></canvas>
+ <div class="layer card hidden" id="menu"><h1>JOHN'S OBBY</h1><p>Get your John to the golden trophy. 14 stages: jumps, lava, spinning bars, jump pads, moving and vanishing blocks. Green pads are checkpoints.</p>
+  <div class="row"><button class="btn go" id="go">Play</button><button class="btn go hidden" id="cont">Continue</button></div><div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="full">Full screen</button><a class="btn" href="../avatar/">Change your John</a></div><p class="small" id="mBest"></p></div>
+ <div class="layer hidden" id="hud"><div class="tl" id="stageN">Stage 0/14</div><div class="tr"><div id="timer">0:00.0</div><div id="deaths">0 falls</div></div><button class="btn" id="reset">Respawn</button><button class="btn" id="quit" style="pointer-events:auto;position:absolute;left:calc(3% + 100px);bottom:3%;font-size:13px">Menu</button></div>
+ <div id="msg"></div>
+ <div class="layer hidden" id="touch"><div class="joy" id="joy"><div id="knob"></div></div><button id="jumpB">JUMP</button></div>
+ <div class="layer card hidden" id="won"><h2>You did it!</h2><p id="wX"></p><div class="row"><button class="btn go" id="again">Play again</button><a class="btn" href="../">Big John home</a></div></div>
+ <div class="layer" id="loading">Building the obby…</div>
+</div></div>
+<p class="tip">Keys: WASD to move · Space to jump · drag the mouse or ←/→ to turn the camera · Esc for the menu. Phones: joystick, jump button, drag to look.</p>
+<script src="../avatar.js?v=1"></script>
+<script type="module" src="obby.js?v=1"></script>
+</body>
+</html>

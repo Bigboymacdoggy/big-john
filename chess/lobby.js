@@ -64,7 +64,7 @@ window.BJLobby={mount(el,o){
  function list(ps){const ul=$('[data-list]');
   if(!BJP.get().name){ul.innerHTML='<li class="empty">Pick a username to see who’s online.</li>';return}
   if(!ps.length){ul.innerHTML='<li class="empty">Nobody else is on the Big John game pages right now.</li>';return}
-  const G={chess:'chess',c4:'Connect 4',bs:'Battleships'};
+  const G={chess:'chess',c4:'Connect 4',bs:'Battleships',kart:'John Kart'};
   ul.innerHTML=ps.map(p=>`<li><span class="dot" style="${p.status==='playing'?'background:#d9a520':''}"></span><span class="nm">${esc(p.name)}</span><span class="st">${p.status==='playing'?'in a game':p.status==='searching'?'searching':'on '+G[p.game]}</span>${p.status==='playing'?'':`<button data-ch="${p.id}">Challenge</button>`}</li>`).join('');
   ul.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>challenge(b.dataset.ch))}
  async function challenge(pid){if(!need()||started)return;const p=P.list().find(x=>x.id===pid);if(!p)return;

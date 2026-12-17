@@ -9,7 +9,7 @@ const esc=s=>String(s).replace(/[<&>"]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;',
 const players=new Map();let beat=null,status='free',listeners=[],pending=null,incoming=null,started=false;
 const visible=()=>LSget('bj_show_online',true);
 const SRC=(document.currentScript&&document.currentScript.src)||location.href;
-const KINDS={chess:{name:'a game of chess',url:'online.html'},c4:{name:'Connect 4',url:'../connect4/'},bs:{name:'Battleships',url:'../battleships/'}};
+const KINDS={chess:{name:'a game of chess',url:'online.html'},c4:{name:'Connect 4',url:'../connect4/'},bs:{name:'Battleships',url:'../battleships/'},kart:{name:'a John Kart race',url:'../john-kart/?online'}};
 const kindNow=()=>window.BJ_KIND||'chess';
 const me=()=>window.BJP?BJP.get():{};
 function list(o){const now=Date.now();for(const [k,v] of players)if(now-v.at>FRESH)players.delete(k);

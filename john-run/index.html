@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>John Run | Big John</title>
+<meta name="description" content="Run through Big John's Pizzeria as your own John. Dodge the crew, jump barriers, slide under bars and grab pizza.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120810;color:#fff;font:16px/1.4 Inter,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#c8102e}
+.top b{flex:1;font:400 18px/1 "Archivo Black",sans-serif}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}.bjhome img{width:24px;height:24px}
+.wrap{display:flex;justify-content:center;padding:8px}
+#stage{position:relative;width:min(100vw - 16px,(100dvh - 70px)*1.6,1300px);aspect-ratio:16/10;overflow:hidden;border-radius:14px;background:#000;touch-action:none}
+@media (orientation:portrait){#stage{aspect-ratio:3/4;width:min(100vw - 16px,(100dvh - 70px)*.75)}}
+#stage:fullscreen{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0}.hidden{display:none!important}
+#loading{display:grid;place-items:center;background:#120810;font-weight:800;z-index:30;text-align:center;padding:20px}
+.card{z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.65));padding:16px}
+.card h1,.card h2{margin:0;font:400 clamp(34px,7vw,80px)/.95 "Archivo Black",sans-serif;-webkit-text-stroke:2px #1a0a20;text-shadow:0 6px 0 #c8102e,0 12px 0 #5a0815}
+.card h2{font-size:clamp(28px,5vw,56px)}
+.card p{margin:0;font-weight:700;max-width:560px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:.5em 1.2em;font-weight:900;cursor:pointer;text-decoration:none;color:#fff}
+.btn.go{background:#c8102e;border-color:#ff8a9a;font-size:clamp(18px,2.6vw,26px);padding:.4em 2em}
+.small{font-size:14px;opacity:.85}
+#hud{pointer-events:none;z-index:5}
+#score{position:absolute;left:3%;top:3%;font:400 clamp(26px,5vw,52px)/1 "Archivo Black",sans-serif;-webkit-text-stroke:2px #111;text-shadow:0 3px 0 #111}
+#cbox{position:absolute;right:3%;top:3%;font:400 clamp(18px,3vw,30px)/1 "Archivo Black",sans-serif;text-shadow:0 2px 0 #111;color:#ffd36b}
+#spd{position:absolute;right:3%;bottom:3%;font-weight:900;text-shadow:0 2px 0 #000}
+.tip{color:#b9a;font-size:13px;text-align:center;margin:6px 12px}
+</style>
+</head>
+<body>
+<div class="top"><b>John Run</b><a class="bjhome" href="../">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
+<div class="wrap"><div id="stage">
+ <canvas id="gl"></canvas>
+ <div class="layer card hidden" id="menu"><h1>JOHN RUN</h1><p>Big John is chasing you through the pizzeria. Swipe or use the arrow keys: left and right to change lane, up to jump, down to slide.</p>
+  <div class="row"><button class="btn go" id="go">Run!</button></div><div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="full">Full screen</button><a class="btn" href="../avatar/">Change your John</a></div><p class="small" id="mBest"></p></div>
+ <div class="layer hidden" id="hud"><div id="score">0</div><div id="cbox">&#9650;&#xFE0E; <span id="coins">0</span></div><div id="spd"></div></div>
+ <div class="layer card hidden" id="over"><h2 id="oT">Caught!</h2><p id="oX"></p><div class="row"><button class="btn go" id="again">Run again</button><a class="btn" href="../">Big John home</a></div></div>
+ <div class="layer" id="loading">Loading the pizzeria…</div>
+</div></div>
+<p class="tip">Keys: ←/→ or A/D change lane · ↑/W/Space jump · ↓/S slide. Phones: swipe.</p>
+<script src="../avatar.js?v=1"></script>
+<script type="module" src="run.js?v=1"></script>
+</body>
+</html>

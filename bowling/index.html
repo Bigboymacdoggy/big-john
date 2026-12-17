@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Big John Bowling | Big John</title>
+<meta name="description" content="Ten-pin bowling as your own John. Knock down pins wearing Big John's head, solo or against Big John himself.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120810;color:#fff;font:16px/1.4 Inter,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#c8102e}
+.top b{flex:1;font:400 18px/1 "Archivo Black",sans-serif}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}.bjhome img{width:24px;height:24px}
+.wrap{display:flex;justify-content:center;padding:8px}
+#stage{position:relative;width:min(100vw - 16px,(100dvh - 70px)*1.6,1300px);aspect-ratio:16/10;overflow:hidden;border-radius:14px;background:#000;touch-action:none}
+@media (orientation:portrait){#stage{aspect-ratio:3/4;width:min(100vw - 16px,(100dvh - 70px)*.75)}}
+#stage:fullscreen{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0}.hidden{display:none!important}
+#loading{display:grid;place-items:center;background:#120810;font-weight:800;z-index:30;text-align:center;padding:20px}
+.card{z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.65));padding:16px}
+.card h1,.card h2{margin:0;font:400 clamp(34px,7vw,80px)/.95 "Archivo Black",sans-serif;-webkit-text-stroke:2px #1a0a20;text-shadow:0 6px 0 #c8102e,0 12px 0 #5a0815}
+.card h2{font-size:clamp(28px,5vw,56px)}
+.card p{margin:0;font-weight:700;max-width:560px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:.5em 1.2em;font-weight:900;cursor:pointer;text-decoration:none;color:#fff}
+.btn.go{background:#c8102e;border-color:#ff8a9a;font-size:clamp(18px,2.6vw,26px);padding:.4em 2em}
+.small{font-size:14px;opacity:.85}
+
+#hud{pointer-events:none;z-index:5}
+#board{position:absolute;left:1.5%;right:1.5%;top:1.5%;display:flex;flex-direction:column;gap:3px;font-weight:800}
+.pl{display:grid;grid-template-columns:minmax(60px,1.4fr) repeat(9,1fr) 1.4fr 1.2fr;background:rgba(10,4,16,.72);border-radius:8px;overflow:hidden;font-size:clamp(9px,1.4vw,14px);border:2px solid transparent}
+.pl.now{border-color:#ffe14a}
+.nm{padding:3px 6px;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr{border-left:1px solid rgba(255,255,255,.2);text-align:center}.fr.cur{background:rgba(255,225,74,.18)}
+.mk{display:flex;justify-content:flex-end}.mk span{min-width:1.3em;border-left:1px solid rgba(255,255,255,.15);border-bottom:1px solid rgba(255,255,255,.15);min-height:1.3em}
+.tt{min-height:1.3em}
+.tot{border-left:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font:400 clamp(12px,2vw,20px)/1 "Archivo Black",sans-serif;color:#ffe14a}
+#turn{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);font-weight:900;text-shadow:0 2px 0 #000;white-space:nowrap}
+#hint{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:13px;background:rgba(0,0,0,.5);padding:4px 10px;border-radius:999px;white-space:nowrap}
+#call{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);font:400 clamp(30px,7vw,80px)/1 "Archivo Black",sans-serif;-webkit-text-stroke:2px #1a0a20;text-shadow:0 5px 0 #ff3b8a;opacity:0;white-space:nowrap}
+#call.on{animation:pop 1.4s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+#say{position:absolute;right:3%;bottom:14%;background:#fff;color:#c8102e;font-weight:900;padding:6px 12px;border-radius:14px 14px 0 14px;opacity:0;transition:.25s}
+#say.on{opacity:1}
+#pwBox{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(300px,50%);height:14px;border:2px solid #fff;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.5)}
+#pw{height:100%;background:linear-gradient(90deg,#3ddc84,#ffe14a,#ff3b1f)}
+#menuB{pointer-events:auto;position:absolute;left:3%;bottom:3%;font-size:13px}
+#diff{display:flex;gap:6px;align-items:center}#diff button.sel{background:#ffe14a;color:#1a0a20;border-color:#ffe14a}
+</style>
+</head>
+<body>
+<div class="top"><b>Big John Bowling</b><a class="bjhome" href="../">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
+<div class="wrap"><div id="stage">
+ <canvas id="gl"></canvas>
+ <div class="layer card hidden" id="menu"><h1>BIG JOHN BOWLING</h1><p>Ten frames. The pins are wearing Big John's face, so hit them hard.</p>
+  <div class="row"><button class="btn go" id="solo">Bowl solo</button><button class="btn go" id="vs">Vs Big John</button></div>
+  <div class="row" id="diff"><span class="small">Big John:</span><button class="btn">Easy</button><button class="btn">Medium</button><button class="btn">Hard</button></div>
+  <div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="full">Full screen</button><a class="btn" href="../avatar/">Change your John</a></div><p class="small" id="mBest"></p></div>
+ <div class="layer hidden" id="hud"><div id="board"></div><div id="call"></div><div id="say"></div><div id="hint">Drag sideways to line up, then swipe up to bowl</div><div id="pwBox" class="hidden"><div id="pw"></div></div><div id="turn"></div><button class="btn" id="menuB">Menu</button></div>
+ <div class="layer card hidden" id="over"><h2 id="oT">Game over</h2><p id="oX"></p><div class="row"><button class="btn go" id="again">Bowl again</button><a class="btn" href="../">Big John home</a></div></div>
+ <div class="layer" id="loading">Polishing the lane…</div>
+</div></div>
+<p class="tip">Swipe up to bowl: faster swipe means a faster ball, swipe at an angle to aim. Keys: ←/→ move · A/D angle · hold Space and let go for power.</p>
+<script src="../avatar.js?v=1"></script>
+<script src="../chess/profile.js?v=2"></script>
+<script type="module" src="bowl.js?v=1"></script>
+</body>
+</html>

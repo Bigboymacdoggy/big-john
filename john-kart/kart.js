@@ -88,8 +88,8 @@ const sign = new THREE.Mesh(new THREE.PlaneGeometry(36, 6.5), lam(0xffffff, { ma
 for (let i = 0; i < 18; i++) { const cl = new THREE.Group(); for (let k = 0; k < 4; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(rnd(6, 11), 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x555555 })); s.position.set(k * 9, rnd(-2, 3), rnd(-3, 3)); cl.add(s) } cl.position.set(rnd(-400, 400), rnd(70, 110), rnd(-450, 200)); scene.add(cl) }
 
 /* ---------- karts ---------- */
-function makeKart(key) {
- const d = DRIVERS[key]; const g = new THREE.Group();
+function makeKart(key, dOverride) {
+ const d = dOverride || DRIVERS[key]; const g = new THREE.Group();
  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, .6, 3), lam(d.col)); body.position.y = .55; g.add(body);
  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.5, .4, 1), lam(d.col)); nose.position.set(0, .45, 1.9); g.add(nose);
  const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.1, .3, .3), lam(0x222222)); bumper.position.set(0, .35, 2.45); g.add(bumper);
@@ -106,14 +106,47 @@ function makeKart(key) {
 }
 let racers = [], me = null, mode = 'menu', raceT = 0, count = 0, laps = 3, input = { l: false, r: false, gas: false, brake: false, drift: false }, finishOrder = [];
 function nearestIdx(k, x, z) { let best = k.idx, bd = 1e18; for (let o = -25; o <= 40; o++) { const i = (k.idx + o + N) % N; const dd = (pts[i].x - x) ** 2 + (pts[i].z - z) ** 2; if (dd < bd) { bd = dd; best = i } } return best }
-function startRace() {
+/* ---------- online: 1 v 1 against another player ---------- */
+function mySpec() { return { key: save.char, av: save.char === 'me' ? AV : null } }
+function driverFromSpec(spec, name) {
+ if (spec && spec.key === 'me' && spec.av && /^#[0-9a-f]{6}$/i.test(spec.av.color)) { const col = parseInt(spec.av.color.slice(1), 16); return { name, col, top: 34.5, acc: 23, grip: 2.4, custom: { body: col, dark: new THREE.Color(col).multiplyScalar(.6).getHex(), hat: String(spec.av.hat), suit: String(spec.av.suit) } } }
+ const k = spec && DRIVERS[spec.key] && spec.key !== 'me' ? spec.key : 'bj'; return Object.assign({}, DRIVERS[k], { name, key: k })
+}
+let online = null, sendT = 0;
+function startOnline(info) {
+ if (online && online.sess) online.sess.close();
+ online = { info, sess: null, oppSpec: null, oppReady: false, sentHi: false, oppFin: null, left: false };
+ $('#online').classList.add('hidden'); $('#menu').classList.add('hidden'); $('#waiting').classList.remove('hidden'); $('#waitTxt').textContent = `Connecting to ${info.opp.name}…`;
+ lobbyUI.playing();
+ online.sess = BJSession('kart', info.code, info.oppId, {
+  onReady() { online.sess.send({ t: 'hi', spec: mySpec() }); online.sentHi = true },
+  onMsg(m) {
+   if (m.t === 'hi') { online.oppSpec = m.spec; if (!online.sentHi) { online.sess.send({ t: 'hi', spec: mySpec() }); online.sentHi = true } if (info.iFirst && !online.started) { online.started = true; online.sess.send({ t: 'go' }); startRace({ online: true }) } }
+   else if (m.t === 'go' && !online.started) { online.started = true; startRace({ online: true }) }
+   else if (m.t === 'st' && online.opp) { const o = online.opp; o.tx = +m.x; o.tz = +m.z; o.th = +m.h; o.v = +m.v; o.idx = Math.max(0, Math.min(N - 1, m.i | 0)); o.lap = m.l | 0; o.half = !!m.hf; o.boost = +m.b || 0; o.driftDir = m.dd | 0; o.steer = +m.s || 0 }
+   else if (m.t === 'fin' && online.opp) { online.oppFin = +m.time; online.opp.done = true; online.opp.time = +m.time; if (!finishOrder.includes(online.opp)) finishOrder.push(online.opp); if (!me.done) toast(`${info.opp.name} finished!`); else showResults() }
+  },
+  onLeft() { online.left = true; toast(`${info.opp.name} left the race`); if (mode === 'menu' || !online.started) { $('#waiting').classList.add('hidden'); toMenu() } },
+  onTimeout() { $('#waitTxt').textContent = `${info.opp.name} didn’t connect.`; setTimeout(() => { $('#waiting').classList.add('hidden'); toMenu() }, 2000) }
+ });
+}
+function startRace(opts = {}) {
  for (const r of racers) scene.remove(r.g);
+ if (opts.online) {
+  const iFirst = online.info.iFirst; const mine = makeKart(save.char, driverFromSpec(mySpec(), 'You')), theirs = makeKart('x', driverFromSpec(online.oppSpec, online.info.opp.name));
+  racers = iFirst ? [mine, theirs] : [theirs, mine];
+  racers.forEach((k, i) => { const side = i ? -1 : 1, i0 = N - 6; k.idx = i0; const p = pts[i0].clone().addScaledVector(norm[i0], side * 3.5); k.x = k.tx = p.x; k.z = k.tz = p.z; k.h = k.th = Math.atan2(tang[i0].x, tang[i0].z); k.lap = 0; k.half = false });
+  theirs.remote = true; online.opp = theirs; me = mine; finishOrder = []; raceT = 0; mode = 'count'; count = 3.5; laps = 3; startEngine();
+  ['menu', 'results', 'waiting', 'online'].forEach(x => $('#' + x).classList.add('hidden')); $('#hud').classList.remove('hidden'); $('#touch').classList.toggle('hidden', !mobile); return;
+ }
+ online = null;
  const order = [save.char, ...Object.keys(DRIVERS).filter(k => k !== save.char && k !== 'me')].slice(0, 4);
  racers = order.map((key, i) => { const k = makeKart(key); const row = Math.floor(i / 2), side = i % 2 ? -1 : 1; const i0 = (N - 6 - row * 6) % N; k.idx = i0; const p = pts[i0].clone().addScaledVector(norm[i0], side * 3.5); k.x = p.x; k.z = p.z; k.h = Math.atan2(tang[i0].x, tang[i0].z); k.lap = 0; k.half = false; k.lane = rnd(-3, 3); k.ai = i !== 0; k.skill = DIFF[save.diff] * rnd(.97, 1.02); return k });
  me = racers[0]; finishOrder = []; raceT = 0; mode = 'count'; count = 3.5; laps = 3; startEngine();
  ['menu', 'results'].forEach(x => $('#' + x).classList.add('hidden')); $('#hud').classList.remove('hidden'); $('#touch').classList.toggle('hidden', !mobile);
 }
 function physics(k, dt) {
+ if (k.remote) { const f = Math.min(1, dt * 10); k.x += (k.tx - k.x) * f; k.z += (k.tz - k.z) * f; let dh = k.th - k.h; while (dh > Math.PI) dh -= 6.283; while (dh < -Math.PI) dh += 6.283; k.h += dh * f; return }
  const d = k.d; let steer = 0, gas = 0, brake = 0, drift = false;
  if (k.ai || k.done || k.auto) {
   const ahead = (k.idx + 14) % N; const target = pts[ahead].clone().addScaledVector(norm[ahead], k.lane);
@@ -149,6 +182,7 @@ const progress = k => k.lap * N + (k.idx < N * .6 || k.half ? k.idx : k.idx - N)
 function collide() { for (let i = 0; i < racers.length; i++)for (let j = i + 1; j < racers.length; j++) { const a = racers[i], b = racers[j]; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d < 2.6 && d > .01) { const push = (2.6 - d) / 2; a.x -= dx / d * push; a.z -= dz / d * push; b.x += dx / d * push; b.z += dz / d * push; if (a === me || b === me) bump(.4) } } }
 function place() { const sorted = [...racers].sort((a, b) => (b.done && a.done ? a.time - b.time : b.done ? 1 : a.done ? -1 : progress(b) - progress(a))); return sorted.indexOf(me) + 1 }
 function finishRace() {
+ if (online) { mode = 'finish'; online.sess.send({ t: 'fin', time: me.time }); toast(online.oppFin != null ? 'FINISH! 2nd' : 'FINISH! 1st!'); online.wait = setTimeout(showResults, online.oppFin != null ? 1500 : 20000); if (online.oppFin != null) { clearTimeout(online.wait); setTimeout(showResults, 1500) } return }
  mode = 'finish'; const pos = place(); setTimeout(() => {
   // let everyone else finish on paper
   const rest = racers.filter(r => !r.done).sort((a, b) => progress(b) - progress(a)); rest.forEach((r, i) => { r.done = true; r.time = raceT + 2 + i * 1.6; finishOrder.push(r) });
@@ -159,6 +193,16 @@ function finishRace() {
   $('#rBest').textContent = `Best time (${save.diff}): ${fmt(save.best[save.diff])} · Wins: ${save.wins}`;
   $('#results').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden'); stopEngine();
  }, 2500); toast(pos === 1 ? 'FINISH! 1st!' : `FINISH! ${ord(pos)}`)
+}
+function showResults() {
+ if (!online || online.shown || !me.done) return; online.shown = true; clearTimeout(online.wait);
+ const opp = online.opp; if (!opp.done) { opp.time = null }
+ const all = [me, opp].sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9)); const won = all[0] === me;
+ if (won) save.wins = (save.wins || 0) + 1; LS.set('bj_kart', save);
+ $('#rTitle').textContent = won ? 'You win!' : `${online.info.opp.name} wins`;
+ $('#rList').innerHTML = all.map((r, i) => `<li${r === me ? ' class="me"' : ''}><b>${i + 1}</b><span>${r === me ? 'You' : online.info.opp.name}</span><em>${r.time == null ? (online.left ? 'left' : 'did not finish') : fmt(r.time)}</em></li>`).join('');
+ $('#rBest').textContent = `Online race · Wins: ${save.wins}`;
+ $('#again').textContent = 'Back to online'; $('#results').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden'); stopEngine(); lobbyUI.free();
 }
 const ord = n => n + ['th', 'st', 'nd', 'rd', 'th'][n] || n + 'th';
 const fmt = t => { if (t == null) return '-'; const m = Math.floor(t / 60), s = t % 60; return `${m}:${s.toFixed(2).padStart(5, '0')}` };
@@ -188,10 +232,10 @@ function menuUI() {
  $('#mBest').textContent = save.best[save.diff] ? `Best time (${save.diff}): ${fmt(save.best[save.diff])}` : ''; $('#sndB').textContent = 'Sound: ' + (save.sound ? 'on' : 'off');
 }
 $('#go').onclick = () => { A(); startRace() }; $('#sndB').onclick = () => { save.sound = !save.sound; LS.set('bj_kart', save); if (!save.sound) stopEngine(); menuUI() };
-$('#again').onclick = () => startRace(); $('#toMenu').onclick = () => toMenu(); $('#quit').onclick = () => toMenu();
+$('#again').onclick = () => { if (online) { if (online.sess) online.sess.close(); online = null; $('#again').textContent = 'Race again'; showOnline() } else startRace() }; $('#toMenu').onclick = () => toMenu(); $('#quit').onclick = () => toMenu();
 $('#full').onclick = async () => { const st = $('#stage'); try { if (document.fullscreenElement) await document.exitFullscreen(); else { await st.requestFullscreen(); try { await screen.orientation.lock('landscape') } catch (e) { } } } catch (e) { } };
 if (!document.fullscreenEnabled) $('#full').classList.add('hidden');
-function toMenu() { mode = 'menu'; stopEngine(); ['hud', 'results', 'touch'].forEach(x => $('#' + x).classList.add('hidden')); $('#menu').classList.remove('hidden'); menuUI() }
+function toMenu() { if (online && online.sess) { online.sess.close(); online = null; lobbyUI && lobbyUI.reset() } $('#again').textContent = 'Race again'; ['online', 'waiting'].forEach(x => $('#' + x).classList.add('hidden')); mode = 'menu'; stopEngine(); ['hud', 'results', 'touch'].forEach(x => $('#' + x).classList.add('hidden')); $('#menu').classList.remove('hidden'); menuUI() }
 
 /* ---------- minimap ---------- */
 const mm = $('#mini').getContext('2d'); let mmBounds = null;
@@ -208,12 +252,17 @@ function frame(ts) {
  requestAnimationFrame(frame); const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; if (document.hidden) return; bumpT -= dt;
  if (mode === 'menu') { menuT += dt * .06; const i = Math.floor((menuT % 1) * N), p = pts[i]; cam.position.set(p.x + 30, 22, p.z + 30); cam.lookAt(p.x, 0, p.z); renderer.render(scene, cam); return }
  if (mode === 'count') { count -= dt; const c = Math.ceil(count); if (c !== $('#count')._c) { $('#count')._c = c; $('#count').textContent = c > 0 && c <= 3 ? c : ''; if (c > 0 && c <= 3) beep(440, .2) } if (count <= 0) { mode = 'race'; $('#count').textContent = 'GO!'; beep(880, .4); setTimeout(() => $('#count').textContent = '', 700) } }
- if (mode === 'race' || mode === 'finish') { for (let rep = 0; rep < (window.__ks || 1); rep++) { raceT += dt; for (const k of racers) physics(k, dt); collide() } }
+ if (mode === 'race' || mode === 'finish') { for (let rep = 0; rep < (window.__ks || 1); rep++) { raceT += dt; for (const k of racers) physics(k, dt); if (!online) collide() } }
+ if (online && online.sess && me && (mode === 'race' || mode === 'finish' || mode === 'count')) { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; online.sess.send({ t: 'st', x: +me.x.toFixed(2), z: +me.z.toFixed(2), h: +me.h.toFixed(3), v: +me.v.toFixed(1), i: me.idx, l: me.lap, hf: me.half ? 1 : 0, b: +me.boost.toFixed(2), dd: me.driftDir, s: +me.steer.toFixed(2) }) } }
  for (const k of racers) { k.g.position.set(k.x, 0, k.z); k.g.rotation.y = k.h + (k.driftDir ? k.driftDir * .35 : 0); k.wheels.forEach(w => w.rotation.x += k.v * dt * 2); k.flame.visible = k.boost > 0; k.flame.scale.setScalar(.8 + Math.random() * .5); k.john.head.rotation.y = -k.steer * .3 }
  if (me) { const back = new THREE.Vector3(-Math.sin(me.h) * 9, 4.2, -Math.cos(me.h) * 9); const want = new THREE.Vector3(me.x, 0, me.z).add(back); camPos.lerp(want, Math.min(1, dt * 6)); cam.position.copy(camPos); cam.lookAt(me.x + Math.sin(me.h) * 6, 1.5, me.z + Math.cos(me.h) * 6); cam.fov = 66 + (me.boost > 0 ? 10 : 0) + Math.max(0, me.v - 20) * .3; cam.updateProjectionMatrix() }
  if (eng && me) { const f = 60 + Math.abs(me.v) * 6; eng.o.frequency.setTargetAtTime(f, ac.currentTime, .05); eng.o2.frequency.setTargetAtTime(f * .5, ac.currentTime, .05) }
  if (me && mode !== 'menu') { const pos = place(); $('#pos').innerHTML = `${pos}<sup>${['', 'st', 'nd', 'rd', 'th'][pos]}</sup>`; $('#lap').textContent = `Lap ${Math.min(laps, Math.max(1, me.lap + 1))}/${laps}`; $('#time').textContent = fmt(raceT); $('#spd').textContent = Math.round(Math.abs(me.v) * 3.6) + ' km/h'; $('#drift').style.opacity = me.drift > .9 ? 1 : me.drift > 0 ? .5 : 0; drawMini() }
  renderer.render(scene, cam);
 }
+let lobbyUI = null;
+function showOnline() { $('#menu').classList.add('hidden'); $('#results').classList.add('hidden'); $('#online').classList.remove('hidden'); if (!lobbyUI && window.BJLobby) lobbyUI = BJLobby.mount($('#lobbyBox'), { kind: 'kart', onStart: startOnline }); lobbyUI && lobbyUI.reset() }
+$('#goOnline').onclick = () => { A(); showOnline() }; $('#onlineBack').onclick = () => toMenu();
+if (/online/.test(location.search) || sessionStorage.getItem('bj_accept')) setTimeout(showOnline, 50);
 resize(); menuUI(); $('#loading').classList.add('hidden'); $('#menu').classList.remove('hidden'); requestAnimationFrame(frame);
 window.__kart = { get me() { return me }, get mode() { return mode }, get racers() { return racers }, input, startRace, place };

@@ -98,14 +98,15 @@ let relay=null,conn=null,game=new Chess(),me='white',over=false,cg,code='',isHos
 /* Messages go through ntfy.sh, a free public relay that works over normal HTTPS (port 443),
    so it gets through most school and phone networks. Each game uses its own random topic. */
 const RELAY='https://ntfy.sh/';
+const DBG=/debug/.test(location.search);function dbg(t){if(!DBG)return;let e=document.getElementById('dbg');if(!e){e=document.createElement('pre');e.id='dbg';e.style.cssText='font-size:11px;white-space:pre-wrap;max-height:220px;overflow:auto;background:#000;color:#0f0;padding:6px';document.querySelector('main').appendChild(e)}e.textContent+=new Date().toISOString().slice(14,19)+' '+t+'\n'}
 class Relay{
  constructor(topic,onMsg){this.topic=topic;this.onMsg=onMsg;this.id=myId;this.open=false;this.connect()}
  connect(){this.es=new EventSource(RELAY+this.topic+'/sse');
-  this.es.addEventListener('open',()=>{this.open=true;this.onOpen&&this.onOpen()});
+  this.es.addEventListener('open',()=>{dbg('sse open');this.open=true;this.onOpen&&this.onOpen()});
   this.es.onopen=()=>{this.open=true;this.onOpen&&this.onOpen()};
-  this.es.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);if(!m||m.from===this.id)return;this.onMsg(m)}catch(_){}};
-  this.es.onerror=()=>{this.open=false}}
- send(o){o.from=this.id;return fetch(RELAY+this.topic,{method:'POST',body:JSON.stringify(o)}).catch(()=>{})}
+  this.es.onmessage=e=>{dbg('recv '+String(e.data).slice(0,160));try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);if(!m||m.from===this.id)return;this.onMsg(m)}catch(_){}};
+  this.es.onerror=()=>{this.open=false;dbg('sse error')}}
+ send(o){o.from=this.id;dbg('send '+o.t);return fetch(RELAY+this.topic,{method:'POST',body:JSON.stringify(o)}).then(r=>dbg('sent '+r.status)).catch(e=>dbg('send fail '+e))}
  beacon(o){o.from=this.id;try{navigator.sendBeacon(RELAY+this.topic,JSON.stringify(o))}catch(_){}}
  close(){try{this.es.close()}catch(_){}}
 }

@@ -507,7 +507,9 @@ $('#radioB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPr
 function touchUI() { if (!mobile) return; $('#gasB').classList.toggle('hidden', !P.car); $('#brakeB').classList.toggle('hidden', !P.car); $('#hornB').classList.toggle('hidden', !P.car); $('#radioB').classList.toggle('hidden', !P.car); $('#jumpB').textContent = P.car ? 'DRIFT' : 'JUMP'; $('#pushB').classList.toggle('hidden', !!P.car); $('#carB').textContent = P.car ? 'GET OUT' : 'CAR' }
 function input() {
  if (window.__auto) return window.__auto;
- let f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), r = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0);
+ let f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), r = (K.d || (P.car && K.arrowright) ? 1 : 0) - (K.a || (P.car && K.arrowleft) ? 1 : 0);
+ // on foot the left and right arrows turn the camera, like the Obby (in a car they still steer)
+ if (!P.car) { if (K.arrowleft) camYaw += .04; if (K.arrowright) camYaw -= .04 }
  if (joy.active) { r = joy.x; if (!P.car) f = joy.y }
  if (P.car && mobile) { f = (held.gas ? 1 : 0) - (held.brake ? 1 : 0); if (!joy.active) r = 0 }
  return { f, r, run: !!K.shift, jump: !!K[' '] || held.jump, hand: !!K[' '] || held.jump };

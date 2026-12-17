@@ -330,7 +330,9 @@ $('#ragB').addEventListener('pointerdown', e => { e.preventDefault(); toggleRag(
 function toggleRag() { if (me.rag) { if (me.ragT > .6) me.getUp() } else me.ragdoll(me.vel.clone().add(V(0, 3, 0)), 1.5, true) }
 function ragUI() { $('#ragB').textContent = me.rag ? 'Get up' : 'Ragdoll'; $('#ragK').textContent = me.rag ? 'R: get up' : 'R: ragdoll' }
 function readInput() {
- let f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), r = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0);
+ let f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), r = (K.d ? 1 : 0) - (K.a ? 1 : 0);
+ // left and right arrows turn the camera, like the Obby
+ if (K.arrowleft) camYaw += .04; if (K.arrowright) camYaw -= .04;
  if (joy.active) { f = joy.y; r = joy.x }
  const sx = Math.sin(camYaw), cz = Math.cos(camYaw); // camera sits at yaw behind; forward is away from camera
  let wx = -f * sx + r * cz, wz = -f * cz - r * sx; const l = Math.hypot(wx, wz); if (l > 1) { wx /= l; wz /= l }

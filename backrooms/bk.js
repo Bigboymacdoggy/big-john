@@ -367,7 +367,8 @@ function frame(ts) {
  if (mode === 'play') {
   timeT += dt;
   // move
-  let f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), r = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0); if (joy.active) { f = joy.y; r = joy.x }
+  let f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), r = (K.d ? 1 : 0) - (K.a ? 1 : 0);
+  if (K.arrowleft) P.yaw += 2.2 * dt; if (K.arrowright) P.yaw -= 2.2 * dt; // arrows turn to look around if (joy.active) { f = joy.y; r = joy.x }
   const run = (K.shift || runHeld) && P.stam > .02 && (f || r); const sp = run ? 6.3 : 3.4; const l = Math.min(1, Math.hypot(f, r)) || 0; const n = Math.hypot(f, r) || 1;
   const sx = Math.sin(P.yaw), cz = Math.cos(P.yaw); const mx = (-f * sx + r * cz) / n * l, mz = (-f * cz - r * sx) / n * l;
   P.pos.x += mx * sp * dt; P.pos.z += mz * sp * dt; collide(P.pos); collide(P.pos);

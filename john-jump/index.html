@@ -25,6 +25,7 @@ html,body{margin:0;height:100%;background:#f3ead8;color:#1d1416;font:16px/1.4 In
 <div class="top"><b>John Jump</b><button id="tiltB" hidden>Use tilt</button><button id="snd">Sound on</button><a class="bjhome" href="../#games" aria-label="Back to the Big John home page">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
 <div class="stage"><canvas id="cv" tabindex="0" aria-label="John Jump game"></canvas></div>
 <p class="tip">Keys: ← → or A D. Phone: hold the left or right side of the screen, or turn on tilt. Tap to shoot.</p>
+<script src="../crew2d.js?v=1"></script>
 <script>
 (()=>{
 const cv=document.getElementById('cv'),c=cv.getContext('2d');
@@ -117,7 +118,7 @@ function draw(t){
  if(state==='title'){panel('John Jump',['Bounce as high as you can.','Stomp the crew or shoot them.','Springs and rockets help.'],'Tap to start')}
  if(state==='dead'&&deadT>.6){panel('Game over',[line,`Score ${score}`,score>=best&&score>0?'New best!':`Best ${best}`],'Tap to play again')}
 }
-function crewHead(x,y,k){c.save();c.translate(x,y);const [col,hat]=k;c.fillStyle=col;c.strokeStyle='#1d1416';c.lineWidth=2.5;c.beginPath();c.roundRect?c.roundRect(-22,-20,44,40,12):c.rect(-22,-20,44,40);c.fill();c.stroke();
+function crewHead(x,y,k){if(window.BJCrew&&BJCrew.isReady){const sp=BJCrew.get({bow:'party',chef:'chef',cap:'cowboy',party:'partyhat'}[k[1]]);c.drawImage(sp,x-40,y-52,80,80);return}c.save();c.translate(x,y);const [col,hat]=k;c.fillStyle=col;c.strokeStyle='#1d1416';c.lineWidth=2.5;c.beginPath();c.roundRect?c.roundRect(-22,-20,44,40,12):c.rect(-22,-20,44,40);c.fill();c.stroke();
  c.fillStyle='#111';c.beginPath();c.ellipse(-8,-4,3.5,5,0,0,7);c.ellipse(8,-4,3.5,5,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(-8,-3,1.4,0,7);c.arc(8,-3,1.4,0,7);c.fill();
  c.strokeStyle='#111';c.lineWidth=2.5;c.beginPath();c.moveTo(-10,8);c.lineTo(-4,5);c.lineTo(0,9);c.lineTo(4,5);c.lineTo(10,8);c.stroke();
  if(hat==='bow'){c.fillStyle='#ff2f8f';c.beginPath();c.ellipse(-9,-22,8,5,-.4,0,7);c.ellipse(9,-22,8,5,.4,0,7);c.fill()}

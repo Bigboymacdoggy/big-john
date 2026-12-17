@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;background:#07040a;color:#fff;font:16px/1.4 Inter
 <div class="stage"><canvas id="cv" tabindex="0" aria-label="Pac-John game"></canvas></div>
 <div class="pad"><button class="u" data-d="0,-1" aria-label="Up">▲</button><button class="l" data-d="-1,0" aria-label="Left">◀</button><button class="d" data-d="0,1" aria-label="Down">▼</button><button class="r" data-d="1,0" aria-label="Right">▶</button></div>
 <p class="tip">Arrow keys or WASD to move. Eat a whole pizza to scare the crew, then chase them.</p>
+<script src="../crew2d.js?v=1"></script>
 <script>
 (()=>{
 const MAZE=[
@@ -70,7 +71,7 @@ let ac=null;function tone(f1,f2,d,type='square',v=.05,t0=0){if(muted)return;try{
 let waka=0;const sfx={eat:()=>{waka^=1;tone(waka?330:480,waka?480:330,.07,'triangle',.06)},power:()=>tone(200,800,.4,'sawtooth',.05),ghost:()=>tone(300,1500,.3,'square',.06),die:()=>{for(let i=0;i<8;i++)tone(700-i*70,600-i*70,.12,'square',.05,i*.12)},start:()=>[523,659,784,659,784,1047].forEach((f,i)=>tone(f,f,.15,'square',.05,i*.15)),bonus:()=>tone(600,1200,.2,'triangle',.08),life:()=>[784,988,1175].forEach((f,i)=>tone(f,f,.12,'triangle',.06,i*.1))};
 const sb=document.getElementById('snd');sb.textContent=muted?'Sound off':'Sound on';sb.onclick=()=>{muted=!muted;LS.set('bj_pac_mute',muted);sb.textContent=muted?'Sound off':'Sound on'};
 /* state */
-const CREW=[{name:'Jumbo Janice',col:'#e0569b',hat:'bow',corner:[C-2,-2],home:[9,9],exitDelay:0},{name:'Johnny Johnson',col:'#e8b31a',hat:'chef',corner:[1,-2],home:[8,9],exitDelay:3},{name:'Jeff',col:'#2f9d55',hat:'cap',corner:[C-1,R],home:[10,9],exitDelay:7},{name:'Party John',col:'#2f6fd6',hat:'party',corner:[0,R],home:[9,9],exitDelay:11}];
+const CREW=[{name:'Jumbo Janice',sprite:'party',col:'#e0569b',hat:'bow',corner:[C-2,-2],home:[9,9],exitDelay:0},{name:'Johnny Johnson',sprite:'chef',col:'#e8b31a',hat:'chef',corner:[1,-2],home:[8,9],exitDelay:3},{name:'Jeff',sprite:'cowboy',col:'#2f9d55',hat:'cap',corner:[C-1,R],home:[10,9],exitDelay:7},{name:'Party John',sprite:'partyhat',col:'#2f6fd6',hat:'party',corner:[0,R],home:[9,9],exitDelay:11}];
 let dots,pl,gh,score,lives,level,state='title',stateT=0,fright=0,eatChain=0,modeT=0,scatter=true,bonus=null,dotsEaten=0,extra=false,msg='';
 function resetDots(){dots=MAZE.map(r=>[...r].map(ch=>ch==='.'?1:ch==='o'?2:0))}
 function count(){let n=0;for(const r of dots)for(const v of r)if(v)n++;return n}
@@ -165,8 +166,10 @@ function draw(t){
  if(state==='clear'&&Math.sin(t*12)>0){c.fillStyle='#7fe3ff';c.font='400 20px "Archivo Black",sans-serif';c.fillText('LEVEL CLEAR!',W/2,mid)}
  if(state==='title'||state==='over')panel(state==='title'?['PAC-JOHN','Eat every pizza slice.','Whole pizzas scare the crew.','Tap or press any key']:['GAME OVER','Score '+score,score>=best?'New best!':'Best '+best,'Tap or press any key'],t);
  c.fillStyle='rgba(255,255,255,.5)';c.font='700 11px Inter,sans-serif';c.fillText('Jumbo Janice · Johnny Johnson · Jeff · Party John',W/2,H-12)}
-function drawGhost(g,t){const X=g.px*T+T/2,Y=g.py*T+T/2;c.save();c.translate(X,Y);
+function drawGhost(g,t){const X=g.px*T+T/2,Y=g.py*T+T/2;
  const scared=fright>0&&!g.eaten&&!g.immune&&g.state!=='eyes',flash=scared&&fright<2&&Math.sin(t*16)>0;
+ if(g.state!=='eyes'&&window.BJCrew&&BJCrew.isReady){const sp=BJCrew.get(scared?(flash?'scaredFlash':'scared'):g.sprite);const S=T*1.85,bob=Math.sin(t*10+g.i)*1.2;c.drawImage(sp,X-S/2,Y-S*.66+bob,S,S);return}
+ c.save();c.translate(X,Y);
  if(g.state!=='eyes'){const col=scared?(flash?'#ffffff':'#3b46d6'):g.col;
   c.fillStyle=col;c.beginPath();c.moveTo(-11,10);c.lineTo(-11,-6);c.quadraticCurveTo(-11,-12,-5,-12);c.lineTo(5,-12);c.quadraticCurveTo(11,-12,11,-6);c.lineTo(11,10);for(let k=0;k<4;k++){const x=11-k*5.5;c.lineTo(x-2.75,10-(Math.sin(t*14+k)>0?4:2));c.lineTo(x-5.5,10)}c.closePath();c.fill();
   if(!scared){if(g.hat==='bow'){c.fillStyle='#ff2f8f';c.beginPath();c.ellipse(-5,-13,4,2.6,-.4,0,7);c.ellipse(5,-13,4,2.6,.4,0,7);c.fill()}

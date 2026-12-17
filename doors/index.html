@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>John's Doors | Big John</title>
+<meta name="description" content="A first-person horror game: get through 100 doors of Big John's Hotel. Hide when the lights flicker, don't hog the wardrobe, and run when his eyes are on the walls.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d0607;color:#fff;font:16px/1.4 Inter,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#c8102e}
+.top b{flex:1;font:400 18px/1 "Archivo Black",sans-serif}
+.bjhome{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#c8102e!important;font:800 14px/1 Inter,system-ui,sans-serif;padding:5px 12px 5px 5px;border-radius:999px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}.bjhome img{width:24px;height:24px}
+.wrap{display:flex;justify-content:center;padding:8px}
+#stage{position:relative;width:min(100vw - 16px,(100dvh - 70px)*1.6,1300px);aspect-ratio:16/10;overflow:hidden;border-radius:14px;background:#000;touch-action:none}
+@media (orientation:portrait){#stage{aspect-ratio:3/4;width:min(100vw - 16px,(100dvh - 70px)*.75)}}
+#stage:fullscreen{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0}.hidden{display:none!important}
+#loading{display:grid;place-items:center;background:#0d0607;font-weight:800;z-index:30;text-align:center;padding:20px}
+.card{z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:linear-gradient(rgba(20,4,8,.45),rgba(0,0,0,.85));padding:16px}
+.card h1,.card h2{margin:0;font:400 clamp(34px,7vw,80px)/.95 "Archivo Black",sans-serif;color:#f5d27a;-webkit-text-stroke:2px #2a0a10;text-shadow:0 6px 0 #c8102e,0 12px 0 #5a0815}
+.card h2{font-size:clamp(28px,5vw,56px)}
+.card p{margin:0;font-weight:700;max-width:600px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{background:rgba(0,0,0,.5);border:2px solid rgba(245,210,122,.6);border-radius:12px;padding:.5em 1.2em;font-weight:900;cursor:pointer;text-decoration:none;color:#fff}
+.btn.go{background:#c8102e;border-color:#f5d27a;font-size:clamp(18px,2.6vw,26px);padding:.4em 2em}
+.small{font-size:14px;opacity:.85}
+.who{text-align:left;max-width:600px;font-weight:600}.who b{font-weight:900}
+#hud{pointer-events:none;z-index:5}
+#doorN{position:absolute;left:3%;top:3%;font:400 clamp(20px,3vw,32px)/1 "Archivo Black",sans-serif;color:#f5d27a;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8)}
+#coins{position:absolute;left:3%;top:calc(3% + clamp(26px,3.6vw,40px));font-weight:900;color:#ffd36b;text-shadow:0 2px 0 #000}
+#keyB{position:absolute;left:3%;top:calc(3% + clamp(52px,7vw,72px));background:#ffe14a;color:#1a1014;font-weight:900;font-size:14px;padding:2px 10px;border-radius:6px}
+#cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:2px;background:rgba(255,255,255,.7)}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:rgba(0,0,0,.65);font-weight:900;padding:6px 14px;border-radius:10px;white-space:nowrap}
+.meter{position:absolute;left:50%;transform:translateX(-50%);width:240px;height:10px;border-radius:5px;background:rgba(0,0,0,.6);overflow:hidden}.meter i{display:block;height:100%;width:0}
+#hideM{bottom:60px}#hideM i{background:#ff78be}#battM{bottom:40px}#battM i{background:#fff0b4}
+#hint{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);font-weight:800;font-size:clamp(16px,2.4vw,22px);color:#96d2ff;text-shadow:0 2px 4px #000;text-align:center;width:90%;opacity:0;transition:opacity .25s;z-index:6;pointer-events:none}
+#hint.on{opacity:1}
+#slits{z-index:4;pointer-events:none;background:linear-gradient(#000 0 38%,transparent 38% 41%,#1e140c 41% 43.5%,transparent 43.5% 46.5%,#1e140c 46.5% 49%,transparent 49% 52%,#1e140c 52% 54.5%,transparent 54.5% 57.5%,#1e140c 57.5% 60%,transparent 60% 62%,#000 62%)}
+#pink{z-index:4;pointer-events:none;background:#ff50a0;opacity:0}
+#vig{z-index:4;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,#000 100%)}
+#fx{z-index:7;pointer-events:none;opacity:0}
+#clickHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:800;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:8px;z-index:6;pointer-events:none}
+#touch{z-index:6;pointer-events:none}
+.joy{pointer-events:auto;position:absolute;left:4%;bottom:7%;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.6)}
+.tb{pointer-events:auto;position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.7);font-weight:900;font-size:15px;touch-action:none;color:#fff;background:rgba(0,0,0,.45)}
+#useB{right:4%;bottom:7%;width:90px;height:90px}#lightB{right:calc(4% + 100px);bottom:6%;width:66px;height:66px}
+</style>
+<link rel="stylesheet" href="../mobile.css?v=1">
+</head>
+<body>
+<div class="top"><b>John's Doors</b><a class="bjhome" href="../">&larr; <img src="../head-icon.png" alt="">Big John</a></div>
+<div class="wrap"><div id="stage">
+ <canvas id="gl"></canvas><div id="vig" class="layer"></div><div id="pink" class="layer"></div><div id="slits" class="layer hidden"></div>
+ <div class="layer hidden" id="hud"><div id="doorN">Door 0001</div><div id="coins">0 gold coins</div><div id="keyB" class="hidden">KEY</div><div id="cross"></div><div id="prompt" class="hidden"></div>
+  <div class="meter hidden" id="hideM"><i></i></div><div class="meter hidden" id="battM"><i></i></div></div>
+ <div id="hint"></div><div id="clickHint" class="hidden">Click to look around</div><div id="fx" class="layer"></div>
+ <div class="layer hidden" id="touch"><div class="joy" id="joy"><div id="knob"></div></div><button class="tb" id="useB">USE</button><button class="tb" id="lightB">TORCH</button></div>
+ <div class="layer card hidden" id="menu"><h1>JOHN'S DOORS</h1><p>Big John's Hotel has 100 doors. Get through all of them.<br>When the lights flicker, hide. Don't hog the wardrobe. Don't let the oven ding. And when his eyes are on the walls, run.</p>
+  <div class="row"><button class="btn go" id="playB">Play</button><button class="btn" id="whoB">Meet the hotel</button></div>
+  <div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="full">Full screen</button></div>
+  <p class="small" id="stats"></p><p class="small">Headphones help. Contains jump scares.</p></div>
+ <div class="layer card hidden" id="who"><h2>THE HOTEL</h2>
+  <div class="who"><p><b style="color:#6fe08f">Jeff</b> rushes through when the lights flicker. Hide in a wardrobe.</p><p><b style="color:#ffd04a">Johnny Johnson</b> lives in the ovens. Turn the knob off or leave the kitchen.</p><p><b style="color:#ff8ac4">Jumbo Janice</b> wants the wardrobe. Don't stay inside too long.</p><p><b style="color:#ff6a7f">Big John</b> puts his eyes on the walls before he chases you. Run.</p><p>Some rooms are dark (F for the torch). Locked doors need the key from a drawer in the same room.</p></div>
+  <div class="row"><button class="btn go" id="whoBack">Back</button></div></div>
+ <div class="layer card hidden" id="paused"><h2>PAUSED</h2><div class="row"><button class="btn go" id="resume">Resume</button><button class="btn" id="quitB">Give up</button></div></div>
+ <div class="layer card hidden" id="dead"><h2>YOU DIED</h2><p id="deadT"></p><p id="deadTip" style="color:#96d2ff"></p><div class="row"><button class="btn go" id="retryB">Try again</button><button class="btn" id="menuB">Menu</button></div><p class="small" id="deadBest"></p></div>
+ <div class="layer card hidden" id="won"><h2>YOU ESCAPED!</h2><p id="wonT"></p><div class="row"><button class="btn go" id="againB">Play again</button><button class="btn" id="menuB2">Menu</button></div></div>
+ <div class="layer" id="loading">Checking in…</div>
+</div></div>
+<p class="tip">Keys: WASD move · ←/→ look around · E use · F torch · mouse to look (click first) · Esc pause. Phones: joystick, drag to look, USE and TORCH buttons.</p>
+<script src="../avatar.js?v=1"></script>
+<script type="module" src="doors.js?v=1"></script>
+<script src="../mobile.js?v=1"></script>
+</body>
+</html>

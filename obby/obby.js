@@ -39,7 +39,7 @@ stage(7, () => { Z -= 3; box(0, Y, Z - 5, .8, 1, 10); Z -= 10.4; box(2, Y, Z, 4.
 stage(8, () => { for (let i = 0; i < 6; i++) { Z -= 3.6; box(((i % 3) - 1) * 1.8, Y, Z, 2.4, 1, 2.4, { fade: true, col: 0xf0f0f0 }) } Z -= 2 });
 stage(9, () => { for (let i = 0; i < 7; i++) { Z -= 3; Y += 1.4; box(i % 2 ? 2 : -2, Y, Z, 2.4, 1, 2.4) } Z -= 2 });
 stage(10, () => { Z -= 4; box(0, Y, Z - 8, 7, 1, 18); spinner(0, Y + 1.1, Z - 3, 7, 2); spinner(0, Y + 1.1, Z - 8, 7, -2.4); spinner(0, Y + 1.1, Z - 13, 7, 2.8); Z -= 17 });
-stage(11, () => { for (let i = 0; i < 4; i++) { Z -= 5; box(0, Y + 1, Z, 3, 1, 3, { move: { ax: 'y', amp: 2, sp: 1 + i * .2, ph: i * 1.3 } }) } Y += 0; Z -= 3 });
+stage(11, () => { for (let i = 0; i < 4; i++) { Z -= 4.6; box(0, Y + .6, Z, 3.4, 1, 3.4, { move: { ax: 'y', amp: 1.2, sp: 1, ph: -i * .9 } }) } Y += 0; Z -= 3 });
 stage(12, () => { Z -= 3; box(0, Y - .4, Z - 10, 9, .4, 22, { lava: true }); for (let i = 0; i < 3; i++) { Z -= 6.5; box(0, Y, Z, 2.8, 1, 2.8, { move: { ax: 'x', amp: 2.8, sp: 1.3, ph: i * 2 } }) } Z -= 5 });
 stage(13, () => { Z -= 4; box(0, Y, Z, 3, 1, 3); pad(0, Y + .5, Z); Y += 5; Z -= 4.5; box(0, Y, Z, 2.4, 1, 2.4, { fade: true, col: 0xf0f0f0 }); Z -= 4; box(-2, Y + 1, Z, 2.4, 1, 2.4); Y += 1; pad(-2, Y + .5, Z); Y += 5; Z -= 4.5; box(0, Y, Z, 3, 1, 3); Z -= 2 });
 stage(14, () => { const L = [5.2, 6, 6.6]; for (const g of L) { Z -= g; box(0, Y, Z, 2.4, 1, 2.4) } Z -= 2 });
@@ -79,8 +79,8 @@ function step(dt) {
  if (input.jump && P.ground) { P.vy = 11.5; P.ground = null; tone(300, 600, .1, 'triangle', .05) }
  P.vy -= 30 * dt; if (P.vy < -30) P.vy = -30;
  // move one axis at a time and push out of solids
- P.x += P.vx * dt; for (const b of solids) if (hits(b, P.x, P.y, P.z)) { P.x = P.vx > 0 ? b.x - b.w / 2 - HW - .001 : b.x + b.w / 2 + HW + .001; P.vx = 0 }
- P.z += P.vz * dt; for (const b of solids) if (hits(b, P.x, P.y, P.z)) { P.z = P.vz > 0 ? b.z - b.d / 2 - HW - .001 : b.z + b.d / 2 + HW + .001; P.vz = 0 }
+ P.x += P.vx * dt; for (const b of solids) if (hits(b, P.x, P.y + .35, P.z)) { P.x = P.vx > 0 ? b.x - b.w / 2 - HW - .001 : b.x + b.w / 2 + HW + .001; P.vx = 0 }
+ P.z += P.vz * dt; for (const b of solids) if (hits(b, P.x, P.y + .35, P.z)) { P.z = P.vz > 0 ? b.z - b.d / 2 - HW - .001 : b.z + b.d / 2 + HW + .001; P.vz = 0 }
  const wasGround = P.ground; P.y += P.vy * dt; P.ground = null;
  for (const b of solids) if (hits(b, P.x, P.y, P.z)) { if (P.vy <= 0) { P.y = b.y + b.h / 2; P.vy = 0; P.ground = b; if (b.fade && b.touchT == null) b.touchT = 0 } else { P.y = b.y - b.h / 2 - HH - .001; P.vy = 0 } }
  if (P.ground && !wasGround) tone(120, 80, .06, 'sine', .04);

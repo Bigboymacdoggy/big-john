@@ -41,34 +41,34 @@ const LEVELS = [
  } },
  { id: 'pizza', name: 'Pizza Panic', diff: 'Normal', color: [232, 179, 26], bpm: 140, seed: 11, build() {
   const b = builder(); b.gap(14);
-  b.spike(2).gap(6).spike(3).gap(7).block(2, 1).gap(3).block(2, 2).gap(3).block(2, 3).gap(6);
+  b.spike(2).gap(7).spike(2).gap(7).block(2, 1).gap(3).block(2, 2).gap(3).block(2, 3).gap(6);
   b.spike(1).gap(3).orb(0, 2.2).spike(4).gap(8);
-  b.pad().gap(2).spike(3).gap(3).block(3, 2).gap(6).spike(3).gap(8);
+  b.pad().gap(2).spike(3).gap(3).block(3, 2).gap(6).spike(2).gap(8);
   b.block(8, 1).spikeAt(-6, 1).spikeAt(-2, 1).gap(5).spike(2).gap(8);
-  b.orb(0, 2.4).spike(5).gap(10);
+  b.orb(0, 2.4).spike(4).gap(10);
   // ship section
   b.portal('ship', 9).gap(6);
-  for (let i = 0; i < 4; i++) { b.blockAt(0, 0, 2, 3).blockAt(0, 6, 2, 3); b.gap(8); b.blockAt(0, 0, 2, 5).blockAt(0, 8, 2, 1); b.gap(8) }
+  for (let i = 0; i < 4; i++) { b.blockAt(0, 0, 2, 2.5).blockAt(0, 6.8, 2, 2.2); b.gap(9); b.blockAt(0, 0, 2, 4).blockAt(0, 8.4, 2, .6); b.gap(9) }
   b.blockAt(0, 4, 6, 1).gap(12);
   b.portal('cube').gap(8);
-  b.spike(2).gap(6).spike(3).gap(8).pad().gap(1).spike(4).gap(8);
+  b.spike(2).gap(7).spike(2).gap(8).pad().gap(1).spike(3).gap(8);
   stairs(b, 3, 1, 2); b.spike(2).gap(8);
-  b.spike(1).gap(4).spike(2).gap(5).spike(3).gap(12);
+  b.spike(1).gap(5).spike(2).gap(6).spike(2).gap(12);
   return b.end();
  } },
  { id: 'rush', name: 'Revision Rush', diff: 'Hard', color: [47, 111, 214], bpm: 156, seed: 29, build() {
   const b = builder(); b.gap(14);
-  b.spike(3).gap(5).spike(3).gap(5).block(2, 1).gap(2).block(2, 2).gap(2).spike(2).gap(5);
+  b.spike(2).gap(6).spike(3).gap(6).block(2, 1).gap(2).block(2, 2).gap(2).spike(2).gap(5);
   b.orb(0, 2.2).spike(4).gap(2).orb(0, 2.4).spike(4).gap(7);
   b.block(10, 2).spikeAt(-8, 2).spikeAt(-4, 2).gap(4).spike(3).gap(6);
   b.pad().gap(1).spike(4).gap(4).pad().gap(1).spike(4).gap(7);
-  stairs(b, 4, 1, 1); b.spike(3).gap(7);
+  stairs(b, 4, 1, 3); b.spike(2).gap(7);
   b.portal('ship', 8).gap(6);
-  for (let i = 0; i < 6; i++) { const lo = [1, 3, 2, 4, 1, 3][i]; b.blockAt(0, 0, 2, lo).blockAt(0, lo + 3.6, 2, 8 - lo - 3.6); b.gap(6) }
+  for (let i = 0; i < 6; i++) { const lo = [1, 2.5, 1.5, 3, 1, 2.5][i]; b.blockAt(0, 0, 2, lo).blockAt(0, lo + 4.5, 2, 8 - lo - 4.5); b.gap(8) }
   b.downAt(0, 7).downAt(1, 7).downAt(2, 7).spikeAt(0, 0).spikeAt(1, 0).spikeAt(2, 0).gap(10);
   b.portal('cube').gap(7);
-  b.spike(3).gap(5).orb(0, 2.2).spike(5).gap(6).block(2, 2).gap(1).spike(2).gap(5);
-  b.pad().gap(1).spike(4).gap(6).spike(3).gap(5).spike(3).gap(12);
+  b.spike(2).gap(6).orb(0, 2.2).spike(4).gap(6).block(2, 2).gap(2).spike(2).gap(6);
+  b.pad().gap(1).spike(4).gap(7).spike(3).gap(7).spike(2).gap(12);
   return b.end();
  } }
 ];
@@ -110,8 +110,8 @@ function step(L, s, hold) {
  }
  // spikes
  for (const o of L.near) {
-  if (o.t === 's' && ov(s.x + .2, s.x + .8, o.x + .36, o.x + .64) && ov(s.y + .08, s.y + .86, o.y, o.y + .5)) { s.dead = true; return s }
-  if (o.t === 'd' && ov(s.x + .2, s.x + .8, o.x + .36, o.x + .64) && ov(s.y + .14, s.y + .92, o.y + .5, o.y + 1)) { s.dead = true; return s }
+  if (o.t === 's' && ov(s.x + .24, s.x + .76, o.x + .4, o.x + .6) && ov(s.y + .1, s.y + .86, o.y, o.y + .4)) { s.dead = true; return s }
+  if (o.t === 'd' && ov(s.x + .24, s.x + .76, o.x + .4, o.x + .6) && ov(s.y + .14, s.y + .9, o.y + .6, o.y + 1)) { s.dead = true; return s }
  }
  if (s.x >= L.endX) s.done = true;
  return s;

@@ -35,8 +35,8 @@ const S = {
  musicBox: () => { const notes = [784, 659, 523, 659, 784, 784, 784, 698, 659, 587, 659, 523]; notes.forEach((f, i) => tone(f, f * .995, .5, 'triangle', .07, -.7, i * .38)) },
  laugh: p => { [0, .18, .36].forEach(d => tone(300, 170, .16, 'square', .05, p, d)) }
 };
-function startHum() { const a = A(); if (!a || hum) return; const o = a.createOscillator(), g = a.createGain(), o2 = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 60; o2.type = 'sine'; o2.frequency.value = 43; g.gain.value = .014; o.connect(g); o2.connect(g); g.connect(a.destination); o.start(); o2.start(); hum = { o, o2, g } }
-function stopHum() { if (hum) { try { hum.o.stop(); hum.o2.stop() } catch (e) { } hum = null } }
+function startHum() { droneOn(); const a = A(); if (!a || hum) return; const o = a.createOscillator(), g = a.createGain(), o2 = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 60; o2.type = 'sine'; o2.frequency.value = 43; g.gain.value = .014; o.connect(g); o2.connect(g); g.connect(a.destination); o.start(); o2.start(); hum = { o, o2, g } }
+function stopHum() { droneOff(); if (hum) { try { hum.o.stop(); hum.o2.stop() } catch (e) { } hum = null } }
 
 /* ---------- the world ---------- */
 const scene = new THREE.Scene();
@@ -55,7 +55,7 @@ const L = {
 };
 const baseI = Object.fromEntries(Object.entries(L).map(([k, l]) => [k, l.intensity]));
 const johns = { bj: makeJohn('bj'), party: makeJohn('party'), chef: makeJohn('chef'), cowboy: makeJohn('cowboy') };
-for (const j of Object.values(johns)) scene.add(j.root);
+for (const j of Object.values(johns)) { scene.add(j.root); j.armRest = j.arms.map(a => a.rotation.x) }
 
 /* rooms, cameras, where each animatronic stands */
 const ROOMS = {
@@ -217,7 +217,7 @@ function scare(who) {
  const g = G; if (g.over) return; g.over = true; clearMid(); clearInterval(tickT); stopHum(); setCams(false); $('#call').classList.add('hidden');
  $('#hudL').classList.add('hidden');
  scareWho = who; scareT = 0; const j = johns[who]; j.face('scream'); j.root.visible = true;
- L.office.intensity = baseI.office * 1.4; yawT = yaw; S.scare(); if (navigator.vibrate) try { navigator.vibrate(500) } catch (e) { }
+ L.office.intensity = baseI.office * 1.4; yawT = yaw; S.scare(); $('#scareFx').classList.remove('on'); void $('#scareFx').offsetWidth; $('#scareFx').classList.add('on'); if (navigator.vibrate) try { navigator.vibrate(500) } catch (e) { }
  const lines = { bj: ['Big John got you. He just wanted a hug.', 'Big John: “Pizza time.”', 'Big John came through the left door.'], party: ['Jumbo Janice got you. She just wanted a jumbo hug.', 'Jumbo Janice came through the right door.'], chef: ['Johnny Johnson got you. You’re on the menu now.', 'Johnny Johnson came through the right door.'], cowboy: ['Jeff ran in. Should have watched the Party Room.', 'Jeff got you. Classic Jeff.'] };
  if (g.out) lines.bj = ['The power ran out and Big John found you in the dark.'];
  setTimeout(() => { mode = 'dead'; $('#dead').classList.remove('hidden'); const l = lines[who]; $('#deadTxt').textContent = l[rnd(l.length)] }, save.soft ? 1000 : 1500);
@@ -235,7 +235,7 @@ function begin(n, resume) {
  for (const j of Object.values(johns)) { scene.add(j.root); j.root.scale.setScalar(1) }
  newNight(n);
  if (resume) { Object.assign(G, { t: resume.t, power: resume.power, doorL: resume.doorL, doorR: resume.doorR, ai: resume.ai, hourShown: resume.hourShown, m: resume.m, cow: resume.cow }); G.cow.lastSeen = -9; G.t -= 0; placeAll(); for (const s of ['L', 'R']) G.doorAnim[s] = G['door' + s] ? 1 : 0 }
- clearMid(); setCams(false); yaw = yawT = 0; scareWho = null; mode = 'intro';
+ clearMid(); setCams(false); yaw = yawT = 0; scareWho = null; mode = 'intro'; $('#scareFx').classList.remove('on'); $('#static').classList.remove('burst'); for (const j of Object.values(johns)) j.arms.forEach((a, i) => a.rotation.x = j.armRest[i]); SND.revealed = {}; G.blackout = 0;
  $('#introN').textContent = 'Night ' + n; $('#introT').textContent = resume ? `${Math.floor(G.t / HOUR) || 12}:00 AM · Power ${Math.ceil(G.power)}%` : '12:00 AM'; $('#intro').classList.remove('hidden'); hud();
  setTimeout(() => { $('#intro').classList.add('hidden'); mode = 'play'; startHum(); if (!resume) startCall(n); let last = performance.now(); clearInterval(tickT); tickT = setInterval(() => { const now = performance.now(); tick(Math.min(.25, (now - last) / 1000)); last = now }, 100) }, 2400);
 }
@@ -289,6 +289,7 @@ function render(ts) {
   if (frame % 3 === 0) staticFrame(); return;
  }
  if (!G) return;
+ fxTick(dt, t); monitorFeed();
  // lights flicker
  flick -= dt; if (flick < 0) { flick = Math.random() * 2; }
  const dim = G.out ? 0 : 1;
@@ -297,6 +298,8 @@ function render(ts) {
  L.office.intensity = scareWho ? baseI.office * 1.5 : G.out ? (G.outPhase === 1 ? 0 : 0) : baseI.office * (Math.random() < .01 ? .4 : 1);
  L.doorL.intensity = G.lightL ? 12 : 0; L.doorR.intensity = G.lightR ? 12 : 0;
  amb.intensity = G.out ? .06 : .35; hemi.intensity = G.out ? .03 : .25;
+ // corridor lights stutter when something is coming
+ if (['westCorner', 'DOOR_L'].includes(roomOf('bj')) && Math.random() < .08) L.wh.intensity *= .15; if (['eastCorner', 'DOOR_R'].includes(roomOf('party')) && Math.random() < .08) L.eh.intensity *= .15;
  world.ovenGlow.material.color.setHSL(.06, 1, .35 + Math.random() * .1);
  if (!G.out) world.fan.rotation.z -= dt * 25;
  // doors slide
@@ -309,11 +312,13 @@ function render(ts) {
   scareT += dt; const j = johns[scareWho]; const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)); scareLight.intensity = 6; scareLight.position.copy(officeCam.position).addScaledVector(dir, .3);
   const d = Math.max(1.0, 2.2 - scareT * 4.5); const p = officeCam.position.clone().addScaledVector(dir, d); j.root.position.set(p.x, 1.65 - 2.4 + Math.sin(scareT * 40) * .03, p.z);
   j.root.lookAt(officeCam.position.x, j.root.position.y, officeCam.position.z); j.head.rotation.x = -.15 + Math.sin(scareT * 30) * .05;
-  officeCam.position.x = (Math.random() - .5) * .06 * (save.soft ? .3 : 1); officeCam.position.y = 1.65 + (Math.random() - .5) * .06 * (save.soft ? .3 : 1);
- } else { officeCam.position.set(0, 1.65, 1.9); scareLight.intensity = 0 }
+  const sh = (save.soft ? .3 : 1) * (scareT < 1.1 ? 1 : 0); officeCam.position.x = (Math.random() - .5) * .16 * sh; officeCam.position.y = 1.65 + (Math.random() - .5) * .14 * sh; officeCam.rotation.z = (Math.random() - .5) * .12 * sh;
+  officeCam.fov = 72 - Math.min(1, scareT * 5) * (save.soft ? 6 : 20); officeCam.updateProjectionMatrix(); j.arms.forEach((a, i) => a.rotation.x = -1.9 + Math.sin(scareT * 25 + i) * .2);
+  if (scareT > 1.15 && !save.soft) { renderer.setClearColor(0); renderer.clear(); if (frame % 2 === 0) staticFrame(); $('#static').classList.add('burst'); return }
+ } else { officeCam.position.set(0, 1.65, 1.9); scareLight.intensity = 0; if (officeCam.fov !== 72) { officeCam.fov = 72; officeCam.updateProjectionMatrix() } }
  yaw += (yawT - yaw) * Math.min(1, dt * 6);
  if (!G.cams || scareWho) {
-  officeCam.rotation.set(0, yaw, 0); renderer.toneMappingExposure = G.out ? .5 : 1.05; renderer.render(scene, officeCam);
+  officeCam.rotation.set(0, yaw, scareWho ? officeCam.rotation.z : 0); renderer.toneMappingExposure = G.out ? .5 : 1.05; renderer.render(scene, officeCam);
  } else {
   G.camGlitch = Math.max(0, G.camGlitch - dt);
   if (G.camGlitch > .6) { renderer.setClearColor(0x000000); renderer.clear(); $('#camOff').classList.remove('hidden') }
@@ -321,6 +326,121 @@ function render(ts) {
   if (frame % 2 === 0) staticFrame();
  }
 }
+/* ---------- atmosphere: dust, light shafts, clutter, a live monitor ---------- */
+const FX = {};
+{
+ const ctex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t };
+ const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m };
+ const lamb = (c, o = {}) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o));
+ // dust drifting in the light
+ const N = mobile ? 260 : 520, dp = new Float32Array(N * 3), dv = [];
+ const zones = [[0, 1.6, 0, 2.8, 1.3, 2.4], [0, 1.6, -22, 9, 1.4, 7], [-4.5, 1.6, -8, 1.3, 1.3, 6], [4.5, 1.6, -8, 1.3, 1.3, 6], [0, 2, -27, 5, 1, 2]];
+ for (let i = 0; i < N; i++) { const z = zones[i % zones.length]; dp[i * 3] = z[0] + (Math.random() - .5) * 2 * z[3]; dp[i * 3 + 1] = z[1] + (Math.random() - .5) * 2 * z[4]; dp[i * 3 + 2] = z[2] + (Math.random() - .5) * 2 * z[5]; dv.push(z, Math.random() * 6.28) }
+ const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+ const dotT = ctex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,240,220,1)'); gr.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32) });
+ FX.dust = new THREE.Points(dg, new THREE.PointsMaterial({ size: .035, map: dotT, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(FX.dust); FX.dv = dv;
+ // hanging lamps with fake light shafts
+ const shaftT = ctex(4, 128, (g) => { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128) });
+ FX.lamps = [];
+ const lamp = (x, z, light, col, len = 2.6, r = 1.4) => {
+  const g = new THREE.Group(); g.position.set(x, 3.2, z); scene.add(g);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .5, 4), lamb(0x111111)); cord.position.y = -.25; g.add(cord);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(.28, .22, 14, 1, true), lamb(0x2b2b2b, { side: THREE.DoubleSide })); shade.position.y = -.58; g.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: col })); bulb.position.y = -.66; g.add(bulb);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.22, r, len, 20, 1, true), new THREE.MeshBasicMaterial({ color: col, map: shaftT, transparent: true, opacity: .09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); shaft.position.y = -.66 - len / 2; g.add(shaft);
+  FX.lamps.push({ g, light, bulb, shaft, ph: Math.random() * 6, col: new THREE.Color(col) });
+ };
+ lamp(-6, -21, 'dining', 0xd8e0ff); lamp(0, -21, 'dining', 0xd8e0ff); lamp(6, -21, 'dining', 0xd8e0ff); lamp(-4.5, -9, 'wh', 0xb0b8d0, 2.4, 1); lamp(4.5, -9, 'eh', 0xb0b8d0, 2.4, 1); lamp(0, .4, 'office', 0xffd9a0, 2.3, 1.2);
+ // stage spotlights: cones from the truss down to the band
+ for (const x of [-4, 0, 4]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.1, .9, 2.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb0b0, map: shaftT, transparent: true, opacity: .1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); s.position.set(x, 1.85, -27.6); s.rotation.x = -.35; scene.add(s); FX.lamps.push({ shaft: s, light: 'stage', ph: 0 }) }
+ // cobwebs in corners
+ const webT = ctex(128, 128, (g) => { g.strokeStyle = 'rgba(230,230,230,.55)'; g.lineWidth = 1; for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI / 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 128, Math.sin(a) * 128); g.stroke() } for (let r = 14; r < 128; r += 16) { g.beginPath(); for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2, rr = r + Math.sin(i * 3) * 3; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; i ? g.quadraticCurveTo(Math.cos(a - .1) * (rr - 5), Math.sin(a - .1) * (rr - 5), x, y) : g.moveTo(x, y) } g.stroke() } });
+ const webM = new THREE.MeshBasicMaterial({ map: webT, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .7 });
+ for (const [x, y, z, ry, rz] of [[-2.85, 3.05, 2.85, Math.PI / 2, Math.PI], [2.85, 3.05, -1.85, -Math.PI / 2, Math.PI], [-5.85, 3.05, -13.8, Math.PI / 2, Math.PI], [9.85, 3.05, -29.8, -Math.PI / 2, Math.PI], [-9.85, 3.05, -29.8, Math.PI / 2, -Math.PI / 2], [-17.8, 3.05, -21.2, Math.PI / 2, Math.PI]]) { const w = add(new THREE.PlaneGeometry(.9, .9), webM, x, y, z, ry); w.rotation.z = rz }
+ // claw scratches next to both office doors, and a banner in the dining room
+ const scratchT = ctex(128, 256, (g) => { g.strokeStyle = 'rgba(15,8,8,.75)'; g.lineCap = 'round'; for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { g.lineWidth = 4 - i * .4; g.beginPath(); const x0 = 20 + i * 18 + k * 30, y0 = 20 + k * 110; g.moveTo(x0, y0); g.bezierCurveTo(x0 + 8, y0 + 40, x0 + 4, y0 + 70, x0 + 14, y0 + 100); g.stroke() } });
+ for (const s of [-1, 1]) add(new THREE.PlaneGeometry(.5, 1), new THREE.MeshLambertMaterial({ map: scratchT, transparent: true, depthWrite: false }), s * 3.11, 1.5, -1.3, -s * Math.PI / 2);
+ const banT = ctex(1024, 128, (g, w, h) => { const cols = ['#c8102e', '#ffd23f', '#2f6fd6', '#3ddc84', '#ff3d7f']; for (let i = 0; i < 16; i++) { g.fillStyle = cols[i % 5]; g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64 + 64, 0); g.lineTo(i * 64 + 32, 110); g.fill() } g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, w, h); g.font = '900 64px Impact,Arial Black,sans-serif'; g.fillStyle = '#f4eadb'; g.textAlign = 'center'; g.fillText('HAPPY BIRTHDAY', w / 2, 70) });
+ const ban = add(new THREE.PlaneGeometry(8, 1), new THREE.MeshLambertMaterial({ map: banT, transparent: true, side: THREE.DoubleSide }), 0, 2.7, -14.25); ban.rotation.z = .03;
+ // floor clutter: dropped party hats, a fallen chair, sad balloons
+ for (let i = 0; i < 9; i++) { const h = add(new THREE.ConeGeometry(.09, .22, 10), lamb([0xff3d7f, 0x3dd1ff, 0xffd23f, 0x7cff6b][i % 4]), (Math.random() - .5) * 16, .07, -16 - Math.random() * 10); h.rotation.z = Math.PI / 2; h.rotation.y = Math.random() * 6 }
+ const chair = new THREE.Group(); chair.add(new THREE.Mesh(new THREE.BoxGeometry(.5, .06, .5), lamb(0x5a3d2a))); const back = new THREE.Mesh(new THREE.BoxGeometry(.5, .6, .06), lamb(0x5a3d2a)); back.position.set(0, .3, -.22); chair.add(back); chair.position.set(-4.3, .25, -6); chair.rotation.set(1.4, .6, 0); scene.add(chair);
+ FX.balloons = [];
+ for (const [x, z, c, low] of [[-16.8, -14.2, 0xff3d7f, 0], [-15.6, -13.8, 0x3dd1ff, 0], [-2, -15.2, 0xffd23f, 1], [7.5, -27, 0xc8102e, 0], [-4.4, -3.5, 0xc8102e, 1]]) { const b = add(new THREE.SphereGeometry(.24, 14, 10), new THREE.MeshPhongMaterial({ color: c, shininess: 80 }), x, low ? .5 : 2.7, z); b.scale.y = low ? .75 : 1.15; const st = add(new THREE.CylinderGeometry(.004, .004, low ? .5 : 1.6, 3), lamb(0xdddddd), x, low ? .25 : 1.9, z); FX.balloons.push({ b, st, y: b.position.y, ph: Math.random() * 6 }) }
+ // the face that sometimes looks in through the office window
+ FX.peek = makeJohn('bj'); FX.peek.root.position.set(.3, -.55, -3.2); FX.peek.root.visible = false; FX.peek.face('creepy'); scene.add(FX.peek.root);
+ // glowing eyes for animatronics standing in the dark
+ FX.eyes = {}; for (const k of Object.keys(johns)) { const l = new THREE.PointLight(0xff2030, 0, 1.6, 2); l.position.set(0, .4, .5); johns[k].head.add(l); FX.eyes[k] = l }
+ // the office monitor shows a live feed of the last camera you used
+ FX.rt = new THREE.WebGLRenderTarget(256, 160); FX.rt.texture.colorSpace = THREE.SRGBColorSpace;
+ world.screen.material = new THREE.MeshBasicMaterial({ map: FX.rt.texture, color: 0x9fd8b0 }); FX.monCam = new THREE.PerspectiveCamera(70, 1.6, .1, 60);
+ FX.alarm = new THREE.PointLight(0xff1020, 0, 6, 1.5); FX.alarm.position.set(0, 2.9, 0); scene.add(FX.alarm);
+}
+/* ---------- creepier sound ---------- */
+const SND = { drone: null, whirr: {}, next: 8, beat: 0, revealed: {} };
+function droneOn() {
+ const a = A(); if (!a || SND.drone) return; const g = a.createGain(); g.gain.value = 0; g.connect(a.destination);
+ const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.connect(g);
+ const os = [55, 55.6, 82.4].map((f, i) => { const o = a.createOscillator(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(); return o });
+ const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .07; lg.gain.value = 120; lfo.connect(lg).connect(lp.frequency); lfo.start();
+ const nb = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = Math.random() * 2 - 1;
+ const ns = a.createBufferSource(); ns.buffer = nb; ns.loop = true; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = .6; const ng = a.createGain(); ng.gain.value = .25; ns.connect(bp).connect(ng).connect(g); ns.start();
+ SND.drone = { g, os, lfo, ns };
+ for (const side of ['L', 'R']) { const o = a.createOscillator(), f = a.createBiquadFilter(), gg = a.createGain(), m = a.createOscillator(), mg = a.createGain(); o.type = 'square'; o.frequency.value = side === 'L' ? 92 : 104; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3; m.frequency.value = 7; mg.gain.value = 60; m.connect(mg).connect(o.frequency); gg.gain.value = 0; o.connect(f).connect(gg); out(gg, side === 'L' ? -.85 : .85); o.start(); m.start(); SND.whirr[side] = { o, m, gg } }
+}
+function droneOff() { const d = SND.drone; if (!d) return; try { d.os.forEach(o => o.stop()); d.lfo.stop(); d.ns.stop(); for (const w of Object.values(SND.whirr)) { w.o.stop(); w.m.stop() } } catch (e) { } SND.drone = null; SND.whirr = {} }
+const AMBIENT = [
+ p => { tone(160, 95, 1.6, 'sawtooth', .025, p); noise(1.2, .05, 300, p) },                    // metal creak
+ p => { noise(.15, .25, 900, p); setTimeout(() => noise(.25, .18, 500, p), 180) },               // something falls over
+ p => { [784, 659, 523, 659].forEach((f, i) => tone(f, f * .97, .6, 'triangle', .025, p, i * .5)) }, // music box from far away
+ p => { const a = A(); if (!a) return; const n = a.createBuffer(1, a.sampleRate * 1.4, a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.sin(i / d.length * Math.PI) * (.5 + .5 * Math.sin(i / 900)); const s = a.createBufferSource(); s.buffer = n; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 4; const g = a.createGain(); g.gain.value = .25; s.connect(f).connect(g); out(g, p); s.start() }, // whispering
+ p => { for (let i = 0; i < 4; i++) setTimeout(() => noise(.08, .15, 220, p), i * 520) },          // slow footsteps far off
+ p => { tone(55, 30, 2.2, 'sine', .3, p); }                                                        // deep thud you feel more than hear
+];
+function heartbeat(v) { tone(70, 40, .12, 'sine', .5 * v); setTimeout(() => tone(62, 38, .14, 'sine', .4 * v), 170) }
+/* scares that aren't real: something in the window, the lights cutting out */
+function hallucinate() {
+ const r = Math.random();
+ if (r < .45 && !G.cams) { FX.peek.root.visible = true; FX.peek.face('creepy'); tone(48, 30, .9, 'sine', .5); setTimeout(() => FX.peek.root.visible = false, 380 + rnd(250)) }
+ else if (r < .8) { G.blackout = .9; tone(2000, 1800, .03, 'square', .05); noise(.06, .2, 5000) }
+ else { G.camGlitch = 1.4; burst(); S.laugh(Math.random() * 2 - 1) }
+}
+const gc = document.getElementById('grain').getContext('2d'), gimg = gc.createImageData(200, 125);
+function fxTick(dt, t) {
+ if (frame % 3 === 0) { const d = gimg.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255 } gc.putImageData(gimg, 0, 0) }
+ // dust drifts
+ const p = FX.dust.geometry.attributes.position.array, dv = FX.dv;
+ for (let i = 0; i < p.length / 3; i++) { const z = dv[i * 2], ph = dv[i * 2 + 1]; p[i * 3] += Math.sin(t * .3 + ph) * dt * .05; p[i * 3 + 1] += Math.sin(t * .2 + ph * 2) * dt * .04 - dt * .01; p[i * 3 + 2] += Math.cos(t * .25 + ph) * dt * .05; if (p[i * 3 + 1] < z[1] - z[4]) p[i * 3 + 1] = z[1] + z[4] }
+ FX.dust.geometry.attributes.position.needsUpdate = true; FX.dust.material.opacity = G && G.out ? .05 : .55;
+ // lamps sway and follow their lights
+ for (const l of FX.lamps) { const k = L[l.light] ? L[l.light].intensity / (baseI[l.light] || 1) : 1; if (l.g) { l.g.rotation.z = Math.sin(t * .6 + l.ph) * .03; l.g.rotation.x = Math.cos(t * .5 + l.ph) * .02; l.bulb.material.color.copy(l.col).multiplyScalar(.2 + .8 * Math.min(1, k)) } l.shaft.material.opacity = (l.g ? .085 : .1) * Math.min(1.2, k) }
+ for (const b of FX.balloons) { b.b.position.y = b.y + Math.sin(t * .8 + b.ph) * .05; b.b.rotation.z = Math.sin(t * .4 + b.ph) * .1 }
+ if (!G || mode !== 'play' || G.over) { for (const w of Object.values(SND.whirr)) w.gg.gain.value = 0; return }
+ // drone gets louder through the night
+ const hour = G.t / HOUR; if (SND.drone) SND.drone.g.gain.setTargetAtTime(G.out ? .05 : .025 + hour * .009, A().currentTime, .5);
+ // who is close?
+ const near = s => s === 'L' ? ['bj', 'cowboy'].some(k => roomOf(k) === 'DOOR_L') : ['party', 'chef'].some(k => roomOf(k) === 'DOOR_R');
+ const corner = s => s === 'L' ? roomOf('bj') === 'westCorner' : ['party', 'chef'].some(k => roomOf(k) === 'eastCorner');
+ for (const s of ['L', 'R']) { const w = SND.whirr[s]; if (!w) continue; const v = near(s) ? (G['door' + s] ? .02 : .06) : corner(s) ? .012 : 0; w.gg.gain.setTargetAtTime(G.out ? 0 : v, A().currentTime, .3) }
+ // light stinger the first time you catch someone at the door
+ for (const s of ['L', 'R']) { const on = G['light' + s] && near(s); if (on && !SND.revealed[s]) { SND.revealed[s] = true; noise(.5, .6, 1400, s === 'L' ? -.8 : .8); tone(1500, 900, .5, 'sawtooth', .08, s === 'L' ? -.8 : .8); tone(50, 35, .8, 'sine', .6) } if (!near(s)) SND.revealed[s] = false }
+ // heartbeat when you're in real danger
+ const danger = (near('L') && !G.doorL) || (near('R') && !G.doorR) || G.power < 8 || G.out;
+ SND.beat -= dt; if (danger && SND.beat <= 0) { SND.beat = G.out ? .6 : .85; heartbeat(G.out ? .9 : .6) }
+ // random sounds and the odd hallucination, more as the night goes on
+ SND.next -= dt; if (SND.next <= 0) { SND.next = 7 + Math.random() * (16 - Math.min(8, hour * 1.5)); AMBIENT[rnd(AMBIENT.length)](Math.random() * 1.6 - .8); if (hour >= 1.5 && G.n >= 2 && Math.random() < .12 + G.n * .03) hallucinate() }
+ // eyes glow in the dark
+ for (const k of Object.keys(johns)) { const r = roomOf(k); const dark = G.out || ['westCorner', 'eastCorner', 'DOOR_L', 'DOOR_R', 'westHall', 'eastHall'].includes(r); FX.eyes[k].intensity = dark ? 1.4 + Math.sin(t * 3 + k.length) * .4 : 0 }
+ // they turn to look at the camera you're watching
+ if (G.cams) for (const k of Object.keys(johns)) { if (roomOf(k) !== camRoom) continue; const j = johns[k]; j.watchT = (j.watchT || 0) + dt; const c = camObjs[camRoom].position; const lp = j.root.worldToLocal(c.clone()); const want = Math.atan2(lp.x, lp.z); j.head.rotation.y += (Math.max(-1, Math.min(1, want)) - j.head.rotation.y) * Math.min(1, dt * (j.watchT > 2.5 ? 1.2 : .15)); if (j.watchT > 3 && !j.stared) { j.stared = true; j.face('creepy') } }
+ else for (const j of Object.values(johns)) { j.watchT = 0; j.stared = false }
+ // low-power alarm light
+ FX.alarm.intensity = !G.out && G.power < 20 ? (Math.sin(t * 5) > 0 ? 2.2 : 0) : 0;
+ if (G.blackout > 0) { G.blackout -= dt; L.office.intensity = 0; amb.intensity = .04 }
+}
+let monFrame = 0;
+function monitorFeed() { if (!G || mode !== 'play' || G.cams || G.out) return; if (++monFrame % 8) return; const c = camObjs[camRoom]; FX.monCam.position.copy(c.position); FX.monCam.quaternion.copy(c.quaternion); renderer.setRenderTarget(FX.rt); renderer.render(scene, FX.monCam); renderer.setRenderTarget(null) }
+
 /* ---------- start ---------- */
 buildMap(); staticFrame(); menuUI(); resize();
 $('#loading').classList.add('hidden'); $('#menu').classList.remove('hidden');

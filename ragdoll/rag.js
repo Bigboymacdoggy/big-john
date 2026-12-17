@@ -136,23 +136,23 @@ class John {
   place(this.b.legL, P[7], V().subVectors(P[7], P[9])); place(this.b.legR, P[8], V().subVectors(P[8], P[10]));
   this.tag.position.copy(P[0]).y += 1.1;
  }
- ragdoll(v, spin = 0) {
-  if (this.rag) { for (let i = 0; i < 12; i++) this.O[i].addScaledVector(v, -STEP); return }
-  this.pose(); this.rag = true; this.ragT = 0; this.still = 0;
+ ragdoll(v, spin = 0, mild = false) {
+  if (this.rag) { if (!mild) this.mild = false; for (let i = 0; i < 12; i++) this.O[i].addScaledVector(v, -STEP); return }
+  this.pose(); this.rag = true; this.ragT = 0; this.still = 0; this.mild = mild; this.recover = mild && Math.random() < .4; this.gy = this.pos.y; this.blend = null;
   for (let i = 0; i < 12; i++) { this.O[i].copy(this.P[i]).addScaledVector(v, -STEP); if (spin) { const h = (this.P[i].y - this.pos.y - 1.2) * spin * STEP; this.O[i].x += h * Math.cos(this.yaw); this.O[i].z -= h * Math.sin(this.yaw) } }
   if (this === me) { flop(); ragUI() }
  }
  getUp() {
-  const P = this.P; this.rag = false; this.pos.set(P[2].x, Math.max(P[2].y, P[9].y, P[10].y) + .3, P[2].z); const f = _v.subVectors(P[11], P[2]); this.yaw = Math.atan2(f.x, f.z) || this.yaw; this.vel.set(0, 0, 0); this.airT = 0;
+  const P = this.P; this.blend = { t: 0, from: P.map(v => v.clone()) }; this.rag = false; this.pos.set(P[2].x, Math.max(P[2].y, P[9].y, P[10].y) + .3, P[2].z); const f = _v.subVectors(P[11], P[2]); this.yaw = Math.atan2(f.x, f.z) || this.yaw; this.vel.set(0, 0, 0); this.airT = 0;
   if (this === me) ragUI();
  }
 }
 function nameTag(name) { const c = document.createElement('canvas'); c.width = 256; c.height = 48; const g = c.getContext('2d'); g.font = '800 26px Inter,system-ui,sans-serif'; const w = Math.min(250, g.measureText(name).width + 20); g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect((256 - w) / 2, 4, w, 40, 14); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name.slice(0, 18), 128, 25); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(2.4, .45, 1); s.renderOrder = 10; return s }
 
 /* ================= physics ================= */
-const STEP = 1 / 120, FEET = .45, TOP = 2.3, CR = .45;
+const _zero = new THREE.Vector3(); const STEP = 1 / 120, FEET = .45, TOP = 2.3, CR = .45;
 function charStep(j, dt) {
- const wantSpeed = 9; const w = j.walk; const acc = j.slide ? 1.2 : j.ground ? 16 : 5; if (j.slide) j.vel.addScaledVector(j.slide, 26 * dt); j.slide = null;
+ const wantSpeed = 9; const w = j.blend ? _zero : j.walk; const acc = j.slide ? 1.2 : j.ground ? 16 : 5; if (j.slide) j.vel.addScaledVector(j.slide, 26 * dt); j.slide = null;
  j.vel.x += (w.x * wantSpeed - j.vel.x) * Math.min(1, acc * dt); j.vel.z += (w.z * wantSpeed - j.vel.z) * Math.min(1, acc * dt);
  if (Math.hypot(w.x, w.z) > .1) { const ty = Math.atan2(w.x, w.z); let d = ty - j.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; j.yaw += d * Math.min(1, dt * 14) }
  if (j.jump && j.ground) { j.vel.y = 13; j.ground = false; if (j === me) tone(300, 650, .1, 'triangle', .05) }
@@ -176,7 +176,8 @@ function charStep(j, dt) {
 const sweepVel = (p) => { const r = V(p.x - AR.x, 0, p.z - AR.z); return V(r.z, 0, -r.x).multiplyScalar(sweep.spd) };
 function ragStep(j, dt) {
  const P = j.P, O = j.O; j.ragT += dt;
- for (let i = 0; i < 12; i++) { const p = P[i], o = O[i]; const vx = (p.x - o.x) * .998, vy = (p.y - o.y) * .998, vz = (p.z - o.z) * .998; o.copy(p); p.x += vx; p.y += vy - G * dt * dt; p.z += vz }
+ const VMAX = 60 * dt; for (let i = 0; i < 12; i++) { const p = P[i], o = O[i]; let vx = (p.x - o.x) * .998, vy = (p.y - o.y) * .998, vz = (p.z - o.z) * .998; const sp = Math.hypot(vx, vy, vz); if (sp > VMAX) { vx *= VMAX / sp; vy *= VMAX / sp; vz *= VMAX / sp } o.copy(p); p.x += vx; p.y += vy - G * dt * dt; p.z += vz }
+ muscles(j, dt);
  for (let it = 0; it < 6; it++) {
   for (const [a, b, k, L] of STICKS) { const pa = P[a], pb = P[b]; _v.subVectors(pb, pa); const d = _v.length() || 1e-6;
    if (k < 0) { if (d >= L * (1 + k)) continue; const diff = (d - L * (1 + k)) / d * .5; pa.addScaledVector(_v, diff); pb.addScaledVector(_v, -diff); continue }
@@ -185,7 +186,7 @@ function ragStep(j, dt) {
  let touching = false;
  for (let i = 0; i < 12; i++) {
   const p = P[i], o = O[i], r = RAD[i];
-  for (const c of cols) { const n = sphereBox(p, r, c, _n); if (!n) continue; touching = true;
+  for (const c of cols) { const n = sphereBox(p, r, c, _n); if (!n) continue; touching = true; if (n.y > .6) j.gy = p.y - r;
    const vel = _v.subVectors(p, o); const vn = vel.dot(n);
    if (c.type === 'sweep') { const tv = sweepVel(p).multiplyScalar(STEP * 1.2); o.copy(p).sub(tv).sub(V(0, 5 * STEP, 0)); continue }
    if (c.type === 'tramp' && n.y > .6) { o.set(p.x - vel.x, p.y - 22 * STEP, p.z - vel.z); continue }
@@ -194,15 +195,53 @@ function ragStep(j, dt) {
   }
   if (p.distanceTo(WB.pos) < WB.R + r) { const d = _n.subVectors(p, WB.pos).normalize(); p.copy(WB.pos).addScaledVector(d, WB.R + r); if (WB.vel.length() > 2) { o.copy(p).addScaledVector(WB.vel, -STEP * 1.3) } }
  }
+ j.touch = touching;
  // how still is the body?
  const sp = P[2].distanceTo(O[2]) / dt; if (sp < 1.2 && touching) j.still += dt; else j.still = 0;
  if (P[2].y < -40) respawn(j);
+}
+/* Euphoria-style active ragdoll: the body fights back. It tries to keep its balance and steps
+   to catch itself, windmills its arms in the air, throws its hands out to break a fall, keeps
+   its head up, and squirms on the floor before getting up. */
+function muscles(j, dt) {
+ const P = j.P, t = j.ragT, dt2 = dt * dt;
+ // muscles pull a body part toward a target and push back on the joint they hang from (equal and opposite), so the body can't fly itself around
+ const pull = (i, tx, ty, tz, k, a) => { const p = P[i], f = Math.min(.4, k * dt2); const dx = (tx - p.x) * f, dy = (ty - p.y) * f, dz = (tz - p.z) * f; p.x += dx * .6; p.y += dy * .6; p.z += dz * .6; const q = P[a]; q.x -= dx * .4; q.y -= dy * .4; q.z -= dz * .4 };
+ const vel = V().subVectors(P[1], j.O[1]).multiplyScalar(1 / dt);
+ const up = V().subVectors(P[1], P[2]).normalize(), right = V().subVectors(P[4], P[3]).normalize(), fwd = V().crossVectors(right, up).normalize();
+ const gy = j.gy ?? Math.min(P[9].y, P[10].y);
+ // keep the head up on the neck
+ pull(0, P[1].x + up.x * .6 + fwd.x * .05, P[1].y + up.y * .6, P[1].z + up.z * .6 + fwd.z * .05, 260, 1);
+ // balance: lift the chest and take quick steps to try to stay standing
+ const bal = j.mild ? 1.15 : .3;
+ if (t < bal) {
+  const f = 1 - t / bal; for (const i of [0, 1, 11, 3, 4]) P[i].y += G * .55 * f * dt2;
+  const foot = Math.floor(t / .2) % 2 ? 9 : 10, side = foot === 9 ? -1 : 1;
+  const hv = V(vel.x, 0, vel.z); if (hv.length() > 3) hv.setLength(3);
+  pull(foot, P[2].x + hv.x * .15 + right.x * .22 * side, Math.max(gy + .08, P[foot].y - .05), P[2].z + hv.z * .15 + right.z * .22 * side, 260 * f, foot === 9 ? 7 : 8);
+ }
+ const falling = vel.y < -1.5, low = P[1].y - gy < 1.7;
+ if (falling && low && t < 3.5) { // brace: hands out toward the ground in the direction of the fall
+  const h = V(vel.x, 0, vel.z); if (h.lengthSq() < .5) h.set(fwd.x, 0, fwd.z); h.normalize();
+  for (const [hand, sh] of [[5, 3], [6, 4]]) pull(hand, P[sh].x + h.x * .55, gy + .15, P[sh].z + h.z * .55, 900, sh);
+  pull(0, P[0].x - h.x * .3, P[0].y + .2, P[0].z - h.z * .3, 120, 1); // tuck the head away from the impact
+ } else if (!j.touch && t < 2.5) { // in the air: windmill the arms and cycle the legs
+  for (const [hand, sh, ph] of [[5, 3, 0], [6, 4, Math.PI]]) { const a = t * 13 + ph; pull(hand, P[sh].x + fwd.x * Math.sin(a) * .95 + up.x * Math.cos(a) * .95, P[sh].y + fwd.y * Math.sin(a) * .95 + up.y * Math.cos(a) * .95, P[sh].z + fwd.z * Math.sin(a) * .95 + up.z * Math.cos(a) * .95, 420, sh) }
+  for (const [foot, hip, ph] of [[9, 7, 0], [10, 8, Math.PI]]) { const a = t * 10 + ph; pull(foot, P[hip].x - up.x * .8 + fwd.x * Math.sin(a) * .45, P[hip].y - up.y * .8 + fwd.y * Math.sin(a) * .45, P[hip].z - up.z * .8 + fwd.z * Math.sin(a) * .45, 220, hip) }
+ }
+ // lying down: squirm, kick, try to push up
+ if (j.touch && j.still > .35 && t > 1.2) {
+  j.wT = (j.wT || 0) - dt;
+  if (j.wT <= 0) { j.wT = .45 + Math.random() * .8; j.wI = [5, 6, 9, 10, 5, 6][Math.floor(Math.random() * 6)]; j.wTar = P[j.wI].clone().add(V((Math.random() - .5) * .7, .25 + Math.random() * .35, (Math.random() - .5) * .7)) }
+  if (j.wT > .2) pull(j.wI, j.wTar.x, j.wTar.y, j.wTar.z, 160, 2);
+  if (t > 2.2 && Math.sin(t * 2.1) > .6) { for (const [hand, sh] of [[5, 3], [6, 4]]) pull(hand, P[sh].x, gy + .1, P[sh].z, 220, sh); P[1].y += G * .5 * dt2; P[0].y += G * .5 * dt2 }
+ }
 }
 function bumpJohns() { // standing Johns push each other apart a little; ragdolls knock standing Johns over
  for (let a = 0; a < johns.length; a++) for (let b = a + 1; b < johns.length; b++) {
   const p = johns[a], q = johns[b]; if (p.remote || q.remote) continue;
   if (!p.rag && !q.rag) { const dx = q.pos.x - p.pos.x, dz = q.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d < .9 && d > 1e-4 && Math.abs(q.pos.y - p.pos.y) < 2) { const k = (.9 - d) / d * .5; p.pos.x -= dx * k; p.pos.z -= dz * k; q.pos.x += dx * k; q.pos.z += dz * k } }
-  else if (p.rag !== q.rag) { const r = p.rag ? p : q, s = p.rag ? q : p; const v = _v.subVectors(r.P[2], r.O[2]).multiplyScalar(1 / STEP); if (v.length() > 9) { const d = Math.hypot(r.P[2].x - s.pos.x, r.P[2].z - s.pos.z); if (d < 1.1 && r.P[2].y > s.pos.y - .5 && r.P[2].y < s.pos.y + 2.6) s.ragdoll(v.clone().multiplyScalar(.7).add(V(0, 4, 0)), 2) } }
+  else if (p.rag !== q.rag) { const r = p.rag ? p : q, s = p.rag ? q : p; const v = _v.subVectors(r.P[2], r.O[2]).multiplyScalar(1 / STEP); if (v.length() > 9) { const d = Math.hypot(r.P[2].x - s.pos.x, r.P[2].z - s.pos.z); if (d < 1.1 && r.P[2].y > s.pos.y - .5 && r.P[2].y < s.pos.y + 2.6) s.ragdoll(v.clone().multiplyScalar(.7).add(V(0, 4, 0)), 2, true) } }
  }
 }
 function respawn(j) { j.rag = false; j.pos.set((Math.random() - .5) * 6, 1, (Math.random() - .5) * 6); j.vel.set(0, 0, 0); j.yaw = Math.PI; if (j === me) { ragUI(); toast('Back to spawn') } }
@@ -210,8 +249,8 @@ function push(j) {
  if (j.rag || j.pushT > 0) return; j.pushT = .7; j.pushAnim = .3; let best = null, bd = 2.3; const f = V(Math.sin(j.yaw), 0, Math.cos(j.yaw));
  for (const o of johns) { if (o === j) continue; const op = o.rag ? o.P[2] : o.pos; const d = V(op.x - j.pos.x, 0, op.z - j.pos.z); const dist = d.length(); if (dist > bd || Math.abs(op.y - j.pos.y - (o.rag ? 1 : 0)) > 2.2) continue; if (d.normalize().dot(f) < .35) continue; best = o; bd = dist }
  if (j === me) tone(220, 110, .12, 'square', .05);
- if (!best) return; const v = f.clone().multiplyScalar(17).add(V(0, 7, 0)); noise(.15, .3, 1200);
- if (best.remote) net.push(best, v); else best.ragdoll(v, 3);
+ if (!best) return; const v = f.clone().multiplyScalar(13).add(V(0, 5, 0)); noise(.15, .3, 1200);
+ if (best.remote) net.push(best, v); else best.ragdoll(v, 1.5, true);
  if (j === me) { pushes++; } if (best === me) toast(`${j.name} pushed you`);
 }
 let lastBoom = 0; function boom() { const t = performance.now(); if (t - lastBoom < 300) return; lastBoom = t; noise(.4, .45, 600); tone(90, 40, .4, 'sine', .15) }
@@ -243,7 +282,7 @@ const net = {
  start() {
   if (!window.BJNet) return toast('Online is not available here'); this.on = true; BJNet.start();
   this.unsub = BJNet.on('rag/s/+', m => { if (m.from === BJNet.id) return; this.recv(m) });
-  this.unbox = BJNet.inbox(m => { if (m.t === 'push' && !me.rag) { me.ragdoll(V(m.v[0], m.v[1], m.v[2]), 3); toast(`${m.n || 'Someone'} pushed you`) } });
+  this.unbox = BJNet.inbox(m => { if (m.t === 'push' && !me.rag) { me.ragdoll(V(m.v[0], m.v[1], m.v[2]), 1.5, true); toast(`${m.n || 'Someone'} pushed you`) } });
   BJNet.onStatus(n => { $('#netS').textContent = n ? 'Online' : 'Connecting…' });
  },
  stop() { this.on = false; this.unsub && this.unsub(); this.unbox && this.unbox(); for (const p of this.peers.values()) { scene.remove(p.g); johns = johns.filter(j => j !== p) } this.peers.clear() },
@@ -288,7 +327,7 @@ const endJoy = () => { joy.active = false; joy.x = joy.y = 0; jKnob.style.transf
 function moveJoy(e) { const R = jEl.getBoundingClientRect().width / 2; let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l } jKnob.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / R; joy.y = -dy / R }
 let jumpHeld = false; const jb = $('#jumpB'); jb.addEventListener('pointerdown', e => { e.preventDefault(); jumpHeld = true }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) jb.addEventListener(ev, () => jumpHeld = false);
 $('#ragB').addEventListener('pointerdown', e => { e.preventDefault(); toggleRag() }); $('#pushB').addEventListener('pointerdown', e => { e.preventDefault(); push(me) });
-function toggleRag() { if (me.rag) { if (me.ragT > .6) me.getUp() } else me.ragdoll(me.vel.clone().add(V(0, 3, 0)), 1.5) }
+function toggleRag() { if (me.rag) { if (me.ragT > .6) me.getUp() } else me.ragdoll(me.vel.clone().add(V(0, 3, 0)), 1.5, true) }
 function ragUI() { $('#ragB').textContent = me.rag ? 'Get up' : 'Ragdoll'; $('#ragK').textContent = me.rag ? 'R: get up' : 'R: ragdoll' }
 function readInput() {
  let f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), r = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0);
@@ -325,7 +364,9 @@ function frame(ts) {
   bumpJohns();
  }
  if (n === 8) acc = 0;
- for (const j of johns) { if (j.remote) continue; j.pushT = Math.max(0, j.pushT - dt); j.pushAnim = Math.max(0, j.pushAnim - dt); if (!j.rag) { j.phase += Math.hypot(j.vel.x, j.vel.z) * dt * 1.3; j.pose() } }
+ for (const j of johns) { if (j.remote) continue; j.pushT = Math.max(0, j.pushT - dt); j.pushAnim = Math.max(0, j.pushAnim - dt);
+  if (j.rag && j.recover && j.ragT > .55 && j.ragT < 1.3 && j.P[0].y - Math.min(j.P[9].y, j.P[10].y) > 2 && j.P[1].y - j.P[2].y > .55) { j.getUp(); j.blend.dur = .25; if (j === me) toast('Caught yourself!') }
+  if (!j.rag) { j.phase += Math.hypot(j.vel.x, j.vel.z) * dt * 1.3; j.pose(); if (j.blend) { const B = j.blend; B.t += dt; const d = B.dur || .6, k = Math.min(1, B.t / d), e = k * k * (3 - 2 * k); for (let i = 0; i < 12; i++) j.P[i].lerpVectors(B.from[i], j.P[i], e); if (k >= 1) j.blend = null; j.vel.x *= .8; j.vel.z *= .8 } } }
  if (me.rag && me.ragT > 2.5 && me.still > 1.2 && mode === 'play' && autoUp) me.getUp();
  if (net.on) { net.send(ts); net.tick(dt) }
  for (const j of johns) j.draw();

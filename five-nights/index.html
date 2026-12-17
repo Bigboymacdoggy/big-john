@@ -26,6 +26,10 @@ button{font:inherit;color:inherit}
 #static{position:absolute;inset:0;width:100%;height:100%;opacity:.12;mix-blend-mode:screen;pointer-events:none;z-index:3}
 #static.burst{opacity:.9}
 .scan{position:absolute;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.18) 3px 4px)}
+#scareFx{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0}
+#scareFx.on{animation:scfx 1.3s steps(14) forwards}
+@keyframes scfx{0%{opacity:.9;background:#fff}10%{opacity:.7;background:#c8102e}30%{opacity:0}45%{opacity:.5;background:#300}60%{opacity:.15}80%{opacity:.6;background:#000}100%{opacity:1;background:#000}}
+#grain{position:absolute;inset:0;width:100%;height:100%;opacity:.07;pointer-events:none;z-index:3;mix-blend-mode:overlay}
 .vign{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75))}
 #menu{z-index:10;display:flex;flex-direction:column;justify-content:center;padding:4% 5%;background:linear-gradient(90deg,rgba(0,0,0,.85) 0,rgba(0,0,0,.4) 45%,transparent 70%)}
 #menu h1{font:400 clamp(28px,6.4vw,74px)/.92 "Archivo Black",sans-serif;margin:0 0 4%;color:#efe3e3;text-shadow:0 0 22px #c8102e,0 4px 0 #400;animation:flickT 6s infinite}
@@ -97,7 +101,7 @@ button{font:inherit;color:inherit}
 <p class="tip rot">Turn your phone sideways, or press Full screen on the menu.</p>
 <div class="wrap"><div id="stage">
  <canvas id="gl"></canvas>
- <canvas id="static" width="160" height="100"></canvas><div class="scan"></div><div class="vign"></div>
+ <canvas id="static" width="160" height="100"></canvas><div class="scan"></div><div class="vign"></div><div id="scareFx"></div><canvas id="grain" width="200" height="125"></canvas>
  <div class="layer hidden" id="menu">
   <h1>5 Nights<span>at John’s</span></h1>
   <div class="menu">
@@ -132,7 +136,7 @@ button{font:inherit;color:inherit}
  <div class="layer" id="loading">Loading the pizzeria…</div>
 </div></div>
 <p class="tip">Look left and right by moving to the edges of the screen (or dragging on a phone). Doors and lights use power. Keys: A/D doors, Q/E lights, space cameras.</p>
-<script type="module" src="game.js?v=3"></script>
+<script type="module" src="game.js?v=4"></script>
 <script>setTimeout(()=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('hidden'))l.textContent='Couldn’t start 3D. This game needs WebGL. Try another browser.'},15000)</script>
 </body>
 </html>

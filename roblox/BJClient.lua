@@ -39,7 +39,16 @@ task.spawn(function()
 	local ok, pm = pcall(function() return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")) end)
 	if ok then controls = pm:GetControls(); controls:Disable() end
 end)
-local function setControls(on) if controls then if on then controls:Enable() else controls:Disable() end end end
+local locked = true
+local function setControls(on)
+	locked = not on
+	if controls then if on then controls:Enable() else controls:Disable() end end
+	-- also freeze the character itself, in case the default controls aren't there
+	local ch = player.Character; local h = ch and ch:FindFirstChildOfClass("Humanoid")
+	if h then h.UseJumpPower = true; h.WalkSpeed = on and 16 or 0; h.JumpPower = on and 50 or 0 end
+end
+player.CharacterAdded:Connect(function(ch) ch:WaitForChild("Humanoid", 5); task.wait(.3); setControls(not locked) end)
+task.defer(function() setControls(false) end)
 local function usingPad() local t = UIS:GetLastInputType().Name return t:find("Gamepad") ~= nil end
 
 -- toast messages

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play chess online with a friend | Big John</title>
+<meta name="description" content="Play chess online with a friend: create a game, send the link, and play. Free, no account.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/chessground.base.css">
+<link rel="stylesheet" href="vendor/chessground.brown.css">
+<link rel="stylesheet" href="vendor/chessground.cburnett.css">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#c8102e,#ff5468);--hi:#ffe14a;--bg:light-dark(#fffdf7,#151012);--ink:light-dark(#1d1416,#f6eeee);--mut:light-dark(#6b5a5d,#c3b2b5);--line:light-dark(#ecdfd8,#3a2c2f);--card:light-dark(#fff3ec,#221a1c);--panel:light-dark(#ffffff,#1c1517);--ok:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2{font-family:"Archivo Black",Inter,system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;cursor:pointer;border-radius:12px;padding:0 16px;font-weight:700;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+input,select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px;width:100%}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+header{background:var(--red);color:#fff}
+header .in{max-width:1100px;margin:0 auto;padding:14px clamp(14px,4vw,32px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header img{width:44px}
+header a{color:#fff;font-weight:700}
+header .sp{flex:1}
+main{max-width:1100px;margin:0 auto;padding:18px clamp(12px,4vw,32px) 40px;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+#board{width:100%;aspect-ratio:1}
+.boardbox{position:relative}
+.who{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:700}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--mut)}.dot.on{background:var(--ok)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.panel+.panel{margin-top:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1 1 auto}
+.code{font:400 34px/1 "Archivo Black",sans-serif;letter-spacing:.12em;background:var(--panel);border:2px dashed var(--line);border-radius:12px;padding:10px;text-align:center;margin:8px 0}
+.status{font-weight:800}
+.muted{color:var(--mut);font-size:14px}
+#moves{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;max-height:160px;overflow:auto;margin:8px 0 0;padding-left:22px;columns:2}
+.msgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.msgs button{min-height:36px;font-size:14px;padding:0 10px}
+.toast{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px;font-weight:700;min-height:44px}
+.toast:empty{display:none}
+.promo{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;gap:8px;z-index:20}
+.promo.on{display:flex}.promo button{width:64px;height:64px;font-size:40px;padding:0;background:#fff;color:#000;border:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Chess online</h1><span class="sp"></span><a href="./">Play Big John</a><a href="learn.html">Teach me chess</a><a href="../#chat">Back to Big John</a></div></header>
+<main>
+ <div>
+  <div class="who"><span class="dot" id="themDot"></span><span id="themName">Friend</span></div>
+  <div class="boardbox"><div id="board" class="brown"></div><div class="promo" id="promo"></div></div>
+  <div class="who"><span class="dot on"></span><span>You</span><span class="muted" id="myColour"></span></div>
+ </div>
+ <div>
+  <div class="panel" id="lobby">
+   <h2 style="font-size:22px">Play a friend</h2>
+   <p class="muted" style="margin:6px 0 0">Create a game and send your friend the link or the code. No accounts. Moves go straight between your two devices.</p>
+   <label class="muted" for="col" style="display:block;margin-top:10px">You play</label>
+   <select id="col"><option value="random">Random</option><option value="white">White</option><option value="black">Black</option></select>
+   <div class="row"><button class="go" id="create">Create game</button></div>
+   <div id="hosting" hidden>
+    <p style="margin:12px 0 0;font-weight:700">Send this code to your friend:</p>
+    <div class="code" id="code">······</div>
+    <div class="row"><button id="copy">Copy invite link</button><button id="share" hidden>Share</button></div>
+    <p class="muted" id="hostStatus">Waiting for your friend to join…</p>
+   </div>
+   <hr style="border:0;border-top:2px solid var(--line);margin:16px 0">
+   <label class="muted" for="joinCode">Got a code?</label>
+   <div class="row"><input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7Q2MX" style="flex:2 1 140px;text-transform:uppercase;letter-spacing:.1em"><button class="go" id="join">Join</button></div>
+   <p class="muted" id="joinStatus"></p>
+  </div>
+  <div class="panel" id="gamePanel" hidden>
+   <p class="status" id="status" style="margin:0"></p>
+   <div class="toast" id="toast" aria-live="polite"></div>
+   <div class="msgs" id="msgs"></div>
+   <div class="row"><button id="draw">Offer draw</button><button id="resign">Resign</button><button id="flip">Flip</button></div>
+   <div class="row" id="drawAsk" hidden><button class="go" id="drawYes">Accept draw</button><button id="drawNo">Decline</button></div>
+   <div class="row" id="again" hidden><button class="go" id="rematch">Rematch</button></div>
+   <ol id="moves"></ol>
+  </div>
+  <p class="muted" style="margin-top:12px">Online games connect your two browsers directly using the free PeerJS service. A few school or work networks block this; if it won’t connect, try mobile data or home Wi-Fi.</p>
+ </div>
+</main>
+<script src="vendor/peerjs.min.js"></script>
+<script type="module">
+import {Chessground} from './vendor/chessground.min.js';
+import {Chess} from './vendor/chess.js';
+const $=s=>document.querySelector(s);
+const PREFIX='bigjohn-chess-v1-';
+const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const GLY={w:{q:'\u2655',r:'\u2656',b:'\u2657',n:'\u2658'},b:{q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E'}};
+const QUICK=['Good luck','Nice move','Oops','Hurry up','Good game','Rematch?'];
+let peer=null,conn=null,game=new Chess(),me='white',over=false,cg,code='',isHost=false,wantRematch={me:false,them:false};
+
+function dests(){const d=new Map();if(over||!conn||colour()!==me)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
+function colour(){return game.turn()==='w'?'white':'black'}
+function toast(t){$('#toast').textContent=t}
+function render(){
+ const h=game.history({verbose:true}),m=h[h.length-1];
+ cg.set({fen:game.fen(),orientation:cg.state.orientation,turnColor:colour(),lastMove:m?[m.from,m.to]:undefined,check:game.inCheck()?colour():false,movable:{color:me,dests:dests()}});
+ const s=game.history();let html='';for(let i=0;i<s.length;i+=2)html+=`<li>${s[i]} ${s[i+1]||''}</li>`;$('#moves').innerHTML=html;$('#moves').scrollTop=1e6;
+ if(!over)$('#status').textContent=!conn?'Disconnected':colour()===me?'Your move':'Their move';
+ $('#resign').disabled=$('#draw').disabled=over||!conn;
+}
+function end(text){over=true;$('#status').textContent=text;$('#again').hidden=false;$('#drawAsk').hidden=true;render()}
+function checkEnd(){if(!game.isGameOver())return;
+ if(game.isCheckmate())end(colour()===me?'Checkmate. You lost. Good game.':'Checkmate! You win.');
+ else end('Draw ('+(game.isStalemate()?'stalemate':game.isThreefoldRepetition()?'repetition':game.isInsufficientMaterial()?'not enough pieces':'fifty-move rule')+').');}
+function send(o){try{conn&&conn.open&&conn.send(o)}catch(e){}}
+function startGame(myColour){
+ me=myColour;game=new Chess();over=false;wantRematch={me:false,them:false};
+ $('#lobby').hidden=true;$('#gamePanel').hidden=false;$('#again').hidden=true;$('#drawAsk').hidden=true;toast('');
+ $('#myColour').textContent='('+me+')';$('#themName').textContent='Friend ('+(me==='white'?'black':'white')+')';$('#themDot').classList.add('on');
+ cg.set({orientation:me});render();
+ $('#status').textContent=me==='white'?'Your move':'Their move';
+}
+function onData(d){
+ if(!d||typeof d!=='object')return;
+ if(d.t==='hello'&&!isHost){startGame(d.youAre==='white'?'white':'black');return}
+ if(d.t==='move'){try{game.move({from:d.from,to:d.to,promotion:d.promotion||undefined});toast('');render();checkEnd()}catch(e){send({t:'sync',pgn:game.pgn()})}return}
+ if(d.t==='sync'&&typeof d.pgn==='string'){try{const g=new Chess();g.loadPgn(d.pgn);game=g;render()}catch(e){}return}
+ if(d.t==='resign'){end('They resigned. You win!');return}
+ if(d.t==='drawOffer'&&!over){$('#drawAsk').hidden=false;toast('Your friend offers a draw.');return}
+ if(d.t==='drawYes'){end('Draw agreed.');return}
+ if(d.t==='drawNo'){toast('Draw declined.');return}
+ if(d.t==='msg'&&QUICK.includes(d.m)){toast('Friend: '+d.m);return}
+ if(d.t==='rematch'){wantRematch.them=true;if(wantRematch.me)doRematch();else toast('Your friend wants a rematch.');return}
+}
+function doRematch(){const next=me==='white'?'black':'white';if(isHost)send({t:'hello',youAre:me});startGame(next)}
+function wire(c){
+ conn=c;
+ c.on('data',onData);
+ c.on('close',()=>{conn=null;$('#themDot').classList.remove('on');toast('Your friend disconnected.');render()});
+ c.on('error',()=>{});
+}
+function newCode(){let s='';const r=crypto.getRandomValues(new Uint8Array(6));for(const x of r)s+=ALPHA[x%ALPHA.length];return s}
+function host(){
+ isHost=true;code=newCode();$('#create').disabled=true;$('#hosting').hidden=false;$('#code').textContent=code;$('#hostStatus').textContent='Connecting…';
+ peer=new Peer(PREFIX+code,{debug:0});
+ peer.on('open',()=>{$('#hostStatus').textContent='Waiting for your friend to join… Keep this page open.'});
+ peer.on('connection',c=>{
+  if(conn&&conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}
+  c.on('open',()=>{wire(c);const pref=$('#col').value;const hostCol=pref==='random'?(Math.random()<.5?'white':'black'):pref;
+   c.send({t:'hello',youAre:hostCol==='white'?'black':'white'});startGame(hostCol)});
+ });
+ peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();host();return}$('#hostStatus').textContent='Couldn’t connect ('+e.type+'). Try again, or try another network.';$('#create').disabled=false});
+}
+function join(c0){
+ const c=String(c0||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){$('#joinStatus').textContent='Codes are 6 letters and numbers.';return}
+ isHost=false;code=c;$('#joinStatus').textContent='Connecting…';$('#join').disabled=true;
+ peer=new Peer({debug:0});
+ peer.on('open',()=>{const cn=peer.connect(PREFIX+c,{reliable:true});
+  const to=setTimeout(()=>{if(!conn){$('#joinStatus').textContent='Couldn’t find that game. Check the code, and make sure your friend’s page is still open.';$('#join').disabled=false}},12000);
+  cn.on('open',()=>{clearTimeout(to);wire(cn);$('#joinStatus').textContent='Connected. Starting…'});
+  cn.on('data',d=>{if(d&&d.t==='full'){$('#joinStatus').textContent='That game already has two players.'}});
+ });
+ peer.on('error',e=>{$('#joinStatus').textContent=e.type==='peer-unavailable'?'Couldn’t find that game. Check the code.':'Couldn’t connect ('+e.type+'). Try another network.';$('#join').disabled=false});
+}
+function askPromo(from,to){const box=$('#promo');box.innerHTML='';
+ for(const t of ['q','r','b','n']){const b=document.createElement('button');b.textContent=GLY[me[0]][t];b.onclick=()=>{box.classList.remove('on');play(from,to,t)};box.appendChild(b)}
+ box.classList.add('on')}
+function play(from,to,promotion){let res;try{res=game.move({from,to,promotion})}catch(e){render();return}
+ send({t:'move',from,to,promotion:promotion||null});render();checkEnd()}
+cg=Chessground($('#board'),{orientation:'white',animation:{duration:200},highlight:{lastMove:true,check:true},premovable:{enabled:false},
+ movable:{free:false,showDests:true,events:{after:(from,to)=>{const p=game.get(from);if(p&&p.type==='p'&&(to[1]==='8'||to[1]==='1'))askPromo(from,to);else play(from,to)}}}});
+render();
+$('#create').onclick=host;
+$('#join').onclick=()=>join($('#joinCode').value);
+$('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')join($('#joinCode').value)});
+const link=()=>location.origin+location.pathname+'#'+code;
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('#copy').textContent='Copied!'}catch(e){prompt('Copy this link:',link())}setTimeout(()=>$('#copy').textContent='Copy invite link',1500)};
+if(navigator.share){$('#share').hidden=false;$('#share').onclick=()=>navigator.share({title:'Chess with me',text:'Play chess with me on Big John. Code: '+code,url:link()}).catch(()=>{})}
+$('#resign').onclick=()=>{if(over||!conn)return;send({t:'resign'});end('You resigned.')};
+$('#draw').onclick=()=>{if(over||!conn)return;send({t:'drawOffer'});toast('Draw offered.')};
+$('#drawYes').onclick=()=>{send({t:'drawYes'});end('Draw agreed.')};
+$('#drawNo').onclick=()=>{send({t:'drawNo'});$('#drawAsk').hidden=true;toast('')};
+$('#flip').onclick=()=>cg.toggleOrientation();
+$('#rematch').onclick=()=>{wantRematch.me=true;send({t:'rematch'});if(wantRematch.them)doRematch();else toast('Rematch asked. Waiting for your friend…')};
+$('#msgs').innerHTML=QUICK.map(m=>`<button data-m="${m}">${m}</button>`).join('');
+$('#msgs').querySelectorAll('button').forEach(b=>b.onclick=()=>{send({t:'msg',m:b.dataset.m});toast('You: '+b.dataset.m)});
+addEventListener('beforeunload',e=>{if(conn&&!over){e.preventDefault();e.returnValue=''}});
+const h=location.hash.slice(1);if(/^[A-Z0-9]{6}$/i.test(h)){$('#joinCode').value=h.toUpperCase();join(h)}
+</script>
+</body>
+</html>

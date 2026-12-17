@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big John Wordle</title>
+<meta name="description" content="Guess the five-letter word in six tries. Daily word, unlimited play, and a revision mode with clues from BTEC IT and A-levels.">
+<link rel="icon" href="../head-icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#c8102e,#ff5468);--hi:#ffe14a;--bg:light-dark(#fffdf7,#151012);--ink:light-dark(#1d1416,#f6eeee);--mut:light-dark(#6b5a5d,#c3b2b5);--line:light-dark(#d9cbc4,#4a3a3e);--card:light-dark(#fff3ec,#221a1c);--panel:light-dark(#ffffff,#1c1517);
+ --g:#3a9b4a;--y:#d9a520;--x:light-dark(#857479,#4a3d40);--key:light-dark(#eadcd5,#3a2e31)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+h1,h2{font-family:"Archivo Black",Inter,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select{font:inherit}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+header{background:var(--red);color:#fff}
+header .in{max-width:640px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header img{width:40px}
+header a{color:#fff;font-weight:700;font-size:15px}
+header .sp{flex:1}
+main{flex:1;max-width:520px;width:100%;margin:0 auto;padding:12px 12px 8px;display:flex;flex-direction:column;gap:10px}
+.modes{display:flex;gap:6px}
+.modes button{flex:1;min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.say{display:flex;gap:10px;align-items:center;min-height:52px}
+.say img{width:44px}
+.bubble{flex:1;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:700}
+.bubble:empty{visibility:hidden}
+.clue{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
+.clue b{color:var(--red)}
+.grid{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,340px,calc((100dvh - 430px) * 5 / 6));min-width:250px;margin:0 auto}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.row.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.tile{aspect-ratio:1;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font:400 clamp(22px,7vw,32px)/1 "Archivo Black",sans-serif;text-transform:uppercase;border-radius:6px;user-select:none}
+.tile.filled{border-color:var(--mut);animation:pop .1s}
+@keyframes pop{50%{transform:scale(1.08)}}
+.tile.g,.tile.y,.tile.x{color:#fff;border-color:transparent;animation:flip .45s both}
+.tile.g{background:var(--g)}.tile.y{background:var(--y)}.tile.x{background:var(--x)}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+@media (prefers-reduced-motion:reduce){.tile,.row.shake{animation:none!important}}
+.kb{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-bottom:6px}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:44px;min-height:54px;border:0;border-radius:8px;background:var(--key);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer;text-transform:uppercase;padding:0}
+.k.wide{max-width:68px;flex:1.5;font-size:12px}
+.k.g{background:var(--g);color:#fff}.k.y{background:var(--y);color:#fff}.k.x{background:var(--x);color:#fff}
+.end{display:none;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.end.on{display:block}
+.end h2{font-size:22px}
+.end button{min-height:44px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:800;padding:0 18px;cursor:pointer;margin-top:8px}
+.stats{display:flex;justify-content:center;gap:16px;margin-top:6px;font-size:13px;color:var(--mut)}
+.stats b{display:block;font-size:22px;color:var(--ink)}
+.toast{position:fixed;left:50%;top:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:24px">Big John Wordle</h1><span class="sp"></span><a href="../#chat">Back to Big John</a></div></header>
+<main>
+ <div class="modes" role="group" aria-label="Mode">
+  <button data-m="daily" aria-pressed="true">Daily</button>
+  <button data-m="free" aria-pressed="false">Unlimited</button>
+  <button data-m="rev" aria-pressed="false">Revision</button>
+ </div>
+ <div class="say"><img src="../head.png" alt="Big John"><div class="bubble" id="say" aria-live="polite"></div></div>
+ <div class="clue" id="clue" hidden></div>
+ <div class="grid" id="grid" aria-label="Guesses"></div>
+ <div class="end" id="end" role="status"><h2 id="endT"></h2><p id="endX" style="margin:4px 0"></p><div class="stats" id="stats"></div><button id="again">Play again</button></div>
+ <div class="kb" id="kb" aria-label="Keyboard"></div>
+</main>
+<div class="toast" id="toast" role="alert"></div>
+<script src="words.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* Revision words: five letters, with a clue from the courses on the site */
+const REV=[
+ ['virus','IT','Malware that attaches to files and spreads when they are run.'],['cloud','IT','Storage and services you reach over the internet instead of your own device.'],
+ ['proxy','IT','A server that sits between users and the internet, forwarding requests.'],['pixel','IT','The smallest dot of colour in a digital image.'],
+ ['codec','IT','Software that compresses and decompresses audio or video.'],['cache','IT','Fast storage that keeps copies of data that is used often.'],
+ ['patch','IT','An update that fixes a bug or security hole.'],['audit','IT','A check of a system or log to find problems or misuse.'],
+ ['cyber','IT','To do with computers and the internet, as in ___ security.'],['query','IT','A request to find data in a database.'],
+ ['modem','IT','A device that converts signals so a computer can use a phone or cable line.'],['token','IT','A code or object used to prove identity, e.g. in two-factor login.'],
+ ['input','IT','Data that goes into a system, e.g. from a keyboard.'],['robot','IT','A machine that carries out tasks automatically.'],
+ ['frame','Web','An HTML ___ shows another page inside the current one (iframe).'],['fonts','Web','Typefaces chosen for a website’s text.'],
+ ['links','Web','Clickable connections between web pages.'],['click','Web','The user’s action that triggers an event listener.'],
+ ['trait','Psychology','A stable feature of personality.'],['brain','Psychology','Biopsychology studies how this organ affects behaviour.'],
+ ['nerve','Psychology','A bundle of neurons carrying signals around the body.'],['norms','Psychology','Unwritten rules of a group; deviating from them is one definition of abnormality.'],
+ ['agent','Psychology','Milgram: in the ___ic state we act on behalf of authority.'],['group','Psychology','Asch tested conformity to this.'],
+ ['tudor','History','The royal family of Henry VII, Henry VIII and Elizabeth I.'],['truce','History','An agreement to stop fighting for a time.'],
+ ['siege','History','Surrounding a town or castle to force it to surrender.'],['rebel','History','Someone who rises up against a ruler or government.'],
+ ['union','History','A trade ___ represents workers.'],
+ ['verse','English','Poetry, or a group of lines in a poem.'],['rhyme','English','Words that end with the same sound.'],
+ ['drama','English','Literature written to be performed: plays.'],['novel','English','A long work of prose fiction.'],
+ ['irony','English','When the opposite of what is expected happens or is meant.'],['motif','English','An image or idea that keeps recurring in a text.'],
+ ['genre','English','A category of literature, e.g. tragedy or Gothic.'],['prose','English','Ordinary written language, not poetry.'],
+ ['theme','English','A central idea a text explores.'],['fable','English','A short story with a moral, often with animals.'],
+ ['elegy','English','A poem mourning someone who has died.'],['metre','English','The rhythm pattern of stressed and unstressed syllables in poetry.']
+].filter(r=>r[0].length===5);
+const ANS=WORDS.answers;const OK=new Set([...WORDS.allowed,...REV.map(r=>r[0])]);
+const LINES={
+ start:['Six tries.','Go on then.','Think.','Your move.'],
+ bad:['Not a word.','Is that English?','Nope. Real words only.'],
+ win1:['Hacker.','First go? Suspicious.','No way.'],win:['Not bad.','Fine. You win.','Lucky.','Hm. Good.','Annoying.'],winLate:['Phew.','Close one.','Cutting it fine.'],
+ lose:['Unlucky.','Too bad.','Wow.','Bruh.'],mid:['Hm.','Getting warmer.','Closer.','Think harder.','Oof.']
+};
+let mode=LS.get('bj_wd_mode','daily'),target='',clue=null,rows=[],cur='',done=false,keys={};
+const stats=LS.get('bj_wd_stats',{daily:{p:0,w:0,s:0,b:0,d:[0,0,0,0,0,0]},free:{p:0,w:0,s:0,b:0,d:[0,0,0,0,0,0]},rev:{p:0,w:0,s:0,b:0,d:[0,0,0,0,0,0]}});
+const dayNo=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,0,1))/864e5)};
+function dailyWord(){let x=dayNo()*2654435761>>>0;x^=x>>>13;x=Math.imul(x,1597334677)>>>0;return ANS[x%ANS.length]}
+function say(k,p=1){const b=$('#say');if(Math.random()<p)b.textContent=pick(LINES[k]);else b.textContent=''}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1400)}
+function build(){
+ $('#grid').innerHTML=Array.from({length:6},()=>`<div class="row">${'<div class="tile"></div>'.repeat(5)}</div>`).join('');
+ const R=['qwertyuiop','asdfghjkl','+zxcvbnm-'];
+ $('#kb').innerHTML=R.map(r=>`<div class="kr">${[...r].map(c=>c==='+'?'<button class="k wide" data-k="enter">Enter</button>':c==='-'?'<button class="k wide" data-k="back" aria-label="Delete">Del</button>':`<button class="k" data-k="${c}">${c}</button>`).join('')}</div>`).join('');
+ $('#kb').querySelectorAll('.k').forEach(b=>b.onclick=()=>press(b.dataset.k));
+}
+function score(g,t){const res=Array(5).fill('x'),left={};
+ for(let i=0;i<5;i++){if(g[i]===t[i])res[i]='g';else left[t[i]]=(left[t[i]]||0)+1}
+ for(let i=0;i<5;i++)if(res[i]!=='g'&&left[g[i]]){res[i]='y';left[g[i]]--}
+ return res}
+function paint(){
+ const rs=$('#grid').children;
+ rows.forEach((g,r)=>{const sc=score(g,target);[...rs[r].children].forEach((t,i)=>{t.textContent=g[i];t.className='tile '+sc[i];t.style.animationDelay=(i*.12)+'s';t.setAttribute('aria-label',`${g[i]} ${sc[i]==='g'?'correct':sc[i]==='y'?'wrong place':'not in word'}`)})});
+ if(!done&&rows.length<6){[...rs[rows.length].children].forEach((t,i)=>{t.textContent=cur[i]||'';t.className='tile'+(cur[i]?' filled':'');t.style.animationDelay=''})}
+ const rank={x:1,y:2,g:3};keys={};rows.forEach(g=>score(g,target).forEach((s,i)=>{if((rank[s]||0)>(rank[keys[g[i]]]||0))keys[g[i]]=s}));
+ $('#kb').querySelectorAll('.k[data-k]').forEach(b=>{const s=keys[b.dataset.k];b.className='k'+(b.classList.contains('wide')?' wide':'')+(s?' '+s:'')});
+}
+function save(){LS.set('bj_wd_game_'+mode,{target,rows,done,day:mode==='daily'?dayNo():null,clue})}
+function press(k){
+ if(done)return;
+ if(k==='enter'){
+  if(cur.length<5){shake();toast('Not enough letters');return}
+  if(!OK.has(cur)){shake();say('bad');return}
+  rows.push(cur);cur='';paint();
+  const win=rows[rows.length-1]===target;
+  if(win||rows.length===6)setTimeout(()=>finish(win),650);
+  else if(rows.length>=3)say('mid',.25);else $('#say').textContent='';
+  save();return}
+ if(k==='back'){cur=cur.slice(0,-1);paint();return}
+ if(/^[a-z]$/.test(k)&&cur.length<5){cur+=k;paint()}
+}
+function shake(){const r=$('#grid').children[rows.length];if(!r)return;r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake')}
+function finish(win,silent){
+ done=true;save();
+ if(!silent){const s=stats[mode];s.p++;if(win){s.w++;s.s++;s.b=Math.max(s.b,s.s);s.d[rows.length-1]++}else s.s=0;LS.set('bj_wd_stats',stats)}
+ if(!silent)say(win?(rows.length===1?'win1':rows.length>=5?'winLate':'win'):'lose');
+ $('#endT').textContent=win?`Got it in ${rows.length}`:'Out of guesses';
+ $('#endX').innerHTML=`The word was <b>${target.toUpperCase()}</b>.${clue&&!win?' '+clue:''}`;
+ const s=stats[mode];$('#stats').innerHTML=`<div><b>${s.p}</b>played</div><div><b>${s.p?Math.round(s.w/s.p*100):0}%</b>won</div><div><b>${s.s}</b>streak</div><div><b>${s.b}</b>best</div>`;
+ $('#again').textContent=mode==='daily'?'Play unlimited':'Play again';
+ $('#end').classList.add('on');
+}
+function start(m,fresh){
+ mode=m;LS.set('bj_wd_mode',m);document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ $('#end').classList.remove('on');build();cur='';
+ const sv=LS.get('bj_wd_game_'+m,null);
+ if(!fresh&&sv&&sv.target&&(m!=='daily'||sv.day===dayNo())){target=sv.target;rows=sv.rows||[];done=!!sv.done;clue=sv.clue||null}
+ else{rows=[];done=false;clue=null;
+  if(m==='daily')target=dailyWord();
+  else if(m==='free'){let w;do{w=pick(ANS)}while(w===target);target=w}
+  else{const r=pick(REV);target=r[0];clue=`<b>${r[1]}:</b> ${r[2]}`}
+ }
+ $('#clue').hidden=!clue;$('#clue').innerHTML=clue||'';
+ paint();save();
+ if(done)finish(rows[rows.length-1]===target,true);else if(!rows.length)say('start',.6);else $('#say').textContent='';
+}
+document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>start(b.dataset.m,false));
+$('#again').onclick=()=>start(mode==='daily'?'free':mode,true);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='enter'){e.preventDefault();press('enter')}else if(k==='backspace')press('back');else if(/^[a-z]$/.test(k))press(k)});
+start(mode,false);
+})();
+</script>
+</body>
+</html>

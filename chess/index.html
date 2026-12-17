@@ -23,7 +23,7 @@ button:disabled{opacity:.5;cursor:default}
 select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px;width:100%}
 :focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 header{background:var(--red);color:#fff}
-header .in{max-width:1100px;margin:0 auto;padding:14px clamp(14px,4vw,32px);display:flex;align-items:center;gap:12px}
+header .in{max-width:1100px;margin:0 auto;padding:14px clamp(14px,4vw,32px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header img{width:46px;height:auto}
 header a{color:#fff;font-weight:700}
 header .sp{flex:1}
@@ -80,7 +80,7 @@ footer a{color:inherit}
 </style>
 </head>
 <body>
-<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Chess with Big John</h1><span class="sp"></span><a href="../#chat">← Back to Big John</a></div></header>
+<header><div class="in"><img src="../head-icon.png" alt=""><h1 style="font-size:clamp(22px,5vw,32px)">Chess with Big John</h1><span class="sp"></span><a href="learn.html">Teach me chess</a><a href="online.html">Play a friend online</a><a href="../#chat">Back to Big John</a></div></header>
 <main>
  <div>
   <div class="say top"><img src="../head.png" alt="Big John"><div class="bubble" id="say" aria-live="polite">Fancy a game? Pick how hard you want me to try.</div></div>

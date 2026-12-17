@@ -4,11 +4,11 @@
 import { THREE, makeJohn, $, LS, mobile, needWebGL, makeRenderer, tex, lam, A, soundOn, setSound, fullscreen } from '../3d-common.js';
 needWebGL($('#loading'));
 const { renderer, addCam } = makeRenderer($('#gl'), $('#stage'));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0608); scene.fog = new THREE.Fog(0x0a0608, 5, 30);
 const cam = new THREE.PerspectiveCamera(72, 1.6, .05, 60); cam.rotation.order = 'YXZ'; addCam(cam); scene.add(cam);
-scene.add(new THREE.HemisphereLight(0x9a8070, 0x150a08, .35));
+scene.add(new THREE.HemisphereLight(0x9a8070, 0x150a08, .7));
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = t => t[Math.floor(Math.random() * t.length)];
@@ -82,7 +82,7 @@ const SFX = {
 const loader = new THREE.TextureLoader(); const TEX = {};
 for (const n of ['hotel_wall', 'hotel_carpet', 'hotel_wood', 'hotel_tile', ...PAINT]) { const t = loader.load(n + '.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; TEX[n] = t }
 const repTex = {};
-function rep(name, u, v) { const k = name + u.toFixed(2) + 'x' + v.toFixed(2); if (!repTex[k]) { const t = TEX[name].clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(u, v); t.needsUpdate = true; repTex[k] = t } return repTex[k] }
+function rep(name, u, v) { const k = name + u.toFixed(2) + 'x' + v.toFixed(2); if (!repTex[k]) { const t = TEX[name].clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(u, v); if (t.image) t.needsUpdate = true; repTex[k] = t } return repTex[k] }
 const matCache = {};
 const M = (c, o) => { const k = c + JSON.stringify(o || {}); return matCache[k] || (matCache[k] = lam(c, o)) };
 const wallMat = len => { const n = Math.max(1, Math.round(len / 2.5)); return matCache['w' + n] || (matCache['w' + n] = lam(0xffffff, { map: rep('hotel_wall', n, 1) })) };
@@ -216,12 +216,12 @@ function clearRooms() { for (const k of Object.keys(rooms)) dispose(rooms[k].f);
 function roomAt(z) { for (const k of Object.keys(rooms)) { const r = rooms[k]; if (z <= r.z0 && z > r.z1) return [r, +k] } return [null, null] }
 
 /* ================= lights: a few real lights moved to the nearest lamps ================= */
-const NL = mobile ? 4 : 6; const pls = []; for (let i = 0; i < NL; i++) { const l = new THREE.PointLight(0xffd6aa, 0, 11, 1.4); scene.add(l); pls.push(l) }
+const NL = mobile ? 4 : 6; const pls = []; for (let i = 0; i < NL; i++) { const l = new THREE.PointLight(0xffd6aa, 0, 15, 1.2); scene.add(l); pls.push(l) }
 const torch = new THREE.SpotLight(0xfff6e0, 0, 22, .45, .5, 1.2); cam.add(torch); torch.position.set(.15, -.12, 0); torch.target.position.set(0, -.1, -1); cam.add(torch.target);
 function placeLights() {
  const all = []; for (let k = roomI - 1; k <= roomI + 1; k++) { const r = rooms[k]; if (r) for (const lp of r.lamps) all.push(lp) }
  all.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
- pls.forEach((l, i) => { const lp = all[i]; if (lp) { l.position.set(lp.x, H - .3, lp.z); l.intensity = 6 * lp.cur } else l.intensity = 0 });
+ pls.forEach((l, i) => { const lp = all[i]; if (lp) { l.position.set(lp.x, H - .3, lp.z); l.intensity = 12 * lp.cur } else l.intensity = 0 });
  for (const lp of all) lp.p.material.color.setHex(lp.cur > .5 ? 0xffe6b4 : lp.cur > .05 ? 0x8a7a60 : 0x3c3732);
 }
 function lampsAround(fn) { for (let k = roomI - 2; k <= roomI + 1; k++) { const r = rooms[k]; if (r) r.lamps.forEach(lp => fn(lp, r)) } }
@@ -501,3 +501,5 @@ function frame(ts) {
  renderer.render(scene, cam);
 }
 $('#loading').classList.add('hidden'); menu(); requestAnimationFrame(frame);
+// for testing: window.BJDoors.state()
+window.BJDoors = { state: () => ({ mode, door: doorN, room: roomI, P, rooms, rush: rush && rush.phase, R: rush, chase: !!chase }), startRush: () => startRush(), interact: () => interact() };

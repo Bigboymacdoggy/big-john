@@ -211,6 +211,7 @@ local function bindBack(g, transparent)
 end
 local function myLook() local ok, d = pcall(function() return HttpService:JSONDecode(player:GetAttribute("JohnLook") or "") end) return Look.sanitize(ok and d or nil) end
 local ctx = { UI = UI, toast = toast, back = back, gui = gui, usingPad = usingPad, look = myLook, top = 54, LS = LS, dialog = dialog,
+	online = function() return require(BJ:WaitForChild("Online")) end,
 	-- the website's square header buttons (? , stats, settings) next to "← Big John"
 	headerButton = function(text, fn, image)
 		if not header then return end
@@ -343,6 +344,40 @@ function openAvatar(over)
 	ctx.select(surprise)
 	current.stop = function() end
 end
+
+----------------------------------------------------------------- online challenges (the website's pop-up at the bottom)
+local Online = require(BJ:WaitForChild("Online"))
+local KIND_GAME = { chess = "Chess", c4 = "Connect4", bs = "Battleships", kart = "JohnKart" }
+Online.openGame = function(kind)
+	local id = KIND_GAME[kind]
+	if current and current.id == id then return end
+	if current then back() end
+	for _, g in ipairs(GAMES) do if g.id == id then openGame(g) end end
+end
+local pop
+Online.onChallenged = function(m)
+	if pop then pop:Destroy() end
+	pop = UI.new("Frame", { AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -22), Size = UDim2.fromOffset(420, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = UI.WHITE, ZIndex = 180 }, gui)
+	UI.corner(pop, 18); UI.stroke(pop, UI.RED, 3); UI.pad(pop, 16)
+	Art.icon(pop, { c = "#c8102e" }, 46, { ZIndex = 181 })
+	local t = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 0), Size = UDim2.new(1, -58, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 181 }, pop)
+	UI.list(t, Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
+	UI.text(t, ("<b><font size=\"16\">%s</font></b> challenges you to %s."):format(m.name, Online.KINDNAME[m.kind] or "a game"), 15, { TextColor3 = UI.INK, ZIndex = 182 })
+	local r = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 42), ZIndex = 181 }, t)
+	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalFlex = Enum.UIFlexAlignment.Fill }, r)
+	local n = UI.ghost(r, "Decline", { Size = UDim2.new(0, 10, 1, 0), ZIndex = 182 })
+	local y = UI.button(r, "Accept", { Size = UDim2.new(0, 10, 1, 0), ZIndex = 182 })
+	local bar = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(241, 230, 225), Size = UDim2.new(1, 0, 0, 4), ZIndex = 181 }, t); UI.corner(bar, 2)
+	local fill = UI.new("Frame", { BackgroundColor3 = UI.RED, Size = UDim2.fromScale(1, 1), ZIndex = 182 }, bar); UI.corner(fill, 2)
+	UI.tween(fill, 30, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Linear)
+	local me = pop
+	local function close() if pop == me then pop:Destroy(); pop = nil end end
+	n.Activated:Connect(function() Online.answer(m.from, false); close() end)
+	y.Activated:Connect(function() Online.answer(m.from, true); close() end)
+	task.delay(30, function() if pop == me then Online.answer(m.from, false); close() end end)
+	if UIS.GamepadEnabled then GuiService.SelectedObject = y end
+end
+Online.onChalCancel = function(m) if pop then pop:Destroy(); pop = nil end toast(m.name .. " cancelled the challenge.", 3) end
 
 ----------------------------------------------------------------- start
 local spot = workspace:WaitForChild("MenuSpot", 5)

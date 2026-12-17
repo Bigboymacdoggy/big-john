@@ -115,13 +115,17 @@ return function(root, ctx)
 	local tilesRows = {} -- [r] = { frame, tiles = {} }
 	local keyBtns = {}
 	local tileSize = 56
+	local keyH = 56
 	local function fit()
-		local h = main.AbsoluteSize.Y - (46 + 36 + 40 + 8 * 6) - (subjF.Visible and 40 or 0) - (clueL.Visible and clueL.AbsoluteSize.Y + 8 or 0) - 180 - 8
+		keyH = workspace.CurrentCamera.ViewportSize.Y <= 640 and 48 or 56 -- website: shorter keys on short screens
+		kb.Size = UDim2.new(1, 0, 0, keyH * 3 + 12)
+		for _, r in ipairs(kb:GetChildren()) do if r:IsA("Frame") then r.Size = UDim2.new(1, 0, 0, keyH) end end
+		local h = main.AbsoluteSize.Y - (46 + 36 + 40 + 8 * 6) - (subjF.Visible and 40 or 0) - (clueL.Visible and clueL.AbsoluteSize.Y + 8 or 0) - (keyH * 3 + 12) - 8
 		boardF.Size = UDim2.new(1, 0, 0, math.max(60, h))
 		local w = main.AbsoluteSize.X
 		local gap = 5
 		local t = math.min((math.min(w, 330 * L / 5 + 30) - gap * (L - 1)) / L, (math.max(60, h) - gap * (tries() - 1)) / tries(), L >= 7 and 52 or 62)
-		t = math.max(24, math.floor(t))
+		t = math.max(16, math.floor(t))
 		tileSize = t
 		grid.Size = UDim2.fromOffset(L * t + gap * (L - 1), tries() * t + gap * (tries() - 1))
 		for r, row in pairs(tilesRows) do

@@ -1,165 +1,288 @@
--- Johntris: falling blocks in the crew's colours. Hold, next pieces, ghost piece, levels.
+-- Johntris, ported from the website: same pieces, colours, face blocks, kicks, scoring, speeds, hold and 3 next pieces.
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local COLS, ROWS = 10, 20
-local SHAPES = {
-	I = { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } }, O = { { 1, 0 }, { 2, 0 }, { 1, 1 }, { 2, 1 } }, T = { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } },
-	S = { { 1, 0 }, { 2, 0 }, { 0, 1 }, { 1, 1 } }, Z = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 2, 1 } }, J = { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } }, L = { { 2, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } },
-}
-local CENTRE = { I = { 1.5, 1.5 }, O = { 1.5, .5 }, T = { 1, 1 }, S = { 1, 1 }, Z = { 1, 1 }, J = { 1, 1 }, L = { 1, 1 } }
-local COLOR = { I = Color3.fromRGB(53, 201, 240), O = Color3.fromRGB(245, 197, 24), T = Color3.fromRGB(176, 79, 224), S = Color3.fromRGB(61, 220, 132), Z = Color3.fromRGB(200, 16, 46), J = Color3.fromRGB(47, 111, 214), L = Color3.fromRGB(255, 138, 42) }
-local ORDER = { "I", "O", "T", "S", "Z", "J", "L" }
+local COLS, ROWS, HID = 10, 20, 2
+local SHAPES = { I = { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } }, O = { { 1, 0 }, { 2, 0 }, { 1, 1 }, { 2, 1 } }, T = { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } }, S = { { 1, 0 }, { 2, 0 }, { 0, 1 }, { 1, 1 } }, Z = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 2, 1 } }, J = { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } }, L = { { 2, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } } }
+local KEYS_ORDER = { "I", "O", "T", "S", "Z", "J", "L" }
+local HEX = { I = "#35c9f0", O = "#f5c518", T = "#b04fe0", S = "#3ddc84", Z = "#e8364f", J = "#3b6ff0", L = "#ff8a2a" }
+local function c3(h) local n = tonumber(h:sub(2), 16) return Color3.fromRGB(math.floor(n / 65536), math.floor(n / 256) % 256, n % 256) end
+local KICKS = { { 0, 0 }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { -2, 0 }, { 2, 0 }, { 0, 1 } }
+local BG, BOX, LINE, LABEL, BOARD = Color3.fromRGB(18, 12, 22), Color3.fromRGB(30, 20, 36), Color3.fromRGB(58, 42, 68), Color3.fromRGB(201, 179, 214), Color3.fromRGB(11, 7, 14)
 
 return function(root, ctx)
-	local UI = ctx.UI
+	local UI, LS, Art = ctx.UI, ctx.LS, ctx.UI.Art
+	LS.ready()
+	root.BackgroundColor3 = BG
 	local conns = {}
-	local grid, bag, nextQ = {}, {}, {}
-	local piece, hold, canHold, score, lines, level, over, paused = nil, nil, true, 0, 0, 1, false, false
-	local fallT, held, rep = 0, {}, {}
-	local best = 0
+	local grid, cur, hold, canHold, queue, bag = nil, nil, nil, true, {}, {}
+	local score, lines, level, over, paused, dropT, lockT, clearing = 0, 0, 1, true, false, 0, 0, nil
+	local best = LS.get("bj_tris_best", 0)
+	local flashText, flashTime = "", 0
+	local CS = 30
 
-	local H = math.max(300, root.AbsoluteSize.Y - 150)
-	local CS = math.floor(math.min(H / ROWS, (root.AbsoluteSize.X - 360) / COLS))
-	local wrap = UI.new("Frame", { AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 60), Size = UDim2.fromOffset(COLS * CS + 300, ROWS * CS), BackgroundTransparency = 1 }, root)
-	local boardF = UI.new("Frame", { Position = UDim2.fromOffset(150, 0), Size = UDim2.fromOffset(COLS * CS, ROWS * CS), BackgroundColor3 = Color3.fromRGB(14, 6, 18), BorderSizePixel = 0 }, wrap)
-	UI.stroke(boardF, Color3.fromRGB(123, 63, 209), 3)
-	local cells = {}
-	for y = 1, ROWS do cells[y] = {} for x = 1, COLS do
-		local c = UI.new("Frame", { Position = UDim2.fromOffset((x - 1) * CS, (y - 1) * CS), Size = UDim2.fromOffset(CS - 1, CS - 1), BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(30, 16, 36) }, boardF)
-		cells[y][x] = c
-	end end
-	local function side(x, title, h) local f = UI.new("Frame", { Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(130, h), BackgroundColor3 = UI.CARD, BorderSizePixel = 0 }, wrap); UI.corner(f, 10); UI.label(f, title, 16, { Size = UDim2.new(1, 0, 0, 24) }) return f end
-	local holdF = side(0, "HOLD", 110)
-	local stats = side(0, "", 170); stats.Position = UDim2.fromOffset(0, 124)
-	local statL = UI.label(stats, "", 18, { Size = UDim2.new(1, -10, 1, -10), Position = UDim2.fromOffset(5, 5), Font = UI.BODY, TextYAlignment = Enum.TextYAlignment.Top })
-	local nextF = side(COLS * CS + 170, "NEXT", 300)
-	local function mini(parent, kind, y)
-		local fr = UI.new("Frame", { Position = UDim2.fromOffset(15, y), Size = UDim2.fromOffset(100, 60), BackgroundTransparency = 1 }, parent)
-		if kind then for _, c in ipairs(SHAPES[kind]) do local b = UI.new("Frame", { Position = UDim2.fromOffset(10 + c[1] * 20, 10 + c[2] * 20), Size = UDim2.fromOffset(19, 19), BackgroundColor3 = COLOR[kind], BorderSizePixel = 0 }, fr); UI.corner(b, 4) end end
-		return fr
+	-- block picture: the website draws a face on each block
+	local function block(parent, k, alpha)
+		local id = Art.TRIS and Art.TRIS[k]
+		local b
+		if id then b = UI.new("ImageLabel", { BackgroundTransparency = 1, Image = Art.id(id), ImageTransparency = 1 - (alpha or 1) }, parent)
+		else b = UI.new("Frame", { BackgroundColor3 = c3(HEX[k]), BackgroundTransparency = 1 - (alpha or 1), BorderSizePixel = 0 }, parent); UI.corner(b, 6) end
+		return b
 	end
-	local holdMini, nextMinis = nil, {}
-	local overF = UI.new("Frame", { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.fromOffset(320, 200), BackgroundColor3 = UI.CARD, Visible = false, ZIndex = 5 }, boardF)
-	UI.corner(overF, 16); UI.list(overF, Enum.FillDirection.Vertical, 10)
-	local overT = UI.label(overF, "GAME OVER", 32, { ZIndex = 6 })
-	local overS = UI.label(overF, "", 18, { Font = UI.BODY, ZIndex = 6 })
-	local again = UI.button(overF, "Play again", { ZIndex = 6 })
 
-	local function newGrid() grid = {} for y = 1, ROWS do grid[y] = {} end end
-	local function takeNext()
-		while #nextQ < 4 do
-			if #bag == 0 then bag = table.clone(ORDER) for i = #bag, 2, -1 do local j = math.random(i); bag[i], bag[j] = bag[j], bag[i] end end
-			table.insert(nextQ, table.remove(bag))
-		end
-		return table.remove(nextQ, 1)
+	------------------------------------------------------------ layout
+	local gm = UI.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 1, -10) }, root)
+	local row = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.fromScale(.5, 0), Size = UDim2.fromOffset(600, 600) }, gm)
+	local function box(parent, y, h)
+		local b = UI.new("Frame", { BackgroundColor3 = BOX, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h) }, parent)
+		UI.corner(b, 12); UI.stroke(b, LINE, 2); return b
 	end
-	local function cellsOf(p) local out = {} for _, c in ipairs(p.cells) do out[#out + 1] = { p.x + c[1], p.y + c[2] } end return out end
-	local function fits(p, dx, dy, cs)
-		for _, c in ipairs(cs or p.cells) do
-			local x, y = p.x + c[1] + (dx or 0), p.y + c[2] + (dy or 0)
-			if x < 1 or x > COLS or y > ROWS then return false end
-			if y >= 1 and grid[y][x] then return false end
+	local left = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(110, 500) }, row)
+	local right = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(110, 500) }, row)
+	local holdBox = box(left, 0, 92)
+	UI.label(holdBox, "HOLD", 12, { TextColor3 = LABEL, Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 16), FontFace = UI.B })
+	local holdC = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 24), Size = UDim2.fromOffset(90, 60) }, holdBox)
+	local statVals = {}
+	for i, nme in ipairs({ "SCORE", "LINES", "LEVEL" }) do
+		local b = box(left, 92 + 10 + (i - 1) * 74, 64)
+		UI.label(b, nme, 11, { TextColor3 = LABEL, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 14) })
+		statVals[nme] = UI.label(b, "0", 22, { FontFace = UI.H, TextColor3 = UI.WHITE, Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 28) })
+	end
+	local nextBox = box(right, 0, 220)
+	UI.label(nextBox, "NEXT", 12, { TextColor3 = LABEL, Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 16) })
+	local nextC = {}
+	for i = 1, 3 do nextC[i] = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 24 + (i - 1) * 62), Size = UDim2.fromOffset(90, 60) }, nextBox) end
+	local pauseBox = box(right, 230, 56)
+	local pauseB = UI.button(pauseBox, "Pause", { BackgroundColor3 = Color3.fromRGB(42, 31, 48), TextSize = 14, AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.new(1, -16, 0, 36) })
+	pauseB.Border.Color = Color3.fromRGB(74, 58, 84)
+	local board = UI.new("Frame", { BackgroundColor3 = BOARD, ClipsDescendants = true }, row)
+	UI.corner(board, 10); UI.stroke(board, LINE, 3)
+	local gridLines = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, board)
+	local layer = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, board)
+	local flashL = UI.label(board, "", 34, { FontFace = UI.H, TextColor3 = UI.HI, TextStrokeColor3 = BG, TextStrokeTransparency = 0, Position = UDim2.fromScale(0, .4), Size = UDim2.new(1, 0, 0, 44), ZIndex = 5 })
+	local pauseOv = UI.new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .4, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6 }, board)
+	UI.label(pauseOv, "PAUSED", 36, { FontFace = UI.H, TextColor3 = UI.WHITE, Position = UDim2.fromScale(0, .45), Size = UDim2.new(1, 0, 0, 44), ZIndex = 7 })
+	local overF = UI.new("Frame", { BackgroundColor3 = Color3.fromRGB(10, 6, 14), BackgroundTransparency = .18, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, board)
+	UI.corner(overF, 10); UI.list(overF, Enum.FillDirection.Vertical, 10); UI.pad(overF, 10)
+	local oT = UI.label(overF, "JOHNTRIS", 38, { FontFace = UI.H, TextColor3 = Color3.fromRGB(255, 77, 102), LayoutOrder = 1, ZIndex = 9, TextStrokeColor3 = Color3.fromRGB(85, 0, 0), TextStrokeTransparency = .2 })
+	local oP = UI.label(overF, "Stack the blocks. Clear lines. Don’t reach the top.", 16, { TextColor3 = UI.WHITE, LayoutOrder = 2, ZIndex = 9, AutomaticSize = Enum.AutomaticSize.Y, RichText = true })
+	local goB = UI.button(overF, "Play", { LayoutOrder = 3, ZIndex = 9, TextSize = 17, Size = UDim2.fromOffset(0, 42), AutomaticSize = Enum.AutomaticSize.X })
+	UI.new("UIPadding", { PaddingLeft = UDim.new(0, 24), PaddingRight = UDim.new(0, 24) }, goB)
+	local bestL = UI.label(overF, best > 0 and ("Best: " .. best) or "", 13, { TextColor3 = LABEL, LayoutOrder = 4, ZIndex = 9 })
+	-- phone buttons and the keys line
+	local touch = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 58), Visible = UIS.TouchEnabled }, gm)
+	UI.list(touch, Enum.FillDirection.Horizontal, 8)
+	local keysL = UI.label(gm, "Keys: ← → move · ↑ or X rotate · Z rotate back · ↓ soft drop · Space hard drop · C hold · P pause. Controller: D-pad move · Ⓐ rotate · Ⓧ rotate back · Ⓨ hard drop · LB/RB hold · Start pause.", 12, { FontFace = UI.T, TextColor3 = Color3.fromRGB(169, 152, 179), Size = UDim2.new(1, -20, 0, 34), Visible = not UIS.TouchEnabled })
+
+	local function layout()
+		local H = math.min(gm.AbsoluteSize.Y * .78, 640)
+		if UIS.TouchEnabled then H = math.min(H, gm.AbsoluteSize.Y - 90) end
+		local W = H / 2
+		local narrow = gm.AbsoluteSize.X < 520
+		local sw = narrow and 62 or 110
+		if narrow then H = math.min(H, (gm.AbsoluteSize.X - 160) * 2); W = H / 2 end
+		local gap = narrow and 6 or 14
+		CS = W / COLS
+		row.Size = UDim2.fromOffset(sw * 2 + gap * 2 + W, H)
+		left.Size = UDim2.fromOffset(sw, H); right.Size = UDim2.fromOffset(sw, H); right.Position = UDim2.fromOffset(sw + gap * 2 + W, 0)
+		board.Position = UDim2.fromOffset(sw + gap, 0); board.Size = UDim2.fromOffset(W, H)
+		touch.Position = UDim2.fromOffset(0, H + 12); keysL.Position = UDim2.new(0, 10, 0, H + 10)
+		gridLines:ClearAllChildren()
+		for x = 1, COLS - 1 do UI.new("Frame", { BackgroundColor3 = UI.WHITE, BackgroundTransparency = .95, BorderSizePixel = 0, Position = UDim2.fromOffset(x * CS, 0), Size = UDim2.new(0, 1, 1, 0) }, gridLines) end
+		for y = 1, ROWS - 1 do UI.new("Frame", { BackgroundColor3 = UI.WHITE, BackgroundTransparency = .95, BorderSizePixel = 0, Position = UDim2.fromOffset(0, y * CS), Size = UDim2.new(1, 0, 0, 1) }, gridLines) end
+	end
+	table.insert(conns, gm:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout))
+	layout()
+
+	------------------------------------------------------------ the game (same rules as the website)
+	local function rot(cells, dir, k)
+		local n = k == "I" and 4 or 3
+		if k == "O" then return cells end
+		local out = {}
+		for i, c in ipairs(cells) do local x, y = c[1], c[2]; out[i] = dir > 0 and { n - 1 - y, x } or { y, n - 1 - x } end
+		return out
+	end
+	local function newPiece(k) local cells = {} for i, c in ipairs(SHAPES[k]) do cells[i] = { c[1], c[2] } end return { k = k, cells = cells, x = 3, y = 0 } end
+	local function refill()
+		if #bag == 0 then bag = table.clone(KEYS_ORDER); for i = #bag, 2, -1 do local j = math.random(i); bag[i], bag[j] = bag[j], bag[i] end end
+		return table.remove(bag)
+	end
+	local function fits(p, dx, dy, cells)
+		dx, dy, cells = dx or 0, dy or 0, cells or p.cells
+		for _, c in ipairs(cells) do
+			local x, y = p.x + c[1] + dx, p.y + c[2] + dy
+			if x < 0 or x >= COLS or y >= ROWS + HID then return false end
+			if y >= 0 and grid[y + 1][x + 1] then return false end
 		end
 		return true
 	end
-	local function spawn(kind)
-		local cs = {} for _, c in ipairs(SHAPES[kind]) do cs[#cs + 1] = { c[1], c[2] } end
-		piece = { kind = kind, cells = cs, x = 4, y = 0 }
-		if not fits(piece) then over = true; overF.Visible = true; best = math.max(best, score); overS.Text = ("Score %d · Best %d"):format(score, best); ctx.select(again) end
+	local function stats() statVals.SCORE.Text = tostring(score); statVals.LINES.Text = tostring(lines); statVals.LEVEL.Text = tostring(level) end
+	local function mini(holder, k, dim)
+		holder:ClearAllChildren(); if not k then return end
+		local cells = SHAPES[k]; local minx, maxx, miny, maxy = 9, -9, 9, -9
+		for _, c in ipairs(cells) do minx = math.min(minx, c[1]); maxx = math.max(maxx, c[1]); miny = math.min(miny, c[2]); maxy = math.max(maxy, c[2]) end
+		local s = 17; local w, h = (maxx - minx + 1), (maxy - miny + 1)
+		local ox, oy = (90 - w * s) / 2 - minx * s, (60 - h * s) / 2 - miny * s
+		for _, c in ipairs(cells) do local b = block(holder, k, dim and .4 or 1); b.Position = UDim2.fromOffset(ox + c[1] * s, oy + c[2] * s); b.Size = UDim2.fromOffset(s, s) end
 	end
-	local function rotate(dir)
-		if not piece or piece.kind == "O" then return end
-		local c0 = CENTRE[piece.kind]; local cs = {}
-		for _, c in ipairs(piece.cells) do local x, y = c[1] - c0[1], c[2] - c0[2]; cs[#cs + 1] = { math.floor(c0[1] - y * dir + .5), math.floor(c0[2] + x * dir + .5) } end
-		for _, kick in ipairs({ 0, -1, 1, -2, 2 }) do
-			if fits(piece, kick, 0, cs) then piece.cells = cs; piece.x += kick; return end
-		end
-	end
-	local function lock()
-		for _, c in ipairs(cellsOf(piece)) do if c[2] < 1 then over = true else grid[c[2]][c[1]] = piece.kind end end
-		local cleared = 0
-		local y = ROWS
-		while y >= 1 do
-			local full = true for x = 1, COLS do if not grid[y][x] then full = false break end end
-			if full then table.remove(grid, y); table.insert(grid, 1, {}); cleared += 1 else y -= 1 end
-		end
-		if cleared > 0 then
-			lines += cleared; score += ({ 100, 300, 500, 800 })[math.min(4, cleared)] * level; level = math.floor(lines / 10) + 1
-			if cleared >= 4 then ctx.toast("JOHNTRIS! Big John is speechless.") end
-		end
-		canHold = true
-		if over then overF.Visible = true; best = math.max(best, score); overS.Text = ("Score %d · Best %d"):format(score, best); ctx.select(again) return end
-		spawn(takeNext())
-	end
-	local function step() if fits(piece, 0, 1) then piece.y += 1 return true end lock() return false end
-	local function hardDrop() local n = 0 while fits(piece, 0, 1) do piece.y += 1; n += 1 end score += n * 2; lock() end
-	local function doHold()
-		if not canHold then return end
-		canHold = false; local k = piece.kind
-		if hold then spawn(hold) else spawn(takeNext()) end
-		hold = k
-	end
-	local function draw()
-		for y = 1, ROWS do for x = 1, COLS do local k = grid[y][x]; local c = cells[y][x]; c.BackgroundColor3 = k and COLOR[k] or Color3.fromRGB(30, 16, 36); c.BackgroundTransparency = 0 end end
-		if piece and not over then
-			local gy = 0 while fits(piece, 0, gy + 1) do gy += 1 end
-			for _, c in ipairs(cellsOf(piece)) do local y = c[2] + gy if y >= 1 then local cell = cells[y][c[1]]; cell.BackgroundColor3 = COLOR[piece.kind]; cell.BackgroundTransparency = .7 end end
-			for _, c in ipairs(cellsOf(piece)) do if c[2] >= 1 then local cell = cells[c[2]][c[1]]; cell.BackgroundColor3 = COLOR[piece.kind]; cell.BackgroundTransparency = 0 end end
-		end
-		statL.Text = ("SCORE\n%d\n\nLINES\n%d\n\nLEVEL\n%d"):format(score, lines, level)
-		if holdMini then holdMini:Destroy() end holdMini = mini(holdF, hold, 30)
-		for _, m in ipairs(nextMinis) do m:Destroy() end nextMinis = {}
-		for i = 1, 3 do nextMinis[i] = mini(nextF, nextQ[i], 26 + (i - 1) * 88) end
+	local function drawSide() mini(holdC, hold, not canHold); for i = 1, 3 do mini(nextC[i], queue[i]) end end
+	local function bubble(t) flashText = t; flashTime = 1.2 end
+	local function speed() return math.max(.05, .8 * .85 ^ (level - 1)) end
+	local endGame
+	local function spawn()
+		cur = newPiece(table.remove(queue, 1)); table.insert(queue, refill()); canHold = true; lockT = 0
+		if not fits(cur) then return endGame() end
+		drawSide()
 	end
 	local function start()
-		newGrid(); bag, nextQ, hold, canHold, score, lines, level, over = {}, {}, nil, true, 0, 0, 1, false
-		overF.Visible = false; spawn(takeNext()); draw()
+		grid = {}; for y = 1, ROWS + HID do grid[y] = {} end
+		bag = {}; queue = { refill(), refill(), refill() }; hold = nil; score = 0; lines = 0; level = 1; over = false; paused = false; clearing = nil
+		overF.Visible = false; spawn(); stats()
 	end
-	local function act(a)
-		if over or not piece then return end
-		if a == "L" then if fits(piece, -1, 0) then piece.x -= 1 end
-		elseif a == "R" then if fits(piece, 1, 0) then piece.x += 1 end
-		elseif a == "D" then if step() then score += 1 end; fallT = 0
-		elseif a == "ROT" then rotate(1) elseif a == "ROTL" then rotate(-1)
-		elseif a == "DROP" then hardDrop() elseif a == "HOLD" then doHold() end
+	function endGame()
+		over = true
+		if score > best then best = score; LS.set("bj_tris_best", best) end
+		oT.Text = "GAME OVER"; oP.Text = ("Score <b>%d</b> · Lines <b>%d</b>"):format(score, lines); goB.Text = "Play again"; bestL.Text = "Best: " .. best
+		overF.Visible = true; ctx.select(goB)
+	end
+	local function active() return not over and not paused and not clearing and cur end
+	local function move(dx) if not active() then return end if fits(cur, dx, 0) then cur.x += dx; lockT = 0 end end
+	local function rotate(dir)
+		if not active() then return end
+		local nc = rot(cur.cells, dir, cur.k)
+		for _, k in ipairs(KICKS) do if fits(cur, k[1], k[2], nc) then cur.cells = nc; cur.x += k[1]; cur.y += k[2]; lockT = 0 return end end
+	end
+	local lock
+	local function soft() if not active() then return end if fits(cur, 0, 1) then cur.y += 1; score += 1; stats(); dropT = 0 end end
+	local function hard() if not active() then return end local n = 0 while fits(cur, 0, 1) do cur.y += 1; n += 1 end score += n * 2; stats(); lock() end
+	local function doHold()
+		if not active() or not canHold then return end
+		local k = cur.k
+		if hold then cur = newPiece(hold) else cur = newPiece(table.remove(queue, 1)); table.insert(queue, refill()) end
+		hold = k; canHold = false; drawSide()
+	end
+	function lock()
+		for _, c in ipairs(cur.cells) do local y = cur.y + c[2] if y >= 0 then grid[y + 1][cur.x + c[1] + 1] = cur.k end end
+		local allHidden = true
+		for _, c in ipairs(cur.cells) do if cur.y + c[2] >= HID then allHidden = false end end
+		if allHidden then return endGame() end
+		local full = {}
+		for y = 0, ROWS + HID - 1 do local ok = true for x = 1, COLS do if not grid[y + 1][x] then ok = false break end end if ok then table.insert(full, y) end end
+		cur = nil
+		if #full > 0 then
+			clearing = { rows = full, t = 0 }
+			if #full == 4 then bubble("JOHNTRIS!") elseif math.random() < .25 then bubble(({ "Nice.", "Clean.", "Tidy." })[math.random(3)]) end
+		else spawn() end
+	end
+	local function finishClear()
+		for _, y in ipairs(clearing.rows) do table.remove(grid, y + 1); table.insert(grid, 1, {}) end
+		local n = #clearing.rows
+		score += ({ 100, 300, 500, 800 })[n] * level; lines += n
+		local nl = math.floor(lines / 10) + 1
+		if nl > level then level = nl; bubble("Level " .. level) end
+		clearing = nil; stats(); spawn()
+	end
+	local function togglePause() if over then return end paused = not paused; pauseB.Text = paused and "Resume" or "Pause" end
+
+	------------------------------------------------------------ drawing (a pool of block pictures, redrawn each frame)
+	local pool, used = {}, 0
+	local function put(x, y, k, ghost)
+		used += 1
+		local b = pool[used]
+		if not b or b:GetAttribute("k") ~= (ghost and "g" or k) then
+			if b then b:Destroy() end
+			if ghost then b = UI.new("Frame", { BackgroundTransparency = 1 }, layer); local s = UI.stroke(b, c3(HEX[k]), 2); s.Transparency = .5; b:SetAttribute("k", "g")
+			else b = block(layer, k); b:SetAttribute("k", k) end
+			pool[used] = b
+		end
+		if ghost then b.UIStroke.Color = c3(HEX[k]); b.Position = UDim2.fromOffset(x * CS + 3, y * CS + 3); b.Size = UDim2.fromOffset(CS - 6, CS - 6)
+		else b.Position = UDim2.fromOffset(x * CS, y * CS); b.Size = UDim2.fromOffset(CS, CS) end
+		b.Visible = true
+		return b
+	end
+	local whites = {}
+	local function draw()
+		used = 0
+		for _, w in ipairs(whites) do w.Visible = false end
+		local wi = 0
+		if grid then
+			for y = HID, ROWS + HID - 1 do for x = 0, COLS - 1 do
+				local k = grid[y + 1][x + 1]
+				if k then
+					local cl = false
+					if clearing then for _, r in ipairs(clearing.rows) do if r == y then cl = true end end end
+					if cl then
+						wi += 1; local w = whites[wi] or UI.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = UI.WHITE }, layer); whites[wi] = w
+						w.Visible = true; w.BackgroundTransparency = math.clamp(clearing.t * 3, 0, 1); w.Position = UDim2.fromOffset(x * CS, (y - HID) * CS); w.Size = UDim2.fromOffset(CS, CS)
+					else put(x, y - HID, k) end
+				end
+			end end
+		end
+		if cur and not over then
+			local gy = 0 while fits(cur, 0, gy + 1) do gy += 1 end
+			for _, c in ipairs(cur.cells) do local y = cur.y + c[2] + gy - HID if y >= 0 then put(cur.x + c[1], y, cur.k, true) end end
+			for _, c in ipairs(cur.cells) do local y = cur.y + c[2] - HID if y >= 0 then put(cur.x + c[1], y, cur.k) end end
+		end
+		for i = used + 1, #pool do pool[i].Visible = false end
+		flashL.Visible = flashTime > 0; flashL.Text = flashText; flashL.TextTransparency = 1 - math.min(1, flashTime * 2); flashL.TextStrokeTransparency = flashL.TextTransparency
+		pauseOv.Visible = paused and not over
+	end
+	table.insert(conns, RunService.Heartbeat:Connect(function(dt)
+		dt = math.min(.05, dt); flashTime = math.max(0, flashTime - dt)
+		if not over and not paused then
+			if clearing then clearing.t += dt; if clearing.t > .3 then finishClear() end
+			elseif cur then
+				dropT += dt
+				if dropT >= speed() then dropT = 0; if fits(cur, 0, 1) then cur.y += 1; lockT = 0 end end
+				if cur and not fits(cur, 0, 1) then lockT += dt; if lockT > .5 then lock() end end
+			end
+		end
 		draw()
+	end))
+
+	------------------------------------------------------------ input (keys repeat after 170ms, like the website)
+	local acts = { left = function() move(-1) end, right = function() move(1) end, rot = function() rotate(1) end, rotb = function() rotate(-1) end, soft = soft, drop = hard, hold = doHold, pause = togglePause }
+	local rep = {}
+	local function press(a) if over and a ~= "pause" then return end acts[a]() end
+	local function holdKey(a)
+		press(a)
+		if a == "left" or a == "right" or a == "soft" then
+			rep[a] = (rep[a] or 0) + 1; local my = rep[a]
+			task.delay(.17, function() while rep[a] == my and root.Parent do press(a); task.wait(a == "soft" and .04 or .055) end end)
+		end
 	end
-	local KEYMAP = {
-		[Enum.KeyCode.Left] = "L", [Enum.KeyCode.A] = "L", [Enum.KeyCode.DPadLeft] = "L",
-		[Enum.KeyCode.Right] = "R", [Enum.KeyCode.D] = "R", [Enum.KeyCode.DPadRight] = "R",
-		[Enum.KeyCode.Down] = "D", [Enum.KeyCode.S] = "D", [Enum.KeyCode.DPadDown] = "D",
-		[Enum.KeyCode.Up] = "ROT", [Enum.KeyCode.X] = "ROT", [Enum.KeyCode.W] = "ROT", [Enum.KeyCode.ButtonA] = "ROT", [Enum.KeyCode.DPadUp] = "ROT",
-		[Enum.KeyCode.Z] = "ROTL", [Enum.KeyCode.ButtonL1] = "ROTL",
-		[Enum.KeyCode.Space] = "DROP", [Enum.KeyCode.ButtonY] = "DROP",
-		[Enum.KeyCode.C] = "HOLD", [Enum.KeyCode.ButtonX] = "HOLD", [Enum.KeyCode.ButtonR1] = "HOLD",
-	}
+	local function release(a) rep[a] = (rep[a] or 0) + 1 end
+	local K = { Left = "left", Right = "right", Up = "rot", X = "rot", Z = "rotb", Down = "soft", Space = "drop", C = "hold", LeftShift = "hold", RightShift = "hold", P = "pause", Escape = "pause",
+		DPadLeft = "left", DPadRight = "right", DPadDown = "soft", DPadUp = "drop", ButtonA = "rot", ButtonX = "rotb", ButtonY = "drop", ButtonL1 = "hold", ButtonR1 = "hold", ButtonStart = "pause" }
 	table.insert(conns, UIS.InputBegan:Connect(function(io, gp)
-		if gp and io.KeyCode ~= Enum.KeyCode.ButtonA then return end
+		local a = K[io.KeyCode.Name]; if not a then return end
+		if gp and io.UserInputType == Enum.UserInputType.Keyboard then return end
 		if over and (io.KeyCode == Enum.KeyCode.Space or io.KeyCode == Enum.KeyCode.Return) then start() return end
-		local a = KEYMAP[io.KeyCode]; if not a then return end
-		if over then return end
-		act(a); if a == "L" or a == "R" or a == "D" then held[a] = os.clock() + .17 end
+		if over and io.KeyCode == Enum.KeyCode.ButtonA and overF.Visible then return end -- Ⓐ presses the Play button instead
+		holdKey(a)
 	end))
-	table.insert(conns, UIS.InputEnded:Connect(function(io) local a = KEYMAP[io.KeyCode]; if a then held[a] = nil end end))
-	-- touch / mouse buttons along the bottom
-	local pad = UI.new("Frame", { AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -10), Size = UDim2.fromOffset(420, 60), BackgroundTransparency = 1 }, root)
-	UI.list(pad, Enum.FillDirection.Horizontal, 8)
-	for _, b in ipairs({ { "◀", "L" }, { "⟳", "ROT" }, { "▶", "R" }, { "▼", "D" }, { "⤓", "DROP" }, { "H", "HOLD" } }) do
-		local btn = UI.button(pad, b[1], { Size = UDim2.fromOffset(62, 56), TextSize = 24, BackgroundColor3 = Color3.fromRGB(60, 30, 70), Selectable = false })
-		btn.MouseButton1Down:Connect(function() act(b[2]); if b[2] == "L" or b[2] == "R" or b[2] == "D" then held[b[2]] = os.clock() + .17 end end)
-		btn.MouseButton1Up:Connect(function() held[b[2]] = nil end)
-		btn.MouseLeave:Connect(function() held[b[2]] = nil end)
+	table.insert(conns, UIS.InputEnded:Connect(function(io) local a = K[io.KeyCode.Name] if a then release(a) end end))
+	for _, d in ipairs({ { "left", "◀" }, { "rot", "⟳" }, { "right", "▶" }, { "soft", "▼" }, { "drop", "⤓" }, { "hold", "H" } }) do
+		local b = UI.button(touch, d[2], { BackgroundColor3 = Color3.fromRGB(36, 26, 42), TextSize = 22, Size = UDim2.fromOffset(64, 58) })
+		b.Border.Color = Color3.fromRGB(74, 58, 84); b.UICorner.CornerRadius = UDim.new(0, 14)
+		b.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then holdKey(d[1]) end end)
+		b.InputEnded:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then release(d[1]) end end)
 	end
-	pad.Visible = UIS.TouchEnabled or not UIS.KeyboardEnabled
-	again.Activated:Connect(start)
-	table.insert(conns, RunService.RenderStepped:Connect(function(dt)
-		if over then return end
-		fallT += dt
-		local speed = math.max(.07, .8 - (level - 1) * .07)
-		if fallT >= speed then fallT = 0; step(); draw() end
-		for a, t in pairs(held) do if os.clock() >= t then held[a] = os.clock() + .05; act(a) end end
+	-- swipe on the board: drag sideways to move, down to drop, tap to rotate
+	local sw = nil
+	board.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then sw = { x = io.Position.X, y = io.Position.Y, t = os.clock(), moved = false } end end)
+	table.insert(conns, UIS.InputChanged:Connect(function(io)
+		if not sw or not (io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseMovement) then return end
+		local dx = io.Position.X - sw.x
+		while math.abs(dx) > CS do move(math.sign(dx)); sw.x += math.sign(dx) * CS; dx = io.Position.X - sw.x; sw.moved = true end
+		if io.Position.Y - sw.y > CS * 1.2 then soft(); sw.y += CS * .9; sw.moved = true end
 	end))
-	start()
-	ctx.toast(ctx.usingPad() and "D-pad move · Ⓐ rotate · Ⓨ drop · Ⓧ hold" or "Arrows move · Up rotate · Space drop · C hold")
-	return function() for _, c in ipairs(conns) do c:Disconnect() end end
+	table.insert(conns, UIS.InputEnded:Connect(function(io)
+		if not sw or not (io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1) then return end
+		local dt, dy = os.clock() - sw.t, io.Position.Y - sw.y
+		if not sw.moved and dt < .25 then rotate(1) elseif dy > 60 and dt < .25 then hard() end
+		sw = nil
+	end))
+	pauseB.Activated:Connect(togglePause); goB.Activated:Connect(start)
+	ctx.select(goB)
+	return function() over = true; for _, c in ipairs(conns) do c:Disconnect() end end
 end

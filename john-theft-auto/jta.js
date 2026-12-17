@@ -203,8 +203,16 @@ function footStep(dt, inp) {
  for (const t of trees) { const dx = P.x - t.x, dz = P.z - t.z, d = hypot(dx, dz); if (d < .45 + t.r && d > 1e-3) { const k = (.45 + t.r - d) / d; P.x += dx * k; P.z += dz * k } }
  for (const c of cars) { for (const off of [1.2, -1.2]) { const px = c.x + Math.sin(c.h) * off, pz = c.z + Math.cos(c.h) * off, dx = P.x - px, dz = P.z - pz, d = hypot(dx, dz); if (d < 1.5 && d > 1e-3 && P.y < c.y + 1.4) { const spd = hypot(c.vx, c.vz); if (spd > 6) { flop(c); return } const k = (1.5 - d) / d; P.x += dx * k; P.z += dz * k } } }
  P.x = Math.max(EDGE0, Math.min(EDGE1, P.x)); P.z = Math.max(EDGE0, Math.min(EDGE1, P.z));
- P.phase += dt * sp * (l > .1 ? 2.6 : 0); const sw = l > .1 ? Math.sin(P.phase) * .8 : 0; me.arms[0].rotation.x = P.ground ? sw : -2.6; me.arms[1].rotation.x = P.ground ? -sw : -2.6;
+ P.phase += dt * sp * (l > .1 ? 2.6 : 0); const sw = l > .1 ? Math.sin(P.phase) * .8 : 0; me.arms[0].rotation.x = P.pushA > 0 ? -1.5 : P.ground ? sw : -2.6; me.arms[1].rotation.x = P.pushA > 0 ? -1.5 : P.ground ? -sw : -2.6;
  me.root.position.set(P.x, P.y, P.z); me.root.rotation.set(0, P.yaw, 0);
+}
+// the push from John Ragdoll Engine: shove whoever is in front of you
+function push() {
+ if (P.car || mode !== 'play' || (P.pushT || 0) > 0) return; P.pushT = .6; P.pushA = .3; tone(220, 110, .12, 'square', .05);
+ const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw); let best = null, bd = 2.4;
+ for (const p of peds) { if (p.state === 'fly' || p.state === 'down') continue; const dx = p.x - P.x, dz = p.z - P.z, d = hypot(dx, dz); if (d > bd || d < .01) continue; if ((dx * fx + dz * fz) / d < .35) continue; best = p; bd = d }
+ if (!best) return; knock(best, fx * 10 + rnd(-1, 1), fz * 10 + rnd(-1, 1), 5); setTimeout(() => bubble(best, pick(['Oi!', 'Rude!', 'Why?!', 'Hey!', 'My hat!'])), 250); noiseB(.15, .35, 1200);
+ if (cars.some(o => o.kind === 'cop' && hypot(o.x - P.x, o.z - P.z) < 35)) wanted(1);
 }
 let flopT = 0; function flop(c) { if (flopT > 0) return; flopT = 1.6; P.vy = 8; const sp = hypot(c.vx, c.vz); P.x += c.vx / sp * 1.5; P.z += c.vz / sp * 1.5; bang(.4); say('Watch where you\'re walking!') }
 function nearestCar(maxD) { let best = null, bd = maxD; for (const c of cars) { const d = hypot(c.x - P.x, c.z - P.z); if (d < bd && Math.abs(c.y - P.y) < 2) { bd = d; best = c } } return best }
@@ -409,7 +417,7 @@ function saveAll() { LS.set('bj_jta_cash', P.cash); LS.set('bj_jta_save', save) 
 
 /* ================= input ================= */
 const K = {}; let mode = 'menu';
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault(); if (K[k]) return; K[k] = true; if (mode !== 'play') return; if (k === 'e' || k === 'f' || k === 'enter') enterCar(); if (k === 'h' && P.car) honk(P.car); if (k === 'r' && P.car) nextStation(); if (k === 'escape' || k === 'p') pause(); if (k === 'q' && mission) failMission('You quit the job.') });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault(); if (K[k]) return; K[k] = true; if (mode !== 'play') return; if (k === 'e' || k === 'enter') enterCar(); if (k === 'f') push(); if (k === 'h' && P.car) honk(P.car); if (k === 'r' && P.car) nextStation(); if (k === 'escape' || k === 'p') pause(); if (k === 'q' && mission) failMission('You quit the job.') });
 addEventListener('keyup', e => { K[e.key.toLowerCase()] = false });
 const stageEl = $('#stage'); let drag = null;
 stageEl.addEventListener('pointerdown', e => { if (e.target.closest('button,a,.joy')) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY } });
@@ -423,9 +431,10 @@ const endJoy = () => { joy.active = false; joy.x = joy.y = 0; jKnob.style.transf
 function moveJoy(e) { const R = jEl.getBoundingClientRect().width / 2; let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const l = hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l } jKnob.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / R; joy.y = -dy / R }
 const held = {}; for (const [id, k] of [['gasB', 'gas'], ['brakeB', 'brake'], ['jumpB', 'jump']]) { const b = $('#' + id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); held[k] = true; b.classList.add('on') }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { held[k] = false; b.classList.remove('on') }) }
 $('#carB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); enterCar() });
+$('#pushB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); push() });
 $('#hornB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (P.car) honk(P.car) });
 $('#radioB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (P.car) nextStation() });
-function touchUI() { if (!mobile) return; $('#gasB').classList.toggle('hidden', !P.car); $('#brakeB').classList.toggle('hidden', !P.car); $('#hornB').classList.toggle('hidden', !P.car); $('#radioB').classList.toggle('hidden', !P.car); $('#jumpB').textContent = P.car ? 'DRIFT' : 'JUMP'; $('#carB').textContent = P.car ? 'GET OUT' : 'CAR' }
+function touchUI() { if (!mobile) return; $('#gasB').classList.toggle('hidden', !P.car); $('#brakeB').classList.toggle('hidden', !P.car); $('#hornB').classList.toggle('hidden', !P.car); $('#radioB').classList.toggle('hidden', !P.car); $('#jumpB').textContent = P.car ? 'DRIFT' : 'JUMP'; $('#pushB').classList.toggle('hidden', !!P.car); $('#carB').textContent = P.car ? 'GET OUT' : 'CAR' }
 function input() {
  if (window.__auto) return window.__auto;
  let f = (K.w || K.arrowup ? 1 : 0) - (K.s || K.arrowdown ? 1 : 0), r = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0);
@@ -451,7 +460,7 @@ function frame(ts) {
  while (peds.length < PED_N) { const p = newPed(); let tries = 0; while (hypot(p.x - P.x, p.z - P.z) < 50 && tries++ < 5) { p.bi = Math.floor(Math.random() * N); p.bj = Math.floor(Math.random() * N); placeOnLoop(p) } }
  for (let i = peds.length - 1; i >= 0; i--) { const p = peds[i]; const d = hypot(p.x - P.x, p.z - P.z); if (d > 120 && p.state === 'walk') { scene.remove(p.j.root); peds.splice(i, 1); const np = newPed(); const ang = Math.random() * 6.28; np.bi = clampBI(P.x + Math.cos(ang) * 70); np.bj = clampBI(P.z + Math.sin(ang) * 70); placeOnLoop(np) } }
  if (mode === 'play') {
-  const inp = input(); flopT = Math.max(0, flopT - dt);
+  const inp = input(); flopT = Math.max(0, flopT - dt); P.pushT = Math.max(0, (P.pushT || 0) - dt); P.pushA = Math.max(0, (P.pushA || 0) - dt);
   acc += dt; let n = 0;
   while (acc >= STEP && n < 6) { acc -= STEP; n++;
    for (const c of cars) { let ci = { throttle: 0, steer: 0 }; if (c === P.car) ci = { throttle: inp.f, steer: -inp.r, hand: inp.hand }; else if (c.ai && c.ai.cop) ci = copAI(c, STEP); else if (c.ai && c.ai.racer && mission) ci = racerAI(c, STEP); else if (c.ai) ci = trafficAI(c, STEP); drive(c, ci, STEP) }
@@ -482,4 +491,4 @@ function frame(ts) {
 }
 for (let i = 0; i < 6; i++) spawnTraffic();
 $('#loading').classList.add('hidden'); menuUI(); $('#menu').classList.remove('hidden'); requestAnimationFrame(frame);
-window.__jta = { P, cars, peds, markers, get mode() { return mode }, get mission() { return mission }, enterCar, exitCar, wanted, startRace, startPizza, groundH, HEADS, S, N };
+window.__jta = { push, P, cars, peds, markers, get mode() { return mode }, get mission() { return mission }, enterCar, exitCar, wanted, startRace, startPizza, groundH, HEADS, S, N };

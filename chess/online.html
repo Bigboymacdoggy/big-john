@@ -125,11 +125,13 @@ header .back{white-space:nowrap}
    <div class="row" id="again" hidden><button class="go" id="rematch">Rematch</button><button id="newOpp">Find someone new</button></div>
    <ol id="moves"></ol>
   </div>
-  <p class="muted" style="margin-top:12px">Matchmaking and moves go through ntfy.sh, a free public message relay. Your username, rating and moves are shared with your opponent; nothing else. Ratings are kept on your own device.</p>
+  <p class="muted" style="margin-top:12px">Matchmaking and moves go through free public MQTT message brokers (HiveMQ, EMQX and shiftr.io). Your username, rating and online status are visible to other players, and moves are shared with your opponent; nothing else. Ratings are kept on your own device.</p>
  </div>
 </main>
 <script src="profile.js?v=1"></script>
-<script src="presence.js?v=1"></script>
+<script src="vendor/mqtt.min.js"></script>
+<script src="net.js?v=1"></script>
+<script src="presence.js?v=2"></script>
 <script type="module">
 import {Chessground} from './vendor/chessground.min.js';
 import {Chess} from './vendor/chess.js';
@@ -139,22 +141,16 @@ const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const GLY={w:{q:'\u2655',r:'\u2656',b:'\u2657',n:'\u2658'},b:{q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E'}};
 const QUICK=['Good luck','Nice move','Oops','Hurry up','Good game','Rematch?'];
 let relay=null,conn=null,game=new Chess(),me='white',over=false,cg,code='',isHost=false,wantRematch={me:false,them:false},myId='',joinTimer=null;
-/* Messages go through ntfy.sh, a free public relay that works over normal HTTPS (port 443),
-   so it gets through most school and phone networks. Each game uses its own random topic. */
-const RELAY=window.BJ_RELAY||'https://ntfy.sh/';
+/* Messages go through BJNet (net.js): MQTT over WebSockets to several public brokers. Each game uses its own random topic. */
 const DBG=/debug/.test(location.search);function dbg(t){if(!DBG)return;let e=document.getElementById('dbg');if(!e){e=document.createElement('pre');e.id='dbg';e.style.cssText='font-size:11px;white-space:pre-wrap;max-height:220px;overflow:auto;background:#000;color:#0f0;padding:6px';document.querySelector('main').appendChild(e)}e.textContent+=new Date().toISOString().slice(14,19)+' '+t+'\n'}
-class Relay{
- constructor(topic,onMsg,since){this.topic=topic;this.onMsg=onMsg;this.id=myId;this.open=false;this.since=since;this.connect()}
- connect(){this.es=new EventSource(RELAY+this.topic+'/sse'+(this.since?'?since='+this.since:''));
-  this.es.addEventListener('open',()=>{dbg('sse open');this.open=true;this.onOpen&&this.onOpen()});
-  this.es.onopen=()=>{this.open=true;this.onOpen&&this.onOpen()};
-  this.es.onmessage=e=>{dbg('recv '+String(e.data).slice(0,160));try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);if(!m||m.from===this.id)return;this.onMsg(m)}catch(_){}};
-  this.es.onerror=()=>{this.open=false;dbg('sse error')}}
- send(o){o.from=this.id;dbg('send '+o.t);const body=JSON.stringify(o);
-  return fetch(RELAY+this.topic,{method:'POST',body}).then(r=>dbg('sent '+r.status))
-   .catch(e=>{dbg('post fail '+e);return fetch(RELAY+this.topic,{method:'POST',body,mode:'no-cors'}).then(()=>dbg('sent (no-cors)')).catch(e2=>dbg('fail '+e2))})}
- beacon(o){o.from=this.id;try{navigator.sendBeacon(RELAY+this.topic,JSON.stringify(o))}catch(_){}}
- close(){try{this.es.close()}catch(_){}}
+class Relay{ // one game's channel, carried by BJNet (MQTT)
+ constructor(topic,onMsg){this.topic='g/'+topic;this.onMsg=onMsg;this.id=myId;this.open=BJNet.open;
+  this.off=BJNet.on(this.topic,m=>{if(m._empty||m.from===this.id)return;dbg('recv '+m.t);this.onMsg(m)});
+  this._s=n=>{const was=this.open;this.open=n>0;if(this.open&&!was&&this.onOpen)this.onOpen()};BJNet.onStatus(this._s);
+  if(this.open)setTimeout(()=>this.onOpen&&this.onOpen(),0)}
+ send(o){dbg('send '+o.t);BJNet.pub(this.topic,o);return Promise.resolve()}
+ beacon(o){BJNet.pub(this.topic,o)}
+ close(){this.off&&this.off();this.onOpen=null}
 }
 function dests(){const d=new Map();if(over||!conn||!oppReady||colour()!==me)return d;for(const m of game.moves({verbose:true})){if(!d.has(m.from))d.set(m.from,[]);d.get(m.from).push(m.to)}return d}
 function colour(){return game.turn()==='w'?'white':'black'}
@@ -229,46 +225,44 @@ $('#pSave').onclick=()=>{const e=BJP.setName($('#pIn').value);if(e){$('#pErr').t
 $('#pIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#pSave').click()});
 $('#pEdit').onclick=()=>{$('#pIn').value=BJP.get().name;$('#pView').hidden=true;$('#pForm').hidden=false;$('#pIn').focus()};
 /* ---------- Find someone: a shared lobby; the two closest-rated searchers get paired ---------- */
-const LOBBY='bigjohn-chess-lobby-v1';
-let lobby=null,seekers=new Map(),seekTimer=null,searchStart=0,matching=null;
-const fresh=()=>{const now=Date.now();for(const [k,v] of seekers)if(now-v.seen>26000)seekers.delete(k)};
-function renderSeekers(){fresh();const n=seekers.size;
+/* Find someone: everyone searching shows up in the online list with status "searching";
+   the two closest-rated get paired. */
+let searching=false,seekTimer=null,searchStart=0,matching=null;
+function seekersNow(){return window.BJPresence?BJPresence.list({all:true}).filter(p=>p.status==='searching'):[]}
+function renderSeekers(){const ss=seekersNow(),n=ss.length;
  $('#findCount').textContent=n?`${n} other player${n>1?'s':''} searching right now.`:'Nobody else is searching yet. Keep this page open, or send a friend the link.';
- $('#seekers').innerHTML=[...seekers.values()].slice(0,8).map(v=>`<li>${v.name.replace(/[<&>"]/g,'')} (${v.elo})</li>`).join('')}
-function seekMsg(){return{t:'seek',name:BJP.full(),elo:BJP.get().elo,at:Date.now()}}
+ $('#seekers').innerHTML=ss.slice(0,8).map(v=>`<li>${v.name.replace(/[<&>"]/g,'')} (${v.elo})</li>`).join('')}
 function find(){
  if(!needName())return;
- window.BJPresence&&BJPresence.setStatus('searching');$('#find').disabled=true;$('#searching').hidden=false;$('#findStatus').textContent='Searching for an opponent…';searchStart=Date.now();seekers.clear();matching=null;
- lobby=new Relay(LOBBY,lobbyMsg,'30s');
- lobby.onOpen=()=>{if(seekTimer)return;lobby.send(seekMsg());renderSeekers();seekTimer=setInterval(()=>{lobby.send(seekMsg());renderSeekers();tryMatch();const s=Math.round((Date.now()-searchStart)/1000);$('#findStatus').textContent=`Searching for an opponent… ${s}s`},10000)};
- setTimeout(()=>{if(lobby&&!lobby.open)$('#findStatus').textContent='Can’t reach the matchmaking service. Try another network.'},9000);
+ searching=true;BJPresence.setStatus('searching');$('#find').disabled=true;$('#searching').hidden=false;$('#findStatus').textContent='Searching for an opponent…';searchStart=Date.now();matching=null;
+ renderSeekers();clearInterval(seekTimer);
+ seekTimer=setInterval(()=>{renderSeekers();tryMatch();const s=Math.round((Date.now()-searchStart)/1000);if(!matching)$('#findStatus').textContent=BJNet.open?`Searching for an opponent… ${s}s`:'Can’t reach the matchmaking service yet. Retrying…'},2000);
 }
-function stopFind(sendCancel){if(!conn&&window.BJPresence)BJPresence.setStatus('free');clearInterval(seekTimer);seekTimer=null;if(lobby){if(sendCancel)lobby.send({t:'cancel'});setTimeout(()=>{lobby&&lobby.close();lobby=null},800)}$('#find').disabled=false;$('#searching').hidden=true}
-function lobbyMsg(m){
- if(m.t==='seek'){if(typeof m.name!=='string'||!(+m.elo))return;if(Date.now()-(+m.at||0)>30000)return;
-  seekers.set(m.from,{name:m.name.slice(0,24),elo:Math.round(+m.elo),seen:Date.now()});renderSeekers();tryMatch();return}
- if(m.t==='cancel'){seekers.delete(m.from);renderSeekers();return}
- if(m.t==='matched'){seekers.delete(m.a);seekers.delete(m.b);renderSeekers();
-  if(matching&&m.a===myId&&m.b===matching.id)go(matching.code,matching.mine,matching.opp,matching.id,true);return}
- if(m.t==='match'&&m.to===myId&&!matching&&!conn){
-  matching={id:m.from};lobby.send({t:'matched',a:m.from,b:myId});
-  go(String(m.game).replace(/[^A-Z0-9]/g,'').slice(0,6),m.youAre==='white'?'white':'black',{name:String(m.name||'Opponent').slice(0,24),elo:+m.elo||800},m.from,false)}
+function stopFind(){searching=false;if(!conn)BJPresence.setStatus('free');clearInterval(seekTimer);seekTimer=null;$('#find').disabled=false;$('#searching').hidden=true}
+function inboxMsg(m){
+ if(m.t==='matched'){if(matching&&m.from===matching.id&&!conn)go(matching.code,matching.mine,matching.opp,matching.id,true);return}
+ if(m.t==='match'){
+  if(!searching||matching||conn){BJNet.send(m.from,{t:'matchNo'});return}
+  matching={id:m.from};BJNet.send(m.from,{t:'matched'});
+  go(String(m.game).replace(/[^A-Z0-9]/g,'').slice(0,6),m.youAre==='white'?'white':'black',{name:String(m.name||'Opponent').slice(0,24),elo:Math.round(+m.elo)||800},m.from,false);return}
+ if(m.t==='matchNo'&&matching&&m.from===matching.id){matching=null;tryMatch()}
 }
+BJNet.inbox(inboxMsg);
 function tryMatch(){
- if(matching||conn)return;fresh();
+ if(!searching||matching||conn)return;
  const me_=BJP.get().elo,waited=(Date.now()-searchStart)/1000,win=150+waited*15;
- const c=[...seekers.entries()].sort((a,b)=>Math.abs(a[1].elo-me_)-Math.abs(b[1].elo-me_))[0];
- if(!c||Math.abs(c[1].elo-me_)>win)return;
- if(c[0]<myId)return; // the player with the smaller id sends the invitation, so both don't do it at once
+ const c=seekersNow().sort((a,b)=>Math.abs(a.elo-me_)-Math.abs(b.elo-me_))[0];
+ if(!c||Math.abs(c.elo-me_)>win)return;
+ if(c.id<myId)return; // only one side sends the invitation
  const mine=Math.random()<.5?'white':'black';
- matching={id:c[0],code:newCode(),mine,opp:{name:c[1].name,elo:c[1].elo}};
- $('#findStatus').textContent=`Found ${c[1].name} (${c[1].elo}). Connecting…`;
- lobby.send({t:'match',to:c[0],game:matching.code,youAre:mine==='white'?'black':'white',name:BJP.full(),elo:me_});
- const mid=matching.id;setTimeout(()=>{if(matching&&matching.id===mid&&!conn){seekers.delete(mid);matching=null;$('#findStatus').textContent='They went away. Still searching…';tryMatch()}},9000);
+ matching={id:c.id,code:newCode(),mine,opp:{name:c.name,elo:c.elo}};
+ $('#findStatus').textContent=`Found ${c.name} (${c.elo}). Connecting…`;
+ BJNet.send(c.id,{t:'match',game:matching.code,youAre:mine==='white'?'black':'white',name:BJP.full(),elo:me_});
+ const mid=c.id;setTimeout(()=>{if(matching&&matching.id===mid&&!conn){matching=null;$('#findStatus').textContent='They went away. Still searching…'}},8000);
 }
 function go(code,myColour,o,oppId,host){
  stopFind(false);opp=o;isHost=host;conn=oppId;oppReady=false;
- relay=new Relay(PREFIX+code,onMsg,'2m');
+ relay=new Relay(PREFIX+code,onMsg);
  relay.onOpen=()=>{send({t:'ready'})};
  startGame(myColour);toast('Connecting to '+o.name+'…');
  setTimeout(()=>{if(!oppReady){send({t:'ready'})}},2500);
@@ -299,7 +293,7 @@ if(P){
  $('#showMe').checked=P.visible();$('#showMe').onchange=e=>{P.setVisible(e.target.checked);renderOnline(P.list())};
  const updA=()=>{const on=P.alertsOn();$('#alerts').textContent=on?'Alerts are on':'Alert me when I’m challenged';$('#alerts').disabled=on;if(!('Notification' in window))$('#alerts').hidden=true};updA();
  $('#alerts').onclick=async()=>{const r=await P.askAlerts();updA();if(r==='denied')$('#alertsNote').textContent='Alerts are blocked in your browser settings. You’ll still get the pop-up and sound while the page is open.'};
- window.BJ_onAccept=info=>{if(conn&&!over){toast('Finish this game first.');return}stopFind(true);go(info.game,info.youAre,{name:info.name,elo:info.elo},info.opp,false)};
+ window.BJ_onAccept=info=>{if(conn&&!over){toast('Finish this game first.');return}stopFind();go(info.game,info.youAre,{name:info.name,elo:info.elo},info.opp,false)};
 }
 function askPromo(from,to){const box=$('#promo');box.innerHTML='';
  for(const t of ['q','r','b','n']){const b=document.createElement('button');b.textContent=GLY[me[0]][t];b.onclick=()=>{box.classList.remove('on');play(from,to,t)};box.appendChild(b)}
@@ -312,7 +306,7 @@ render();
 $('#create').onclick=host;
 $('#find').onclick=find;$('#newOpp').onclick=()=>{location.href=location.pathname+'?find=1'};
 if(/find=1/.test(location.search))setTimeout(find,300);
-try{const a=JSON.parse(sessionStorage.getItem('bj_accept')||'null');sessionStorage.removeItem('bj_accept');if(a&&Date.now()-a.at<20000)setTimeout(()=>go(a.game,a.youAre,{name:a.name,elo:a.elo},a.opp,false),200)}catch(e){}$('#cancel').onclick=()=>stopFind(true);showProfile();
+try{const a=JSON.parse(sessionStorage.getItem('bj_accept')||'null');sessionStorage.removeItem('bj_accept');if(a&&Date.now()-a.at<20000)setTimeout(()=>go(a.game,a.youAre,{name:a.name,elo:a.elo},a.opp,false),200)}catch(e){}$('#cancel').onclick=()=>stopFind();showProfile();
 $('#join').onclick=()=>join($('#joinCode').value);
 $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')join($('#joinCode').value)});
 const link=()=>location.origin+location.pathname+'#'+code;
@@ -327,7 +321,7 @@ $('#rematch').onclick=()=>{wantRematch.me=true;send({t:'rematch'});if(wantRematc
 $('#msgs').innerHTML=QUICK.map(m=>`<button data-m="${m}">${m}</button>`).join('');
 $('#msgs').querySelectorAll('button').forEach(b=>b.onclick=()=>{send({t:'msg',m:b.dataset.m});toast('You: '+b.dataset.m)});
 addEventListener('beforeunload',e=>{if(conn&&!over){e.preventDefault();e.returnValue=''}});
-addEventListener('pagehide',()=>{if(relay&&conn)relay.beacon({t:'bye',to:conn});if(lobby&&!conn)lobby.beacon({t:'cancel'})});
+addEventListener('pagehide',()=>{if(relay&&conn)relay.beacon({t:'bye',to:conn})});
 myId=window.BJPresence?BJPresence.id:(crypto.randomUUID?crypto.randomUUID():String(Math.random())).replace(/-/g,'').slice(0,10);
 const h=location.hash.slice(1);if(/^[A-Z0-9]{6}$/i.test(h)){$('#joinCode').value=h.toUpperCase();join(h)}
 </script>

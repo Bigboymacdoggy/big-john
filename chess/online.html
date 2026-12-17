@@ -107,9 +107,7 @@ class Relay{
   this.es.onmessage=e=>{dbg('recv '+String(e.data).slice(0,160));try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);if(!m||m.from===this.id)return;this.onMsg(m)}catch(_){}};
   this.es.onerror=()=>{this.open=false;dbg('sse error')}}
  send(o){o.from=this.id;dbg('send '+o.t);const body=JSON.stringify(o);
-  // POST first; if that's blocked, fall back to ntfy's GET publish endpoint
-  return fetch(RELAY+this.topic,{method:'POST',body}).then(r=>{dbg('sent '+r.status);if(!r.ok)throw 0})
-   .catch(e=>{dbg('post fail '+e);return fetch(RELAY+this.topic+'/publish?message='+encodeURIComponent(body)).then(r=>dbg('get-sent '+r.status)).catch(e2=>dbg('get fail '+e2))})}
+  return fetch(RELAY+this.topic,{method:'POST',body,mode:'no-cors',keepalive:true}).then(()=>dbg('sent')).catch(e=>{dbg('post fail '+e);try{navigator.sendBeacon(RELAY+this.topic,body);dbg('beacon')}catch(_){}})}
  beacon(o){o.from=this.id;try{navigator.sendBeacon(RELAY+this.topic,JSON.stringify(o))}catch(_){}}
  close(){try{this.es.close()}catch(_){}}
 }

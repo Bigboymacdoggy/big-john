@@ -179,6 +179,7 @@ return function(gui, ctx)
 	local MAXV = { car = 30, taxi = 28, sport = 40, cop = 36 }
 	local cars = {}
 	local P
+	local netSend, netStep, netJoin, netLeave, swapWeapon, useWeapon, weaponsStep -- online and weapons, filled in further down
 	local Car = {}
 	Car.__index = Car
 	function Car.new(kind, color)
@@ -1096,6 +1097,7 @@ return function(gui, ctx)
 	end
 
 
+	do
 	----------------------------------------------------------------- online: everyone in John City together
 	-- You join a shared city as soon as you play (up to 10 people). Other players show up as people on the pavement
 	-- or in their own cars; you can push them, bump them with your car, and hear their horns.
@@ -1104,7 +1106,7 @@ return function(gui, ctx)
 	local Room = BJ:WaitForChild("Remotes"):WaitForChild("Room")
 	local NET = { on = false, peers = {}, last = 0, conns = {} }
 	local onlineL = UI.label(gui, "", 14, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, UIS.TouchEnabled and -300 or -150), Size = UDim2.fromOffset(240, 0), AutomaticSize = Enum.AutomaticSize.Y, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Bottom, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = .3, ZIndex = 30, Visible = false }); j:add(onlineL)
-	local function netSend(kind, obj) if NET.on then Room:FireServer({ t = "pub", k = kind, m = obj }) end end
+	netSend = function(kind, obj) if NET.on then Room:FireServer({ t = "pub", k = kind, m = obj }) end end
 	local function peerTag(model, name)
 		local tag = Instance.new("BillboardGui"); tag.Size = UDim2.fromOffset(150, 24); tag.StudsOffsetWorldSpace = V(0, 2.6, 0); tag.AlwaysOnTop = true; tag.MaxDistance = 140; tag.Adornee = model:FindFirstChild("Head") or model.PrimaryPart; tag.Parent = model
 		local tl = Instance.new("TextLabel"); tl.Size = UDim2.fromScale(1, 1); tl.BackgroundColor3 = Color3.fromRGB(31, 157, 85); tl.BackgroundTransparency = .2; tl.TextColor3 = Color3.new(1, 1, 1); tl.TextScaled = true; tl.FontFace = UI.B; tl.Text = name; tl.Parent = tag
@@ -1163,7 +1165,7 @@ return function(gui, ctx)
 		end
 	end
 	-- smooth the other players between updates (called every frame)
-	local function netStep(dt)
+	netStep = function(dt)
 		if not NET.on then return end
 		local now = os.clock()
 		if now - NET.last > .1 and mode == "play" then
@@ -1198,7 +1200,7 @@ return function(gui, ctx)
 		p.rig:setVisible(not p.hideRemote)
 		if not p.hideRemote then p.rig:pose({ pos = V(p.x, p.y, p.z), yaw = p.yaw, phase = p.phase, speed = sp, run = sp > 5 and 1 or 0 }); p.rig:tickBlend(dt); p.rig:draw() end
 	end
-	local function netJoin()
+	netJoin = function()
 		if NET.on then return end
 		NET.on = true
 		table.insert(NET.conns, Room.OnClientEvent:Connect(function(from, name, kind, m)
@@ -1207,7 +1209,7 @@ return function(gui, ctx)
 		end))
 		Room:FireServer({ t = "quick", game = "jta" })
 	end
-	local function netLeave()
+	netLeave = function()
 		if not NET.on then return end
 		NET.on = false
 		Room:FireServer({ t = "leave" })
@@ -1250,7 +1252,7 @@ return function(gui, ctx)
 		local use = UIS.TouchEnabled and "USE" or (UIS:GetLastInputType().Name:find("Gamepad") and "R1" or "F")
 		weapL.Text = "[" .. swap .. "] " .. w.name .. "  ·  " .. use .. " to use"
 	end
-	local function swapWeapon(to)
+	swapWeapon = function(to)
 		wi = to or (wi % #WEAPONS + 1); buildHeld(); weaponLabel()
 		tone(1500, 1500, .03, "square", .04); tone(1100, 1100, .04, "square", .03, .05)
 		say(WEAPONS[wi].name)
@@ -1319,7 +1321,7 @@ return function(gui, ctx)
 	local function blowOn() if blowSnd or not Snd.on then return end local n, f, g = Snd.buffer(2, nil, true), Snd.filter("bandpass", 900, .7), Snd.gain(.3); local o, og = Snd.osc("sawtooth", 118), Snd.gain(.02); Snd.connect(n, f, g); Snd.connect(o, og); n:start(); o:start(); blowSnd = { n, o } end
 	local function blowOff() if blowSnd then blowSnd[1]:stop(); blowSnd[2]:stop(); blowSnd = nil end end
 	j:add(blowOff)
-	local function useWeapon()
+	useWeapon = function()
 		if P.car or P.rag or P.anim or mode ~= "play" then return end
 		local id = WEAPONS[wi].id
 		if id == "hands" then return push() end
@@ -1350,7 +1352,7 @@ return function(gui, ctx)
 			noiseB(.15, .15, 3000)
 		end
 	end
-	local function weaponsStep(dt)
+	weaponsStep = function(dt)
 		wCool = math.max(0, wCool - dt)
 		shotsStep(dt)
 		local onFoot = not P.car and not P.rag and not P.anim and mode == "play"
@@ -1382,6 +1384,7 @@ return function(gui, ctx)
 		end
 	end
 	buildHeld(); weaponLabel()
+	end
 
 	----------------------------------------------------------------- flow
 	local card

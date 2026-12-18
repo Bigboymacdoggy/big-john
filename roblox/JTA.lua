@@ -31,6 +31,8 @@ return function(gui, ctx)
 	local cam = Cam.cam
 
 	----------------------------------------------------------------- the city
+	-- everyone gets the same city: build it from a fixed seed, then go back to normal random numbers
+	math.randomseed(20261218)
 	local N, BL, RW = 8, 40, 12
 	local SP = BL + RW
 	local CITY, LANE, CURB = N * SP, 3, .12
@@ -134,6 +136,7 @@ return function(gui, ctx)
 		return g
 	end
 	local EDGE0, EDGE1 = -18, CITY + 18
+	math.randomseed(math.floor(os.clock() * 1e6) % 2147483647)
 
 	----------------------------------------------------------------- messages
 	local hudF = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 29 }, gui); j:add(hudF)
@@ -271,8 +274,12 @@ return function(gui, ctx)
 		Snd.connect(o, f, g); Snd.connect(o2, f, g); o:start(); o2:start(); engine = { o = o, o2 = o2, f = f, g = g }
 		local so, sg, lfo, lg = Snd.osc("triangle", 900), Snd.gain(0), Snd.osc("sine", .9), Snd.gain(350)
 		so.frequency:addMod(lfo, lg); Snd.connect(so, sg); so:start(); lfo:start(); siren = { so = so, sg = sg, lfo = lfo }
+		-- tyres squealing when you slide, and the hum of the city
+		local sn, sf, sgn = Snd.buffer(2, nil, true), Snd.filter("bandpass", 2300, 3), Snd.gain(0); Snd.connect(sn, sf, sgn); sn:start(); engine.screech = { n = sn, g = sgn }
+		local an, af, ag = Snd.buffer(2, nil, true), Snd.filter("lowpass", 320), Snd.gain(0); Snd.connect(an, af, ag); an:start(); engine.amb = { n = an, g = ag }
+		engine.birdT, engine.radioT = 3, 4
 	end
-	local function sfxOff() if engine then engine.o:stop(); engine.o2:stop(); siren.so:stop(); engine = nil; siren = nil end end
+	local function sfxOff() if engine then engine.o:stop(); engine.o2:stop(); siren.so:stop(); engine.screech.n:stop(); engine.amb.n:stop(); engine = nil; siren = nil end end
 	j:add(sfxOff)
 	local function sfxTick(playing)
 		if not engine then return end
@@ -286,6 +293,18 @@ return function(gui, ctx)
 		local nd = 1e9
 		for _, c in ipairs(cars) do if c.kind == "cop" and c.ai then nd = math.min(nd, hypot(c.x - P.x, c.z - P.z)) end end
 		siren.sg.gain:setTargetAtTime((P.stars > 0 and nd < 90 and playing) and .045 * (1 - nd / 90) or 0, t, .2)
+		local slip = 0
+		if P.car and playing and not P.car.air then local c = P.car; slip = math.abs(c.vx * math.cos(c.h) - c.vz * math.sin(c.h)) end
+		engine.screech.g.gain:setTargetAtTime(slip > 5 and math.min(.35, (slip - 5) * .05) or 0, t, .05)
+		engine.amb.g.gain:setTargetAtTime(playing and (P.car and .03 or .07) or 0, t, .5)
+		if playing and not P.car then
+			engine.birdT -= 1 / 60
+			if engine.birdT <= 0 then engine.birdT = 4 + math.random() * 8; local f = 2600 + math.random() * 1200; for i = 0, math.random(1, 3) do tone(f, f * 1.25, .07, "triangle", .015, i * .11) end end
+		end
+		if playing and P.stars > 0 and nd < 60 then
+			engine.radioT -= 1 / 60
+			if engine.radioT <= 0 then engine.radioT = 3 + math.random() * 4; tone(1800, 1800, .03, "square", .02); for i = 0, 4 do Snd.noise(.09, .12, 2200, 1, .05 + i * .11, "bandpass") end end
+		end
 	end
 	-- the radio: two stations written live, the same as the website's
 	local STATIONS = { { name = "Big John FM", bpm = 120, kind = "pop" }, { name = "Lo-Fi Pizza", bpm = 82, kind = "lofi" }, { name = "Radio off", bpm = 0 } }
@@ -513,10 +532,16 @@ return function(gui, ctx)
 	end
 	local function knock(p, vx, vz, up, mild)
 		up = up or 6
-		if p.state ~= "rag" then p.state = "rag"; p.rig:ragdoll(V(vx, up, vz), mild and 1.5 or 4, mild, STEP); p.rig:face("scream")
+		if p.state ~= "rag" then
+			p.state = "rag"; p.rig:ragdoll(V(vx, up, vz), mild and 1.5 or 4, mild, STEP); p.rig:face("scream")
+			local d = hypot(p.x - P.x, p.z - P.z)
+			if d < 30 then local f = 480 + math.random() * 260; tone(f, f * .55, .28, "triangle", .06 * (1 - d / 30)) end
 		else p.rig:ragdoll(V(vx, up, vz), 0, mild, STEP) end
 	end
+	local remotePedStep
+	local WEAPON_FX
 	local function pedStep(p, dt, camPos)
+		if p.remote and p.state ~= "rag" then p.state = "remote"; return remotePedStep(p, dt) end
 		local r = p.rig
 		local far = hypot(p.x - camPos.X, p.z - camPos.Z) > (UIS.TouchEnabled and 85 or 120)
 		if p.state == "rag" then
@@ -585,7 +610,7 @@ return function(gui, ctx)
 		if inp.jump and P.ground then P.vy = 9; P.ground = false; tone(300, 600, .1, "triangle", .04) end
 		local was = P.vy
 		P.vy -= 28 * dt; P.y += P.vy * dt
-		if P.y <= g then if not P.ground and was < -5 then P.landT = .18 end P.y = g; P.vy = 0; P.ground = true elseif P.y > g + .05 then P.ground = false end
+		if P.y <= g then if not P.ground and was < -5 then P.landT = .18; noiseB(.15, .3, 400) end P.y = g; P.vy = 0; P.ground = true elseif P.y > g + .05 then P.ground = false end
 		for _, b in ipairs(boxes) do if P.y <= b.h then local nx, nz, pen = circleBox(P.x, P.z, .45, b); if nx then P.x += nx * pen; P.z += nz * pen end end end
 		for _, t in ipairs(trees) do local dx, dz = P.x - t.x, P.z - t.z; local d = hypot(dx, dz); if d < .45 + t.r and d > 1e-3 then local k = (.45 + t.r - d) / d; P.x += dx * k; P.z += dz * k end end
 		for _, c in ipairs(cars) do
@@ -599,7 +624,9 @@ return function(gui, ctx)
 			end
 		end
 		P.x = math.clamp(P.x, EDGE0, EDGE1); P.z = math.clamp(P.z, EDGE0, EDGE1)
+		local st = math.floor(P.phase / math.pi)
 		P.phase += dt * P.speed * 2.6
+		if P.ground and P.speed > .5 and math.floor(P.phase / math.pi) ~= st then noiseB(.07, P.run and .1 or .06, 700) end
 	end
 	local function poseMe(dt)
 		if P.car and not P.anim then me:setVisible(false) return end
@@ -622,6 +649,7 @@ return function(gui, ctx)
 		end
 		if not best then return end
 		knock(best, fx * 9 + rnd(-1, 1), fz * 9 + rnd(-1, 1), 4, true)
+		if best.remote then netSend("e", { t = "push", target = best.id, vx = fx * 9, vz = fz * 9, up = 4 }) return end
 		noiseB(.15, .35, 1200)
 		task.delay(.25, function() if best.rig.model.Parent then bubble(best, pick({ "Oi!", "Rude!", "Why?!", "Hey!", "My hat!" })) end end)
 		for _, o in ipairs(cars) do if o.kind == "cop" and hypot(o.x - P.x, o.z - P.z) < 35 then wanted(1) break end end
@@ -636,7 +664,7 @@ return function(gui, ctx)
 	end
 	local function nearestCar(maxD)
 		local best, bd = nil, maxD
-		for _, c in ipairs(cars) do local d = hypot(c.x - P.x, c.z - P.z); if d < bd and math.abs(c.y - P.y) < 2 then bd = d; best = c end end
+		for _, c in ipairs(cars) do local d = hypot(c.x - P.x, c.z - P.z); if not c.remote and d < bd and math.abs(c.y - P.y) < 2 then bd = d; best = c end end
 		return best
 	end
 	local function clampBI(v) return math.clamp(math.floor((v - RW / 2) / SP), 0, N - 1) end
@@ -684,7 +712,7 @@ return function(gui, ctx)
 				c.ai = nil; c.crashT = 0
 			end
 			if a.t > .62 and a.t < .85 then local k = (a.t - .62) / .23; P.x = dX + (seX - dX) * k; P.z = dZ + (seZ - dZ) * k; P.y = dY + (seY - dY) * k * .6 end
-			if a.t >= .85 and not a.done then a.done = true; P.car = c; c:setDriver("player", tonumber(W.myLook().c:sub(2), 16)); c.ai = nil; speedoF.Visible = true; radioOn() end
+			if a.t >= .85 and not a.done then a.done = true; P.car = c; c:setDriver("player", tonumber(W.myLook().c:sub(2), 16)); c.ai = nil; speedoF.Visible = true; radioOn(); tone(55, 120, .55, "sawtooth", .06); noiseB(.3, .15, 300) end
 			if a.t > .85 then c.doorA = math.max(0, 1.15 - (a.t - .85) / .2 * 1.15) end
 			if a.t > 1.1 then c.doorA = 0; doorSnd(); P.anim = nil end
 		else
@@ -829,6 +857,7 @@ return function(gui, ctx)
 	local saveAll = function() LS.set("bj_jta_cash", P.cash); LS.set("bj_jta_save", save) end
 	local cashUpL
 	local function cash(n)
+		if n > 0 then tone(1047, 1047, .06, "square", .05); tone(1568, 1568, .12, "square", .05, .06) end
 		P.cash += n; saveAll()
 		cashUpL.Text = (n >= 0 and "+$" or "-$") .. math.abs(n); cashUpL.TextTransparency = 0
 		task.delay(1.2, function() cashUpL.TextTransparency = 1 end)
@@ -1066,11 +1095,299 @@ return function(gui, ctx)
 		if not mission and (hypot(P.x - markers.pizza.X, P.z - markers.pizza.Z) < 4 or (P.car and hypot(P.car.x - markers.pizza.X, P.car.z - markers.pizza.Z) < 5)) then hintL.Text = P.car and "Pizza job starting…" or "Pizza job: get a car and drive in" end
 	end
 
+
+	----------------------------------------------------------------- online: everyone in John City together
+	-- You join a shared city as soon as you play (up to 10 people). Other players show up as people on the pavement
+	-- or in their own cars; you can push them, bump them with your car, and hear their horns.
+	local Players = game:GetService("Players")
+	local Look = require(BJ:WaitForChild("JohnLook"))
+	local Room = BJ:WaitForChild("Remotes"):WaitForChild("Room")
+	local NET = { on = false, peers = {}, last = 0, conns = {} }
+	local onlineL = UI.label(gui, "", 14, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, UIS.TouchEnabled and -300 or -150), Size = UDim2.fromOffset(240, 0), AutomaticSize = Enum.AutomaticSize.Y, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Bottom, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = .3, ZIndex = 30, Visible = false }); j:add(onlineL)
+	local function netSend(kind, obj) if NET.on then Room:FireServer({ t = "pub", k = kind, m = obj }) end end
+	local function peerTag(model, name)
+		local tag = Instance.new("BillboardGui"); tag.Size = UDim2.fromOffset(150, 24); tag.StudsOffsetWorldSpace = V(0, 2.6, 0); tag.AlwaysOnTop = true; tag.MaxDistance = 140; tag.Adornee = model:FindFirstChild("Head") or model.PrimaryPart; tag.Parent = model
+		local tl = Instance.new("TextLabel"); tl.Size = UDim2.fromScale(1, 1); tl.BackgroundColor3 = Color3.fromRGB(31, 157, 85); tl.BackgroundTransparency = .2; tl.TextColor3 = Color3.new(1, 1, 1); tl.TextScaled = true; tl.FontFace = UI.B; tl.Text = name; tl.Parent = tag
+		Instance.new("UICorner", tl).CornerRadius = UDim.new(0, 8)
+		return tag
+	end
+	local function dropPeer(id)
+		local q = NET.peers[id]; if not q then return end
+		if q.ped then removePed(q.ped) end
+		if q.car then q.car:remove() end
+		NET.peers[id] = nil
+	end
+	local function onPeer(from, name, m)
+		local q = NET.peers[from]
+		if not q then
+			local a = type(m.a) == "table" and m.a or {}
+			q = { id = from, name = name, look = Look.sanitize({ c = a[1], h = a[2], s = a[3] }), seen = os.clock() }
+			NET.peers[from] = q
+			toast(name .. " is in John City")
+		end
+		q.seen = os.clock()
+		local x, z, y = tonumber(m.x) or 0, tonumber(m.z) or 0, tonumber(m.y) or CURB
+		-- on foot: a person that walks where they walk
+		if not q.ped then
+			q.ped = newPed({ look = q.look, x = x, z = z, y = y, yaw = tonumber(m.yaw) or 0 })
+			q.ped.remote = true; q.ped.state = "remote"; q.ped.id = from; q.ped.name = name
+			peerTag(q.ped.rig.model, name)
+		end
+		local p = q.ped
+		p.tx, p.tz, p.ty, p.tyaw, p.tsp, p.hideRemote = x, z, y, tonumber(m.yaw) or 0, tonumber(m.sp) or 0, m.car ~= nil
+		if m.rg == 1 and p.state ~= "rag" and not p.hideRemote then knock(p, 0, 0, 2, true) end
+		-- in a car: their car, moved by them
+		local cm = type(m.car) == "table" and m.car or nil
+		if cm then
+			local kind = ({ car = true, taxi = true, sport = true, cop = true })[cm.k] and cm.k or "car"
+			if q.car and q.car.kind ~= kind then q.car:remove(); q.car = nil end
+			if not q.car then
+				q.car = Car.new(kind, tonumber(cm.c)); q.car.remote = true
+				q.car:setDriver("remote", tonumber(q.look.c:sub(2), 16))
+				q.car.x, q.car.z, q.car.y, q.car.h = tonumber(cm.x) or x, tonumber(cm.z) or z, tonumber(cm.y) or 0, tonumber(cm.h) or 0
+			end
+			local c = q.car
+			c.tx, c.tz, c.ty, c.th = tonumber(cm.x) or c.x, tonumber(cm.z) or c.z, tonumber(cm.y) or c.y, tonumber(cm.h) or c.h
+			c.vx, c.vz = tonumber(cm.vx) or 0, tonumber(cm.vz) or 0
+		elseif q.car then q.car:remove(); q.car = nil end
+	end
+	local function onEvent(from, name, m)
+		local q = NET.peers[from]
+		if (m.t == "push" or m.t == "hit") and m.target == Players.LocalPlayer.UserId then
+			if mode ~= "play" or P.car or P.rag or P.anim then return end
+			P.rag = true; me:ragdoll(V(tonumber(m.vx) or 0, tonumber(m.up) or 5, tonumber(m.vz) or 0), 3, m.t == "push", STEP)
+			bang(m.t == "hit" and .6 or .3)
+			say(m.t == "push" and (name .. " pushed you!") or (name .. " ran you over!"))
+		elseif m.t == "honk" and q and q.car then honk(q.car)
+		elseif m.t == "blast" and q and WEAPON_FX then WEAPON_FX(m, q)
+		end
+	end
+	-- smooth the other players between updates (called every frame)
+	local function netStep(dt)
+		if not NET.on then return end
+		local now = os.clock()
+		if now - NET.last > .1 and mode == "play" then
+			NET.last = now
+			local lk = W.myLook()
+			local msg = { a = { lk.c, lk.h, lk.s }, x = math.floor(P.x * 100) / 100, z = math.floor(P.z * 100) / 100, y = math.floor(P.y * 100) / 100, yaw = math.floor(P.yaw * 100) / 100, sp = math.floor(P.speed * 10) / 10, rg = P.rag and 1 or 0 }
+			local c = P.car
+			if c and not P.anim then msg.car = { k = c.kind, c = c.col, x = math.floor(c.x * 100) / 100, z = math.floor(c.z * 100) / 100, y = math.floor(c.y * 100) / 100, h = math.floor(c.h * 1000) / 1000, vx = math.floor(c.vx * 10) / 10, vz = math.floor(c.vz * 10) / 10 } end
+			netSend("p", msg)
+		end
+		local names = {}
+		for id, q in pairs(NET.peers) do
+			if now - q.seen > 6 then toast(q.name .. " left John City"); dropPeer(id)
+			else
+				table.insert(names, q.name)
+				local c = q.car
+				if c and c.tx then
+					local k = math.min(1, dt * 10)
+					c.x += (c.tx - c.x) * k; c.z += (c.tz - c.z) * k; c.y += (c.ty - c.y) * k; c.h += wrapA(c.th - c.h) * k
+				end
+			end
+		end
+		onlineL.Text = #names > 0 and ("Online: " .. table.concat(names, ", ")) or ""
+		onlineL.Visible = #names > 0 and mode == "play"
+	end
+	local function remotePedStepImpl(p, dt)
+		local k = math.min(1, dt * 10)
+		p.x += ((p.tx or p.x) - p.x) * k; p.z += ((p.tz or p.z) - p.z) * k; p.y += ((p.ty or p.y) - p.y) * k
+		p.yaw += wrapA((p.tyaw or p.yaw) - p.yaw) * k
+		local sp = p.tsp or 0
+		p.phase += dt * sp * 4.2
+		p.rig:setVisible(not p.hideRemote)
+		if not p.hideRemote then p.rig:pose({ pos = V(p.x, p.y, p.z), yaw = p.yaw, phase = p.phase, speed = sp, run = sp > 5 and 1 or 0 }); p.rig:tickBlend(dt); p.rig:draw() end
+	end
+	local function netJoin()
+		if NET.on then return end
+		NET.on = true
+		table.insert(NET.conns, Room.OnClientEvent:Connect(function(from, name, kind, m)
+			if type(m) ~= "table" or not NET.on then return end
+			if kind == "p" then onPeer(from, name, m) elseif kind == "e" then onEvent(from, name, m) end
+		end))
+		Room:FireServer({ t = "quick", game = "jta" })
+	end
+	local function netLeave()
+		if not NET.on then return end
+		NET.on = false
+		Room:FireServer({ t = "leave" })
+		for _, c in ipairs(NET.conns) do c:Disconnect() end
+		NET.conns = {}
+		for id in pairs(NET.peers) do dropPeer(id) end
+		onlineL.Visible = false
+	end
+	j:add(netLeave)
+	remotePedStep = remotePedStepImpl
+	----------------------------------------------------------------- weapons: cartoon ones that knock people over (nobody gets hurt)
+	-- Q (or L1, or SWAP) changes weapon, F (or R1, or USE) uses it. Only on foot.
+	local WEAPONS = {
+		{ id = "hands", name = "Push" },
+		{ id = "bat", name = "Foam Bat" },
+		{ id = "pizza", name = "Pizza Launcher" },
+		{ id = "balloon", name = "Water Balloons" },
+		{ id = "blower", name = "Leaf Blower" },
+	}
+	local wi, wCool, blowT, blowing = 1, 0, 0, false
+	local weapL = W.hudText(hudF, 20, { AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, UIS.TouchEnabled and -24 or -18), Size = UDim2.fromOffset(420, 26), TextColor3 = Color3.fromRGB(255, 211, 107) })
+	local held = Instance.new("Model"); held.Name = "Held"; held.Parent = F; j:add(held)
+	local heldParts = {}
+	local function hp(size, col, offY, props)
+		local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false; p.Size = size * K; p.Color = W.hex(col); p.Material = Enum.Material.SmoothPlastic
+		for k2, v in pairs(props or {}) do p[k2] = v end
+		p.Parent = held; table.insert(heldParts, { p = p, off = offY })
+	end
+	local function buildHeld()
+		held:ClearAllChildren(); heldParts = {}
+		local id = WEAPONS[wi].id
+		if id == "bat" then hp(V(.16, 1.15, .16), 0xff8a2a, .5); hp(V(.11, .3, .11), 0x2a2a30, -.02)
+		elseif id == "pizza" then hp(V(.34, .95, .34), 0xc8102e, .35); hp(V(.4, .12, .4), 0x2a2a30, .78); hp(V(.12, .25, .12), 0x2a2a30, .02)
+		elseif id == "balloon" then hp(V(.5, .5, .5), 0x35c9f0, .2, { Shape = Enum.PartType.Ball, Transparency = .1 })
+		elseif id == "blower" then hp(V(.34, .5, .34), 0x3ddc84, .15); hp(V(.14, .85, .14), 0x2a2a30, .7) end
+	end
+	local function weaponLabel()
+		local w = WEAPONS[wi]
+		local swap = UIS.TouchEnabled and "SWAP" or (UIS:GetLastInputType().Name:find("Gamepad") and "L1" or "Q")
+		local use = UIS.TouchEnabled and "USE" or (UIS:GetLastInputType().Name:find("Gamepad") and "R1" or "F")
+		weapL.Text = "[" .. swap .. "] " .. w.name .. "  ·  " .. use .. " to use"
+	end
+	local function swapWeapon(to)
+		wi = to or (wi % #WEAPONS + 1); buildHeld(); weaponLabel()
+		tone(1500, 1500, .03, "square", .04); tone(1100, 1100, .04, "square", .03, .05)
+		say(WEAPONS[wi].name)
+	end
+	local function copsNear() for _, o in ipairs(cars) do if o.kind == "cop" and hypot(o.x - P.x, o.z - P.z) < 35 then return true end end return false end
+	-- knock someone over, tell them if they're a real player
+	local function hitPed(p, vx, vz, up, mild)
+		knock(p, vx, vz, up, mild)
+		if p.remote then netSend("e", { t = mild and "push" or "hit", target = p.id, vx = vx, vz = vz, up = up })
+		elseif math.random() < .5 then task.delay(.25, function() if p.rig.model.Parent then bubble(p, pick({ "Oi!", "My hair!", "Why?!", "Hey!", "Not again!" })) end end) end
+	end
+	-- projectiles: pizzas fly flat and splat, balloons arc and splash
+	local shots = {}
+	local function shot(kind, x, y, z, vx, vy, vz, remote)
+		local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false
+		if kind == "pizza" then p.Shape = Enum.PartType.Cylinder; p.Size = V(.1, .9, .9) * K; p.Color = W.hex(0xf2a541)
+		else p.Shape = Enum.PartType.Ball; p.Size = V(.5, .5, .5) * K; p.Color = W.hex(0x35c9f0); p.Transparency = .1 end
+		p.Parent = F
+		table.insert(shots, { kind = kind, x = x, y = y, z = z, vx = vx, vy = vy, vz = vz, life = kind == "pizza" and 1.6 or 2.5, p = p, remote = remote, spin = 0 })
+	end
+	local function impact(s, direct)
+		if s.kind == "pizza" then
+			for _ = 1, 5 do puff(s.x, s.y, s.z, pick({ 0xffd54a, 0xc8102e, 0xf2a541 }), .6, .5) end
+			noiseB(.25, .45, 600); tone(220, 90, .2, "sine", .15)
+			if not s.remote and direct then local v = hypot(s.vx, s.vz); hitPed(direct, s.vx / v * 11, s.vz / v * 11, 4, false); if copsNear() then wanted(1) end end
+		else
+			for _ = 1, 8 do puff(s.x + rnd(-1, 1), s.y, s.z + rnd(-1, 1), 0x9fe3ff, .8, .6) end
+			noiseB(.45, .55, 2500); tone(900, 300, .2, "sine", .05)
+			if not s.remote then
+				local any = false
+				for _, p in ipairs(peds) do
+					if p.state ~= "rag" then
+						local dx, dz = p.x - s.x, p.z - s.z; local d = hypot(dx, dz)
+						if d < 3.2 and math.abs(p.y - s.y) < 2.5 then any = true; d = math.max(d, .3); hitPed(p, dx / d * 8, dz / d * 8, 5, true) end
+					end
+				end
+				if any and copsNear() then wanted(1) end
+			end
+		end
+		s.p:Destroy(); s.dead = true
+	end
+	local function shotsStep(dt)
+		for i = #shots, 1, -1 do
+			local s = shots[i]
+			s.vy -= (s.kind == "pizza" and 5 or 26) * dt
+			s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.life -= dt; s.spin += dt * 18
+			local hitP
+			for _, p in ipairs(peds) do
+				if p.state ~= "rag" and hypot(p.x - s.x, p.z - s.z) < 1 and s.y > p.y and s.y < p.y + 2.2 then hitP = p break end
+			end
+			local wall = false
+			for _, b in ipairs(boxes) do if s.y < b.h and s.x > b.x0 and s.x < b.x1 and s.z > b.z0 and s.z < b.z1 then wall = true break end end
+			if hitP then impact(s, hitP) elseif wall or s.y <= groundH(s.x, s.z) or s.life <= 0 then impact(s, nil)
+			else
+				local cf = CFrame.new(toWorld(V(s.x, s.y, s.z)))
+				if s.kind == "pizza" then cf = cf * CFrame.Angles(0, s.spin, 0) * CFrame.Angles(0, 0, math.pi / 2) end
+				s.p.CFrame = cf
+			end
+			if s.dead then table.remove(shots, i) end
+		end
+	end
+	j:add(function() for _, s in ipairs(shots) do s.p:Destroy() end end)
+	WEAPON_FX = function(m, q) shot(m.w == "pizza" and "pizza" or "balloon", tonumber(m.x) or 0, tonumber(m.y) or 0, tonumber(m.z) or 0, tonumber(m.vx) or 0, tonumber(m.vy) or 0, tonumber(m.vz) or 0, true) end
+	-- the leaf blower's whoosh
+	local blowSnd
+	local function blowOn() if blowSnd or not Snd.on then return end local n, f, g = Snd.buffer(2, nil, true), Snd.filter("bandpass", 900, .7), Snd.gain(.3); local o, og = Snd.osc("sawtooth", 118), Snd.gain(.02); Snd.connect(n, f, g); Snd.connect(o, og); n:start(); o:start(); blowSnd = { n, o } end
+	local function blowOff() if blowSnd then blowSnd[1]:stop(); blowSnd[2]:stop(); blowSnd = nil end end
+	j:add(blowOff)
+	local function useWeapon()
+		if P.car or P.rag or P.anim or mode ~= "play" then return end
+		local id = WEAPONS[wi].id
+		if id == "hands" then return push() end
+		if id == "blower" or wCool > 0 then return end
+		local fx, fz = math.sin(P.yaw), math.cos(P.yaw)
+		P.pushT = .45; P.pushA = .3
+		if id == "bat" then
+			wCool = .55
+			noiseB(.14, .3, 3000)
+			local best, bd = nil, 2.9
+			for _, p in ipairs(peds) do
+				if p.state ~= "rag" then local dx, dz = p.x - P.x, p.z - P.z; local d = hypot(dx, dz); if d <= bd and d >= .01 and (dx * fx + dz * fz) / d >= .3 then best = p; bd = d end end
+			end
+			if best then
+				task.delay(.08, function() tone(520, 240, .12, "triangle", .14); noiseB(.12, .4, 900); W.rumble(.3, .1) end)
+				hitPed(best, fx * 16, fz * 16, 6, false)
+				if copsNear() then wanted(1) end
+			end
+		elseif id == "pizza" then
+			wCool = .35
+			local x, y, z, vx, vy, vz = P.x + fx * .8, P.y + 1.3, P.z + fz * .8, fx * 30, 2, fz * 30
+			shot("pizza", x, y, z, vx, vy, vz); netSend("e", { t = "blast", w = "pizza", x = x, y = y, z = z, vx = vx, vy = vy, vz = vz })
+			tone(160, 70, .16, "sine", .3); noiseB(.1, .3, 1800); W.rumble(.25, .08)
+		elseif id == "balloon" then
+			wCool = .6
+			local x, y, z, vx, vy, vz = P.x + fx * .6, P.y + 1.6, P.z + fz * .6, fx * 15, 8, fz * 15
+			shot("balloon", x, y, z, vx, vy, vz); netSend("e", { t = "blast", w = "balloon", x = x, y = y, z = z, vx = vx, vy = vy, vz = vz })
+			noiseB(.15, .15, 3000)
+		end
+	end
+	local function weaponsStep(dt)
+		wCool = math.max(0, wCool - dt)
+		shotsStep(dt)
+		local onFoot = not P.car and not P.rag and not P.anim and mode == "play"
+		held.Parent = onFoot and WEAPONS[wi].id ~= "hands" and F or nil
+		weapL.Visible = not P.car and mode == "play"
+		if held.Parent then
+			local arm = me.parts["Right Arm"]
+			if arm then
+				local hand = arm.CFrame * CFrame.new(0, -arm.Size.Y * .5, 0)
+				for _, h in ipairs(heldParts) do h.p.CFrame = hand * CFrame.new(0, -h.off * K, 0) end
+			end
+		end
+		-- leaf blower: hold to blow people over
+		local want = onFoot and WEAPONS[wi].id == "blower" and (W.held("f") or W.held("_push"))
+		if want ~= blowing then blowing = want; if want then blowOn() else blowOff() end end
+		if blowing then
+			P.pushA = .3
+			blowT -= dt
+			if blowT <= 0 then
+				blowT = .1
+				local fx, fz = math.sin(P.yaw), math.cos(P.yaw)
+				puff(P.x + fx * 1.2, P.y + 1, P.z + fz * 1.2, 0x9fb7a2, .3, .4)
+				local any = false
+				for _, p in ipairs(peds) do
+					if p.state ~= "rag" then local dx, dz = p.x - P.x, p.z - P.z; local d = hypot(dx, dz); if d < 6 and d > .01 and (dx * fx + dz * fz) / d > .6 then any = true; hitPed(p, fx * 7 + dx / d * 2, fz * 7 + dz / d * 2, 2.5, true) end end
+				end
+				if any and copsNear() and math.random() < .2 then wanted(1) end
+			end
+		end
+	end
+	buildHeld(); weaponLabel()
+
 	----------------------------------------------------------------- flow
 	local card
 	local function setCard(c) if card then card:Destroy() end card = c; if c then j:add(c) end end
 	local function start()
-		mode = "play"; setCard(nil); hudF.Visible = true; sfxOn()
+		mode = "play"; setCard(nil); hudF.Visible = true; sfxOn(); netJoin()
 		spawnPlayer(V(markers.pizza.X + 6, 0, markers.pizza.Z - 4))
 		toast("Welcome to John City")
 		task.delay(1.8, function() say(UIS.TouchEnabled and "Walk up to a car and tap CAR." or "Walk up to a car and press E.") end)
@@ -1093,7 +1410,7 @@ return function(gui, ctx)
 		end)
 	end
 	function showMenu()
-		mode = "menu"; hudF.Visible = false
+		mode = "menu"; hudF.Visible = false; netLeave()
 		local heads = 0; for _, h in ipairs(HEADS) do if h.got then heads += 1 end end
 		setCard(W.card(gui, ctx, { title = "JOHN THEFT AUTO", text = "Welcome to John City. Borrow any car you like (the owners will mind), deliver pizzas, win street races, hit the stunt ramps and find the golden Big John heads. Just don't get caught.",
 			buttons = { { "Play", function() start() end, go = true }, { "Big John home", function() ctx.back() end, newRow = true } },
@@ -1104,13 +1421,15 @@ return function(gui, ctx)
 	W.keys(j, function(k)
 		if mode ~= "play" then return end
 		if k == "e" or k == "enter" then enterCar() end
-		if k == "f" then push() end
-		if k == "h" and P.car then honk(P.car) end
+		if k == "f" then useWeapon() end
+		if k == "q" then swapWeapon() end
+		local num = ({ one = 1, two = 2, three = 3, four = 4, five = 5 })[k]; if num then swapWeapon(num) end
+		if k == "h" and P.car then honk(P.car); netSend("e", { t = "honk" }) end
 		if k == "r" and P.car then nextStation() end
 		if k == "escape" or k == "p" then pause() end
 		if k == "q" and mission then failMission("You quit the job.") end
 	end)
-	W.touchPad(j, gui, { { "JUMP", " " }, { "CAR", "_car", function(on) if on and mode == "play" then enterCar() end end }, { "PUSH", "_push", function(on) if on and mode == "play" then push() end end }, { "HORN", "_horn", function(on) if on and P.car then honk(P.car) end end }, { "RADIO", "_radio", function(on) if on and P.car then nextStation() end end }, { "GAS", "_gas" }, { "BRAKE", "_brake" } })
+	W.touchPad(j, gui, { { "JUMP", " " }, { "CAR", "_car", function(on) if on and mode == "play" then enterCar() end end }, { "USE", "_push", function(on) if on and mode == "play" then useWeapon() end end }, { "SWAP", "_swap", function(on) if on and mode == "play" then swapWeapon() end end }, { "HORN", "_horn", function(on) if on and P.car then honk(P.car); netSend("e", { t = "honk" }) end end }, { "RADIO", "_radio", function(on) if on and P.car then nextStation() end end }, { "GAS", "_gas" }, { "BRAKE", "_brake" } })
 	local drag = W.drag(j)
 	local function input()
 		local f = (W.held("w") or W.held("arrowup")) and 1 or (W.held("s") or W.held("arrowdown")) and -1 or 0
@@ -1136,13 +1455,14 @@ return function(gui, ctx)
 	W.loop(j, function(dt)
 		dt = math.min(.05, dt)
 		real.set(O + V(0, -300, 0), 0)
+		netStep(dt)
 		local traffic = 0; for _, c in ipairs(cars) do if c.driver == "ai" then traffic += 1 end end
 		if traffic < TRAFFIC_N and math.random() < .2 then spawnTraffic() end
 		for i = #cars, 1, -1 do
 			local c = cars[i]
 			local d = hypot(c.x - (P.car and P.car.x or P.x), c.z - (P.car and P.car.z or P.z))
 			local isRival = mission and mission.rivals and table.find(mission.rivals, c)
-			if c ~= P.car and (c.dead or (d > 170 and not isRival)) then c:remove() end
+			if c ~= P.car and not c.remote and (c.dead or (d > 170 and not isRival)) then c:remove() end
 		end
 		while #peds < PED_N do
 			local p = newPed()
@@ -1169,7 +1489,7 @@ return function(gui, ctx)
 					elseif c.ai and c.ai.cop then ci = copAI(c, STEP)
 					elseif c.ai and c.ai.racer and mission then ci = racerAI(c, STEP)
 					elseif c.ai then ci = trafficAI(c, STEP) end
-					drive(c, ci, STEP)
+					if not c.remote then drive(c, ci, STEP) end
 				end
 				carCars()
 				for _, p in ipairs(peds) do if p.state == "rag" then p.rig:step(STEP, GRAV, worldCollide) end end
@@ -1187,7 +1507,9 @@ return function(gui, ctx)
 								local px, pz = c.x + math.sin(c.h) * off, c.z + math.cos(c.h) * off
 								if hypot(p.x - px, p.z - pz) < 1.4 and math.abs(p.y - c.y) < 1.5 then
 									knock(p, c.vx * 1.05 + rnd(-2, 2), c.vz * 1.05 + rnd(-2, 2), 3 + sp * .3)
-									if c == P.car then
+									if p.remote then
+										if c == P.car then netSend("e", { t = "hit", target = p.id, vx = c.vx * 1.05, vz = c.vz * 1.05, up = 3 + sp * .3 }) end
+									elseif c == P.car then
 										local copNear = false
 										for _, o in ipairs(cars) do if o.kind == "cop" and hypot(o.x - c.x, o.z - c.z) < 60 then copNear = true end end
 										if copNear or math.random() < .3 then wanted(1, true) end
@@ -1246,7 +1568,7 @@ return function(gui, ctx)
 				cam.CFrame = CFrame.lookAt(camPos, toWorld(V(tx, ty + 1.4, tz)))
 				cam.FieldOfView += (62 - cam.FieldOfView) * math.min(1, dt * 3)
 			end
-			hud(); minimap(); sfxTick(true); radioTick()
+			hud(); minimap(); sfxTick(true); radioTick(); weaponsStep(dt)
 		elseif mode == "menu" then
 			menuA += dt * .05
 			for _, p in ipairs(peds) do pedStep(p, dt, V(CITY / 2, 0, CITY / 2)) end

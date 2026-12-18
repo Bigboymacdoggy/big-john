@@ -98,6 +98,9 @@ return function(gui, ctx)
 
 	----------------------------------------------------------------- rooms
 	local rooms = {}
+	local geo = {} -- where each room built so far sits, so any room can be rebuilt the same
+	local seed = math.random(1, 999999)
+	local M = nil -- the online room, when playing with friends
 	local P = { x = 0, z = -2, yaw = 0, pitch = 0, batt = 1, light = false, hidden = nil, hideT = 0, keys = {}, coins = 0, bob = 0 }
 	local mode = "menu"
 	local doorN = 0
@@ -124,7 +127,14 @@ return function(gui, ctx)
 	end
 	local KINDS = { "room", "room", "hall", "dining", "storage", "room", "hall" }
 	local function newRoom(i)
-		local prev = rooms[i - 1]
+		-- every room comes from the shared seed and its own number, so every player gets the same hotel,
+		-- and a room can be pulled down and rebuilt exactly (for spectating and revives)
+		local rng = Random.new(seed * 7919 + i * 104729)
+		local function rr(a, b) if a == nil then return rng:NextNumber() elseif b == nil then return rng:NextInteger(1, a) else return rng:NextInteger(a, b) end end
+		local function rnd(a, b) return a + rng:NextNumber() * (b - a) end
+		local function pick(t) return t[rng:NextInteger(1, #t)] end
+		local first = geo[i] == nil
+		local prev = geo[i - 1]
 		local n = i - 1 -- the door number you walk through to leave this room is n + 1
 		local entryX, z0 = prev and prev.exitX or 0, prev and prev.z1 or 0
 		local chase = chaseAt(n + 1)
@@ -134,7 +144,7 @@ return function(gui, ctx)
 		elseif n + 1 == LAST then kind = "final"
 		elseif chase then kind = "chase"
 		elseif preChase then kind = "hall"
-		elseif n >= 8 and math.random() < .16 then kind = "kitchen"
+		elseif n >= 8 and rr() < .16 then kind = "kitchen"
 		else kind = pick(KINDS) end
 		local w = kind == "hall" and rnd(4.5, 6) or kind == "chase" and rnd(6, 8) or kind == "lobby" and 14 or rnd(9, 14)
 		local L = kind == "hall" and rnd(16, 24) or kind == "chase" and rnd(28, 36) or kind == "lobby" and 14 or rnd(9, 15)
@@ -165,7 +175,7 @@ return function(gui, ctx)
 		if n == 0 then solid(entryX, 1.2, z0 - .1, DOORW, 2.4, .12, Color3.fromRGB(110, 70, 40)) end
 		frontWall(z1 + .1, exitX, Enum.NormalId.Back)
 		-- the exit door (hinged on its left edge)
-		local locked = n >= 6 and not chase and kind ~= "final" and kind ~= "lobby" and math.random() < .2
+		local locked = n >= 6 and not chase and kind ~= "final" and kind ~= "lobby" and rr() < .2
 		local door = partIn(f, exitX, 1.2, z1, DOORW, 2.4, .12, Color3.fromRGB(110, 70, 40))
 		local knob = partIn(f, exitX + DOORW / 2 - .25, 1.1, z1 + .09, .1, .1, .1, Color3.fromRGB(200, 170, 80), { Material = Enum.Material.Metal })
 		local plate = plaque(f, exitX, 2.65, z1 + .14, string.format("%04d", n + 1))
@@ -175,7 +185,7 @@ return function(gui, ctx)
 		table.insert(r.boxes, r.doorBox)
 		-- lights
 		local nLamps = math.max(1, math.floor(L / 8))
-		r.dark = n >= 15 and not chase and kind ~= "final" and math.random() < .15
+		r.dark = n >= 15 and not chase and kind ~= "final" and rr() < .15
 		for k = 1, nLamps do
 			local lz = z0 - L * (k - .5) / nLamps
 			local panel = partIn(f, cx, H - .03, lz, 1.4, .05, .7, Color3.fromRGB(255, 230, 180), { Material = Enum.Material.Neon })
@@ -196,7 +206,7 @@ return function(gui, ctx)
 			solid(x, .45, z, .6, .9, 1.2, Color3.fromRGB(120, 80, 48))
 			local fronts = {}
 			for k = 0, 1 do table.insert(fronts, partIn(f, x - side * .31, .25 + k * .4, z, .03, .3, 1.05, Color3.fromRGB(140, 95, 58))) end
-			table.insert(r.drawers, { x = x, z = z, side = side, fronts = fronts, opened = false, contents = contents })
+			table.insert(r.drawers, { x = x, z = z, side = side, fronts = fronts, opened = false, contents = contents, idx = #r.drawers + 1 })
 		end
 		local function table_(x, z, hats)
 			solid(x, .38, z, 1.8, .76, 1, Color3.fromRGB(62, 42, 29))
@@ -210,12 +220,14 @@ return function(gui, ctx)
 		end
 		local wantWardrobe = false
 		-- will Jeff come through here? decided now so there's always somewhere to hide
-		if n >= 4 and not chase and not preChase and kind ~= "final" and jeffCool <= 0 and math.random() < .14 + n * .002 then r.jeff = true; jeffCool = 3; wantWardrobe = true else jeffCool -= 1 end
+		local jr = rr()
+		if not first then r.jeff = geo[i].jeff; wantWardrobe = r.jeff == true
+		elseif n >= 4 and not chase and not preChase and kind ~= "final" and jeffCool <= 0 and jr < .14 + n * .002 then r.jeff = true; jeffCool = 3; wantWardrobe = true else jeffCool -= 1 end
 		local keyPlaced = false
 		local function contents()
 			if locked and not keyPlaced then keyPlaced = true; return { key = true } end
-			local q = math.random()
-			if q < .45 then return { coins = math.random(3, 12) } elseif q < .65 then return { batt = .35 } else return {} end
+			local q = rr()
+			if q < .45 then return { coins = rr(3, 12) } elseif q < .65 then return { batt = .35 } else return {} end
 		end
 		if kind == "lobby" then
 			solid(cx, .55, z0 - 9, 5, 1.1, 1.2, Color3.fromRGB(90, 30, 30))
@@ -230,21 +242,21 @@ return function(gui, ctx)
 			table.insert(r.boxes, { x0 = cx + 4, x1 = cx + 5, z0 = z0 - 4.5, z1 = z0 - 3.5 })
 			wardrobe(-1, z0 - 4); dresser(-1, z0 - 9, { coins = 5 })
 		elseif kind == "room" then
-			local bs = math.random() < .5 and -1 or 1
+			local bs = rr() < .5 and -1 or 1
 			solid(bs < 0 and x0 + 1.1 or x1 - 1.1, .3, z0 - L * .35, 2, .6, 2.4, Color3.fromRGB(150, 30, 40))
 			partIn(f, bs < 0 and x0 + 1.1 or x1 - 1.1, .65, z0 - L * .35 - .9, 1.6, .2, .5, Color3.fromRGB(240, 236, 228))
 			dresser(-bs, z0 - L * .3, contents())
-			if math.random() < .7 or wantWardrobe then wardrobe(bs, z0 - L * .75) end
-			if math.random() < .4 then wardrobe(-bs, z0 - L * .72) end
-			if math.random() < .5 then dresser(bs, z0 - L * .55, contents()) end
+			if rr() < .7 or wantWardrobe then wardrobe(bs, z0 - L * .75) end
+			if rr() < .4 then wardrobe(-bs, z0 - L * .72) end
+			if rr() < .5 then dresser(bs, z0 - L * .55, contents()) end
 			poster(-bs, z0 - L * .5, pick(PAINT))
 		elseif kind == "hall" then
 			for k = 1, math.floor(L / 6) do poster(k % 2 == 0 and -1 or 1, z0 - k * 5.5, pick(PAINT)) end
-			if wantWardrobe or math.random() < .6 then wardrobe(math.random() < .5 and -1 or 1, z0 - L * rnd(.3, .7)) end
-			if locked or math.random() < .4 then dresser(math.random() < .5 and -1 or 1, z0 - L * rnd(.2, .5), contents()) end
+			if wantWardrobe or rr() < .6 then wardrobe(rr() < .5 and -1 or 1, z0 - L * rnd(.3, .7)) end
+			if locked or rr() < .4 then dresser(rr() < .5 and -1 or 1, z0 - L * rnd(.2, .5), contents()) end
 		elseif kind == "dining" then
-			for k = 1, math.random(2, 4) do table_(cx + rnd(-w / 2 + 1.5, w / 2 - 1.5), z0 - L * k / 5, true) end
-			wardrobe(-1, z0 - L * .6); if wantWardrobe or math.random() < .5 then wardrobe(1, z0 - L * .4) end
+			for k = 1, rr(2, 4) do table_(cx + rnd(-w / 2 + 1.5, w / 2 - 1.5), z0 - L * k / 5, true) end
+			wardrobe(-1, z0 - L * .6); if wantWardrobe or rr() < .5 then wardrobe(1, z0 - L * .4) end
 			dresser(1, z0 - L * .8, contents())
 			-- a chandelier
 			local cz = z0 - L / 2
@@ -259,13 +271,13 @@ return function(gui, ctx)
 				for b2 = 0, 1 do partIn(f, s < 0 and x0 + .4 or x1 - .4, .7 + b2 * .9, z0 - k * 3 + rnd(-.4, .4), .5, .35, .5, Color3.fromRGB(190, 150, 100)) end
 			end
 			dresser(-1, z0 - L * .9, contents()); dresser(1, z0 - L * .5, contents())
-			if wantWardrobe then wardrobe(math.random() < .5 and -1 or 1, z0 - L * .7) end
+			if wantWardrobe then wardrobe(rr() < .5 and -1 or 1, z0 - L * .7) end
 		elseif kind == "kitchen" then
 			for k = 1, math.floor(L / 3) do solid(x1 - .45, .47, z0 - k * 2.6, .8, .95, 2.4, Color3.fromRGB(125, 128, 136)) end
 			solid(x0 + .55, .8, z0 - L * .5, 1, 1.6, 2, Color3.fromRGB(51, 51, 51))
 			r.ovenGlow = partIn(f, x0 + 1.06, .8, z0 - L * .5, .02, .5, 1.2, Color3.fromRGB(60, 20, 10), { Material = Enum.Material.Neon })
 			r.ovenKnob = { x = x0 + 1.1, z = z0 - L * .5 + .7, p = partIn(f, x0 + 1.07, 1.35, z0 - L * .5 + .7, .08, .14, .14, Color3.fromRGB(200, 40, 40), { Material = Enum.Material.Neon }) }
-			r.oven = n >= 8 and math.random() < .6
+			r.oven = n >= 8 and rr() < .6
 			r.ovenT = 14
 			dresser(1, z0 - L * .85, contents())
 			if wantWardrobe then wardrobe(-1, z0 - L * .2) end
@@ -281,20 +293,39 @@ return function(gui, ctx)
 			local sg = Instance.new("SurfaceGui"); sg.Face = Enum.NormalId.Back; sg.CanvasSize = Vector2.new(400, 60); sg.LightInfluence = 0; sg.Parent = sign
 			local l = Instance.new("TextLabel"); l.Size = UDim2.fromScale(1, 1); l.BackgroundTransparency = 1; l.Text = "WAY OUT"; l.TextColor3 = Color3.fromRGB(200, 255, 220); l.FontFace = UI.H; l.TextSize = 44; l.Parent = sg
 		end
-		if locked and not keyPlaced then dresser(math.random() < .5 and -1 or 1, z0 - L * .5, { key = true }) end
+		if locked and not keyPlaced then dresser(rr() < .5 and -1 or 1, z0 - L * .5, { key = true }) end
 		-- Big John's eyes on the walls before a chase
 		if preChase or chase then
 			local face = Tex.FACE["c8102e"]
 			for _ = 1, chase and 6 or 3 do
-				local s = math.random() < .5 and -1 or 1
+				local s = rr() < .5 and -1 or 1
 				local e = partIn(f, s < 0 and x0 + .01 or x1 - .01, rnd(.8, 2.6), z0 - rnd(1, L - 1), .02, .7, .8, 0xffffff, { Transparency = 1 })
 				local d = Instance.new("Decal"); d.Texture = face.creepy; d.Face = s < 0 and Enum.NormalId.Right or Enum.NormalId.Left; d.Transparency = .15; d.Parent = e
 			end
 		end
+		if first then geo[i] = { exitX = exitX, z1 = z1, z0 = z0, jeff = r.jeff } end
+		-- things teammates have already done in this room
+		if M then
+			if M.opened[i] then r.door.want = 1 end
+			if M.unlocked[i] then r.door.locked = false; if r.lockPart then r.lockPart:Destroy(); r.lockPart = nil end end
+			for _, dr in ipairs(r.drawers) do if M.drawers[i .. ":" .. dr.idx] then dr.opened = true; for _, fr in ipairs(dr.fronts) do fr.CFrame = fr.CFrame + Vector3.new(-dr.side * .35 * K, 0, 0) end end end
+			if M.jeffDone[i] then r.jeffDone = true end
+			if M.ovenOff[i] then r.oven = false end
+		end
 		rooms[i] = r
 		return r
 	end
-	local function clearRooms() for k, r in pairs(rooms) do r.f:Destroy(); rooms[k] = nil end end
+	local function clearRooms() for k, r in pairs(rooms) do r.f:Destroy(); rooms[k] = nil end table.clear(geo) end
+	-- build any missing rooms from lo to hi (rooms are always first built in order, so the chain of positions is known)
+	local function ensureRooms(lo, hi)
+		lo = math.max(1, lo); hi = math.min(hi, LAST)
+		for i = 1, hi do
+			if not geo[i] then newRoom(i); if i < lo then rooms[i].f:Destroy(); rooms[i] = nil end
+			elseif i >= lo and not rooms[i] then newRoom(i) end
+		end
+	end
+	local function cullRooms(lo, hi) for k, rm in pairs(rooms) do if k < lo or k > hi then rm.f:Destroy(); rooms[k] = nil end end end
+	local function roomIndexAt(z) for i, g in pairs(geo) do if z <= g.z0 and z > g.z1 then return i end end end
 	local function roomAt(z) for i, r in pairs(rooms) do if z <= r.z0 and z > r.z1 then return r, i end end end
 
 	----------------------------------------------------------------- entities
@@ -340,7 +371,7 @@ return function(gui, ctx)
 
 	local card
 	local function setCard(c) if card then card:Destroy() end card = c; if c then j:add(c) end end
-	local showMenu, start
+	local showMenu, start, friendsMenu
 
 	----------------------------------------------------------------- death and winning
 	local function saveStats() LS.set("bj_doors", stats) end
@@ -366,32 +397,42 @@ return function(gui, ctx)
 			for _, st in ipairs({ { .1, Color3.new(1, 1, 1), .1 }, { .15, W.hex(0xc8102e), .3 }, { .3, Color3.new(0, 0, 0), .6 }, { .5, Color3.new(0, 0, 0), 0 } }) do fx.BackgroundColor3 = st[2]; fx.BackgroundTransparency = st[3]; task.wait(st[1]) end
 		end)
 		stats.best = math.max(stats.best, doorN); stats.coins += P.coins; saveStats()
+		if M then M.deadI = roomI; M.send("e", { t = "dead", x = P.x, z = P.z }) end
 		task.delay(1.4, function()
 			fx.BackgroundTransparency = 1
+			if M then M.afterDeath() return end
 			local names = { jeff = "Jeff", johnny = "Johnny Johnson", janice = "Jumbo Janice", bigjohn = "Big John" }
 			setCard(W.card(gui, ctx, { title = "YOU DIED", h2 = true, text = "Door " .. doorN .. " · " .. names[who] .. " got you." .. (why and ("\n" .. why) or "") .. '\n<font color="#96d2ff">' .. pick(TIPS[who]) .. "</font>",
 				buttons = { { "Try again", function() start() end, go = true }, { "Menu", function() showMenu() end } }, small = "Best: Door " .. stats.best }))
 		end)
 	end
-	local function win()
+	local function win(fromFriend, who)
 		mode = "won"; mouseFree(true); hudF.Visible = false; SFX.stopLoops(); SFX.win()
 		stats.best = LAST; stats.wins += 1; stats.coins += P.coins; saveStats()
+		if M then
+			if not fromFriend then M.send("e", { t = "won" }) end
+			setCard(W.card(gui, ctx, { title = "YOU ALL ESCAPED!", h2 = true, text = (fromFriend and (who .. " got through door 100") or "You got through door 100") .. ", so the whole team escapes Big John's Hotel.\nYou found " .. P.coins .. " gold coins.", buttons = M.endButtons(), small = M.host and "" or "Waiting for the host to start again…" }))
+			return
+		end
 		setCard(W.card(gui, ctx, { title = "YOU ESCAPED!", h2 = true, text = "You got through all 100 doors of Big John's Hotel with " .. P.coins .. " gold coins.\nBig John says: come back soon. He means it.",
 			buttons = { { "Play again", function() start() end, go = true }, { "Menu", function() showMenu() end } }, small = "Escapes: " .. stats.wins }))
 	end
 
 	----------------------------------------------------------------- events
 	local function lampsAround(fn) for k = roomI - 2, roomI + 1 do local r = rooms[k]; if r then for _, lp in ipairs(r.lamps) do fn(lp, r) end end end end
-	local function startRush()
-		rush = { phase = "flicker", t = rnd(2.6, 3.6) }; SFX.rumble()
+	local function startRush(anchor)
+		rush = { phase = "flicker", t = rnd(2.6, 3.6), anchor = anchor or roomI }; SFX.rumble()
 		shake = 3.2
 	end
 	local function rushPath()
 		local path = {}
-		local from = math.max(1, roomI - 2)
+		local a = rush.anchor or roomI
+		local from = math.max(1, a - 2)
+		while from <= a + 1 and not rooms[from] do from += 1 end
 		local first = rooms[from]
+		if not first then return { V(P.x, 0, P.z + 200) } end
 		table.insert(path, V(first.entryX, 0, first.z0 + .5))
-		for k = from, roomI + 1 do
+		for k = from, a + 1 do
 			local r = rooms[k]
 			if r then table.insert(path, V(r.cx, 0, (r.z0 + r.z1) / 2)); table.insert(path, V(r.exitX, 0, r.z1 - .3)) end
 		end
@@ -456,8 +497,8 @@ return function(gui, ctx)
 		if d < 1.2 then die("bigjohn") end
 	end
 	local function enterRoom(r)
-		if r.jeff and not r.jeffDone then r.jeffDone = true; task.delay(rnd(.6, 2.5), function() if mode == "play" and not rush and not chase then startRush() end end) end
-		if r.kind == "kitchen" and r.oven and not r.ovenStarted then r.ovenStarted = true; hint("Something is ticking in the oven…", 2.5) end
+		if r.jeff and not r.jeffDone then r.jeffDone = true; task.delay(rnd(.6, 2.5), function() if mode == "play" and not rush and not chase and not (M and M.jeffDone[r.i]) then startRush(r.i); if M then M.jeffDone[r.i] = true; M.send("e", { t = "rush", i = r.i }) end end end) end
+		if r.kind == "kitchen" and r.oven and not r.ovenStarted then r.ovenStarted = true; if M then M.send("e", { t = "oven", i = r.i }) end hint("Something is ticking in the oven…", 2.5) end
 		if r.chase and not chase and doorN >= chaseAt(doorN + 1)[1] - 1 then startChase(r) end
 		if r.preChase and not r.eyesHint then r.eyesHint = true; SFX.eyes(); hint("Big John's eyes are on the walls…", 2.5) end
 	end
@@ -491,6 +532,9 @@ return function(gui, ctx)
 				if r.door.locked then table.insert(list, { kind = "lock", x = r.door.x, z = r.door.z + .9, obj = r, r = r }) end
 			end
 		end
+		if M then
+			for _, p in pairs(M.peers) do if p.ghost and not p.alive then table.insert(list, { kind = "revive", x = p.ghost.x, z = p.ghost.z, peer = p }) end end
+		end
 		return list
 	end
 	local focus
@@ -505,8 +549,16 @@ return function(gui, ctx)
 		return best
 	end
 	local function interact()
+		if mode == "spectate" and M then M.specI += 1 return end
 		if mode ~= "play" then return end
 		local it = focus; if not it then return end
+		if it.kind == "revive" then
+			local p = it.peer
+			M.send("e", { t = "revive", target = p.id, x = P.x, z = P.z })
+			if p.ghost then p.ghost.pj.destroy(); p.ghost = nil end
+			SFX.key(); hint("You revived " .. p.name .. "!", 2)
+			return
+		end
 		if it.kind == "leave" then
 			SFX.wardrobe()
 			local wd = P.hidden; P.hidden = nil; P.x = wd.outX; P.z = wd.z; P.yaw = wd.side < 0 and -math.pi / 2 or math.pi / 2; slits.Visible = false; pinkF.BackgroundTransparency = 1; hideBg.Visible = false
@@ -515,6 +567,7 @@ return function(gui, ctx)
 			P.yaw = it.obj.side < 0 and -math.pi / 2 or math.pi / 2; P.pitch = 0
 		elseif it.kind == "drawer" then
 			local dr = it.obj; dr.opened = true; SFX.drawer()
+			if M then M.drawers[it.r.i .. ":" .. dr.idx] = true; M.send("e", { t = "drawer", i = it.r.i, d = dr.idx }) end
 			for _, fr in ipairs(dr.fronts) do fr.CFrame = fr.CFrame + Vector3.new(-dr.side * .35 * K, 0, 0) end
 			local c = dr.contents or {}
 			if c.key then P.keys[it.r.i] = true; keyL.Visible = true; SFX.key(); hint("You found a key.", 2)
@@ -522,10 +575,10 @@ return function(gui, ctx)
 			elseif c.batt then P.batt = math.min(1, P.batt + c.batt); SFX.batt(); hint("Torch batteries", 1.5)
 			else hint("Empty.", 1) end
 		elseif it.kind == "oven" then
-			SFX.knob(); it.obj.oven = false; it.obj.ovenGlow.Color = Color3.fromRGB(60, 20, 10); it.obj.ovenKnob.p.Color = Color3.fromRGB(60, 60, 60); hint("You turned the oven off. Phew.", 2)
+			SFX.knob(); if M then M.ovenOff[it.obj.i] = true; M.send("e", { t = "ovenoff", i = it.obj.i }) end it.obj.oven = false; it.obj.ovenGlow.Color = Color3.fromRGB(60, 20, 10); it.obj.ovenKnob.p.Color = Color3.fromRGB(60, 60, 60); hint("You turned the oven off. Phew.", 2)
 		elseif it.kind == "lock" then
 			if P.keys[it.r.i] then
-				SFX.unlock(); it.r.door.locked = false; P.keys[it.r.i] = nil; keyL.Visible = false
+				SFX.unlock(); if M then M.unlocked[it.r.i] = true; M.send("e", { t = "unlock", i = it.r.i }) end it.r.door.locked = false; P.keys[it.r.i] = nil; keyL.Visible = false
 				if it.r.lockPart then it.r.lockPart:Destroy() end
 				hint("Unlocked.", 1)
 			else SFX.rattle(); hint("It's locked. The key is in a drawer in this room.", 2.5) end
@@ -548,7 +601,8 @@ return function(gui, ctx)
 	j:add(UIS.TouchMoved:Connect(function(io) if io == lookTouch and mode == "play" then P.yaw -= io.Delta.X * .006; P.pitch = math.clamp(P.pitch - io.Delta.Y * .006, -1.3, 1.3) end end))
 
 	----------------------------------------------------------------- flow
-	function start()
+	function start(s)
+		seed = s or math.random(1, 999999)
 		SFX.stopLoops(); setCard(nil); clearRooms(); rush = nil; chase = nil; jeffCool = 3
 		jeff.show(false); bigjohn.show(false); johnny.show(false); janice.show(false)
 		P.x, P.z, P.yaw, P.pitch, P.batt, P.light, P.hidden, P.keys, P.coins = 0, -2, 0, 0, 1, false, nil, {}, 0
@@ -560,16 +614,253 @@ return function(gui, ctx)
 		hint("Get through 100 doors. Walk into a door to open it.", 4); SFX.humOn()
 	end
 	function showMenu()
+		if M then M.leave() end
+		seed = math.random(1, 999999)
 		SFX.stopLoops(); mode = "menu"; mouseFree(true); hudF.Visible = false; slits.Visible = false; rush = nil; chase = nil
 		jeff.show(false); bigjohn.show(false); johnny.show(false); janice.show(false); vig.BackgroundTransparency = 1; pinkF.BackgroundTransparency = 1
 		clearRooms(); doorN = 0; roomI = 1; jeffCool = 99; newRoom(1)
 		setCard(W.card(gui, ctx, { title = "JOHN'S DOORS", text = "Big John's Hotel has 100 doors. Get through all of them.\nWhen the lights flicker, hide. Don't hog the wardrobe. Don't let the oven ding. And when his eyes are on the walls, run.",
-			buttons = { { "Play", function() start() end, go = true }, { "Meet the hotel", function()
+			buttons = { { "Play alone", function() start() end, go = true }, { "With friends · online", function() friendsMenu() end, go = true }, { "Meet the hotel", function()
 				setCard(W.card(gui, ctx, { title = "THE HOTEL", h2 = true, text = '<font color="#6fe08f">Jeff</font> rushes through when the lights flicker. Hide in a wardrobe.\n<font color="#ffd04a">Johnny Johnson</font> lives in the ovens. Turn the knob off or leave the kitchen.\n<font color="#ff8ac4">Jumbo Janice</font> wants the wardrobe. Don\'t stay inside too long.\n<font color="#ff6a7f">Big John</font> puts his eyes on the walls before he chases you. Run.\nSome rooms are dark (F for the torch). Locked doors need the key from a drawer in the same room.',
 					buttons = { { "Back", function() showMenu() end } } }))
 			end }, { "Big John home", function() ctx.back() end, newRow = true } },
 			small = "Best: Door " .. stats.best .. " · Escapes: " .. stats.wins .. " · Gold coins found: " .. stats.coins .. "\nKeys: WASD move · mouse to look · E use · F torch · Esc pause." }))
 	end
+
+
+	----------------------------------------------------------------- with friends: up to 4 in a room, through the server's rooms
+	-- Everyone builds the same hotel from one seed. Doors, keys, drawers, ovens and Jeff's rushes are shared; each player
+	-- has their own Big John chase. If you get caught you watch a friend, and they can walk back and revive you.
+	local Players = game:GetService("Players")
+	local Look = require(BJ:WaitForChild("JohnLook"))
+	local Room = BJ:WaitForChild("Remotes"):WaitForChild("Room")
+	local myId = Players.LocalPlayer.UserId
+	local plist = UI.label(gui, "", 15, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, UIS.TouchEnabled and 124 or 64), Size = UDim2.fromOffset(260, 0), AutomaticSize = Enum.AutomaticSize.Y, TextXAlignment = Enum.TextXAlignment.Right, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = .3, ZIndex = 30, Visible = false }); j:add(plist)
+	local specL = W.hudText(gui, 22, { AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 64), Size = UDim2.new(1, -40, 0, 30), TextWrapped = true, Visible = false, ZIndex = 33 }); j:add(specL)
+	local function nameTag(model, text, col)
+		local tag = Instance.new("BillboardGui"); tag.Size = UDim2.fromOffset(160, 26); tag.StudsOffsetWorldSpace = V(0, 2.3, 0); tag.AlwaysOnTop = true; tag.MaxDistance = 70; tag.Adornee = model:FindFirstChild("Head") or model.PrimaryPart; tag.Parent = model
+		local tl = Instance.new("TextLabel"); tl.Size = UDim2.fromScale(1, 1); tl.BackgroundColor3 = col or Color3.new(0, 0, 0); tl.BackgroundTransparency = .35; tl.TextColor3 = Color3.new(1, 1, 1); tl.TextScaled = true; tl.FontFace = UI.B; tl.Text = text; tl.Parent = tag
+		Instance.new("UICorner", tl).CornerRadius = UDim.new(0, 8)
+		return tl
+	end
+	local function makePeer(id, name, m)
+		local a = type(m.a) == "table" and m.a or {}
+		local look = Look.sanitize({ c = a[1], h = a[2], s = a[3] })
+		local pj = W.puppet(F, look, 1)
+		return { id = id, name = name, look = look, j = pj, tag = nameTag(pj.model, name), x = m.x or 0, z = m.z or 0, tx = m.x or 0, tz = m.z or 0, yaw = 0, tYaw = 0, alive = true, hid = false, ig = false, dn = 1, seen = os.clock(), walk = 0 }
+	end
+	local function createMP()
+		local T = { peers = {}, roster = {}, host = false, code = "----", conns = {}, last = 0, started = false, specI = 1, deadI = 1,
+			opened = {}, unlocked = {}, drawers = {}, jeffDone = {}, ovenOff = {} }
+		function T.send(kind, obj) Room:FireServer({ t = "pub", k = kind, m = obj }) end
+		function T.reset()
+			T.opened, T.unlocked, T.drawers, T.jeffDone, T.ovenOff = {}, {}, {}, {}, {}
+			for _, p in pairs(T.peers) do p.alive = true; if p.ghost then p.ghost.pj.destroy(); p.ghost = nil end end
+		end
+		function T.anyAlive() for _, p in pairs(T.peers) do if p.alive and p.ig then return true end end return false end
+		function T.recalcHost() T.hostId = T.roster[1] and T.roster[1].id; T.host = T.hostId == myId end
+		function T.startGame() if not T.host then return end local s = math.random(1, 999999); T.send("e", { t = "start", seed = s }); T.begin(s) end
+		function T.begin(s) T.started = true; T.reset(); specL.Visible = false; start(s) end
+		function T.leave()
+			Room:FireServer({ t = "leave" })
+			for _, c in ipairs(T.conns) do c:Disconnect() end
+			for _, p in pairs(T.peers) do p.j.destroy(); if p.ghost then p.ghost.pj.destroy() end end
+			T.peers = {}; plist.Visible = false; specL.Visible = false
+			if M == T then M = nil end
+		end
+		function T.endButtons()
+			local b = {}
+			if T.host then table.insert(b, { "Play again", function() T.startGame() end, go = true }) end
+			table.insert(b, { "Leave room", function() showMenu() end })
+			return b
+		end
+		-- a friend who got caught lies where they fell until someone revives them
+		function T.ghost(p, x, z)
+			if p.ghost then p.ghost.pj.destroy() end
+			local pj = W.puppet(F, p.look, 1); pj.face("scream")
+			pj.cf(CFrame.new(B.pos(x, .3, z)) * CFrame.Angles(-math.pi / 2, 0, 0))
+			nameTag(pj.model, "Revive " .. p.name, Color3.fromRGB(31, 157, 85))
+			p.ghost = { pj = pj, x = x, z = z }
+		end
+		function T.afterDeath()
+			chase = nil; bigjohn.show(false); jeff.show(false); johnny.show(false); janice.show(false); vig.BackgroundTransparency = 1
+			if T.anyAlive() then
+				mode = "spectate"; specL.Visible = true; T.specI = 1; SFX.humOn()
+				hint("A friend can walk back and revive you where you fell.", 4)
+			else T.wipe() end
+		end
+		function T.wipe()
+			mode = "wiped"; specL.Visible = false; SFX.stopLoops()
+			setCard(W.card(gui, ctx, { title = "TEAM WIPED", h2 = true, text = "Big John's Hotel got all of you. Furthest door this run: " .. doorN .. ".", buttons = T.endButtons(), small = T.host and "" or "Waiting for the host to start again…" }))
+		end
+		function T.target()
+			local list = {}
+			for _, p in pairs(T.peers) do if p.alive and p.ig then table.insert(list, p) end end
+			table.sort(list, function(a, b) return a.id < b.id end)
+			if #list == 0 then return nil end
+			return list[(T.specI - 1) % #list + 1]
+		end
+		function T.spectateStep(dt)
+			local p = T.target()
+			if not p then return end
+			specL.Text = "You're down. Watching " .. p.name .. " · " .. (UIS.TouchEnabled and "tap USE" or "E or X") .. " to switch"
+			-- keep the rooms around them built, and the room you fell in so you can be revived there
+			ensureRooms(p.dn - 2, p.dn + 1)
+			for k, rm in pairs(rooms) do
+				if not (k >= p.dn - 2 and k <= p.dn + 2) and not (k >= T.deadI - 1 and k <= T.deadI + 1) then rm.f:Destroy(); rooms[k] = nil end
+			end
+			roomI = p.dn
+			for _, rm in pairs(rooms) do
+				local d = rm.door
+				if math.abs(d.want - d.open) > .001 then
+					d.open += (d.want - d.open) * math.min(1, dt * 6)
+					local hinge = CFrame.new(B.pos(d.x - DOORW / 2, 1.2, d.z)) * CFrame.Angles(0, -d.open * 1.7, 0)
+					d.p.CFrame = hinge * CFrame.new(DOORW / 2 * K, 0, 0); d.knob.CFrame = hinge * CFrame.new((DOORW - .25) * K, -.1 * K, .09 * K)
+				end
+			end
+			rushStep(dt)
+			local sx, sz = math.sin(p.yaw), math.cos(p.yaw)
+			local eye = toWorld(V(p.x + sx * 2.4, 2.4, p.z + sz * 2.4))
+			cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(eye, toWorld(V(p.x, 1.4, p.z))), math.min(1, dt * 8))
+		end
+		function T.revived(x, z, by)
+			x = x or P.x; z = z or P.z
+			local i = roomIndexAt(z) or T.deadI
+			ensureRooms(i - 2, i + 1); cullRooms(i - 2, LAST)
+			roomI = i; P.x, P.z = x, z; P.hidden = nil; P.batt = math.max(P.batt, .5); chase = nil
+			bigjohn.show(false); jeff.show(false); johnny.show(false); janice.show(false); vig.BackgroundTransparency = 1
+			mode = "play"; setCard(nil); specL.Visible = false; hudF.Visible = true
+			if not UIS.TouchEnabled then mouseFree(false) end
+			SFX.humOn(); SFX.key(); hint((by or "A friend") .. " revived you!", 3)
+		end
+		function T.onP(from, name, m)
+			local p = T.peers[from]
+			if not p then
+				local n = 0 for _ in pairs(T.peers) do n += 1 end
+				if n >= 3 then return end
+				p = makePeer(from, name, m); T.peers[from] = p
+				if T.started then hint(name .. " joined.", 2) end
+			end
+			p.seen = os.clock(); p.tx = tonumber(m.x) or p.tx; p.tz = tonumber(m.z) or p.tz; p.tYaw = tonumber(m.yaw) or 0
+			p.alive = m.al == 1; p.hid = m.hd == 1; p.ig = m.ig == 1; p.dn = math.clamp(tonumber(m.dn) or p.dn, 1, LAST)
+		end
+		function T.onE(from, name, m)
+			local p = T.peers[from]
+			if m.t == "start" then T.begin(tonumber(m.seed) or 1) return end
+			if not T.started then return end
+			local i = tonumber(m.i)
+			if m.t == "door" and i then
+				T.opened[i] = true
+				local r = rooms[i]
+				if r and r.door.want == 0 then
+					r.door.want = 1; if math.abs(r.door.z - P.z) < 25 then SFX.door() end
+					if not rooms[i + 1] and i + 1 <= roomI + 2 then ensureRooms(i + 1, i + 1) end
+				end
+			elseif m.t == "unlock" and i then
+				T.unlocked[i] = true
+				local r = rooms[i]; if r then r.door.locked = false; if r.lockPart then r.lockPart:Destroy(); r.lockPart = nil end end
+			elseif m.t == "drawer" and i then
+				local d = tonumber(m.d) or 0
+				T.drawers[i .. ":" .. d] = true
+				local r = rooms[i]; local dr = r and r.drawers[d]
+				if dr and not dr.opened then dr.opened = true; for _, fr in ipairs(dr.fronts) do fr.CFrame = fr.CFrame + Vector3.new(-dr.side * .35 * K, 0, 0) end end
+			elseif m.t == "rush" and i then
+				T.jeffDone[i] = true; if rooms[i] then rooms[i].jeffDone = true end
+				if (mode == "play" or mode == "spectate") and not rush then startRush(i) end
+			elseif m.t == "oven" and i then
+				local r = rooms[i]; if r and r.oven and not r.ovenStarted then r.ovenStarted = true end
+			elseif m.t == "ovenoff" and i then
+				T.ovenOff[i] = true
+				local r = rooms[i]; if r and r.oven then r.oven = false; r.ovenGlow.Color = Color3.fromRGB(60, 20, 10) end
+			elseif m.t == "dead" then
+				if p then p.alive = false; T.ghost(p, tonumber(m.x) or p.x, tonumber(m.z) or p.z); hint(p.name .. " got caught. Go back and revive them!", 3) end
+				if mode == "spectate" and not T.anyAlive() then T.wipe() end
+			elseif m.t == "revive" then
+				if m.target == myId and mode == "spectate" then T.revived(tonumber(m.x), tonumber(m.z), name) end
+			elseif m.t == "won" then
+				if mode == "play" or mode == "spectate" then win(true, name) end
+			end
+		end
+		function T.tick(dt)
+			local now = os.clock()
+			if T.started and now - T.last > .1 then
+				T.last = now
+				local lk = W.myLook()
+				T.send("p", { a = { lk.c, lk.h, lk.s }, x = math.floor(P.x * 100) / 100, z = math.floor(P.z * 100) / 100, yaw = math.floor(P.yaw * 100) / 100,
+					al = mode == "play" and 1 or 0, hd = P.hidden and 1 or 0, ig = (mode == "play" or mode == "spectate") and 1 or 0, dn = roomI })
+			end
+			local lines = {}
+			for id, p in pairs(T.peers) do
+				if now - p.seen > 6 then
+					p.j.destroy(); if p.ghost then p.ghost.pj.destroy() end
+					T.peers[id] = nil; hint(p.name .. " left.", 2)
+					if mode == "spectate" and not T.anyAlive() then T.wipe() end
+				else
+					local ox, oz = p.x, p.z
+					p.x += (p.tx - p.x) * math.min(1, dt * 10); p.z += (p.tz - p.z) * math.min(1, dt * 10)
+					local a = p.tYaw - p.yaw
+					while a > math.pi do a -= 2 * math.pi end
+					while a < -math.pi do a += 2 * math.pi end
+					p.yaw += a * math.min(1, dt * 10)
+					local sp = math.sqrt((p.x - ox) ^ 2 + (p.z - oz) ^ 2) / math.max(dt, 1e-3)
+					p.walk += sp * dt * 2.2
+					local sw = sp > .5 and math.sin(p.walk) * .7 or 0
+					p.j.at(B.pos(p.x, 0, p.z), p.yaw + math.pi); p.j.arms(sw, -sw)
+					p.j.show(p.alive and p.ig and not p.hid and rooms[p.dn] ~= nil)
+					if p.alive and p.ghost then p.ghost.pj.destroy(); p.ghost = nil end
+					table.insert(lines, p.name .. (p.alive and (" · door " .. string.format("%04d", math.max(1, p.dn))) or " · needs a revive"))
+				end
+			end
+			plist.Text = table.concat(lines, "\n")
+			plist.Visible = T.started and #lines > 0 and (mode == "play" or mode == "spectate")
+		end
+		table.insert(T.conns, Room.OnClientEvent:Connect(function(from, name, kind, m)
+			if type(m) ~= "table" or M ~= T then return end
+			if kind == "sys" then
+				if m.t == "joined" then T.code = m.code; T.lobby()
+				elseif m.t == "joinFail" then hint(m.why or "Couldn't join.", 3); showMenu()
+				elseif m.t == "roster" then T.roster = m.list or {}; T.recalcHost(); if T.lobbyRefresh then T.lobbyRefresh() end end
+			elseif kind == "p" then T.onP(from, name, m)
+			elseif kind == "e" then T.onE(from, name, m) end
+		end))
+		function T.lobby()
+			local c, parts = W.card(gui, ctx, { title = "ROOM " .. T.code, h2 = true, text = "Tell your friends this code. They join from With friends → Join room.",
+				buttons = { { "Start", function() if T.host then T.startGame() else hint("Only the host can start.", 2) end end, go = true }, { "Leave", function() showMenu() end } } })
+			setCard(c)
+			local listL = UI.label(parts.text.Parent, "", 16, { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), ZIndex = 42 })
+			function T.lobbyRefresh()
+				if not listL.Parent then return end
+				local names = {}
+				for k, r in ipairs(T.roster) do table.insert(names, r.name .. (k == 1 and " (host)" or "")) end
+				listL.Text = table.concat(names, "\n") .. "\n" .. #T.roster .. "/4 players" .. (T.host and "" or "\nWaiting for the host to start…")
+			end
+			T.lobbyRefresh()
+		end
+		return T
+	end
+	local function openRoom(how, code)
+		if M then M.leave() end
+		M = createMP()
+		setCard(W.card(gui, ctx, { title = "Connecting…", h2 = true }))
+		if how == "quick" then Room:FireServer({ t = "quick", game = "doors" })
+		elseif how == "create" then Room:FireServer({ t = "create", game = "doors", public = false })
+		else Room:FireServer({ t = "join", game = "doors", code = code }) end
+	end
+	function friendsMenu()
+		local c, parts = W.card(gui, ctx, { title = "WITH FRIENDS", h2 = true, text = "Up to 4 players in the same hotel. Doors, keys and drawers are shared, and Jeff comes for everyone. If someone gets caught, walk back and revive them.",
+			buttons = { { "Quick play", function() openRoom("quick") end, go = true }, { "Create room", function() openRoom("create") end, go = true }, { "Back", function() showMenu() end, newRow = true } },
+			small = "Playing as " .. Players.LocalPlayer.DisplayName })
+		setCard(c)
+		local row = UI.new("Frame", { Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 1, LayoutOrder = 50, ZIndex = 42 }, parts.text.Parent)
+		UI.list(row, Enum.FillDirection.Horizontal, 8)
+		local box = UI.new("TextBox", { PlaceholderText = "CODE", Text = "", FontFace = UI.H, TextSize = 20, TextColor3 = UI.INK, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(120, 44), ClearTextOnFocus = false, ZIndex = 43, Selectable = true }, row)
+		UI.corner(box, 10)
+		box:GetPropertyChangedSignal("Text"):Connect(function() local t = box.Text:upper():gsub("[^A-Z0-9]", ""):sub(1, 4); if t ~= box.Text then box.Text = t end end)
+		local jb = UI.new("TextButton", { Text = "Join room", FontFace = UI.H, TextSize = 16, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .5, Size = UDim2.fromOffset(130, 44), ZIndex = 43, Selectable = true }, row)
+		UI.corner(jb, 12); UI.stroke(jb, Color3.new(1, 1, 1), 2).Transparency = .5; UI.ring(jb, 12)
+		jb.Activated:Connect(function() if #box.Text == 4 then openRoom("join", box.Text) else hint("Room codes are 4 letters.", 2) end end)
+	end
+	j:add(function() if M then M.leave() end end)
 
 	----------------------------------------------------------------- loop
 	local real = W.body(j); real.setHidden(true)
@@ -584,6 +875,8 @@ return function(gui, ctx)
 			if r then cam.CFrame = CFrame.lookAt(toWorld(V(r.cx + math.sin(menuA) * 3, 1.7, r.z0 - 7 + math.cos(menuA) * 3)), toWorld(V(r.cx + 4.5, 1.8, r.z0 - 4))) end
 			return
 		end
+		if M then M.tick(dt) end
+		if mode == "spectate" and M then M.spectateStep(dt) return end
 		if mode ~= "play" then return end
 		-- look
 		local rx, ry = W.rstick(); P.yaw -= rx * 2.6 * dt; P.pitch = math.clamp(P.pitch + ry * 2 * dt, -1.3, 1.3)
@@ -608,7 +901,7 @@ return function(gui, ctx)
 				if rm and rm.door.open < .05 and rm.door.want == 0 and hypot(P.x - rm.door.x, P.z - rm.door.z) < 1.5 then
 					if rm.door.locked then SFX.rattle(); if not rm.lockHint then rm.lockHint = true; hint("It's locked. The key is in a drawer in this room.", 2.5) end
 					elseif not (rm.n + 1 == LAST and false) then
-						rm.door.want = 1; SFX.door()
+						rm.door.want = 1; SFX.door(); if M then M.opened[k] = true; M.send("e", { t = "door", i = k }) end
 						if not rooms[k + 1] and rm.n + 1 < LAST then newRoom(k + 1) end
 					end
 				end
@@ -653,7 +946,7 @@ return function(gui, ctx)
 				local passed = cur.n
 				if passed > doorN then doorN = passed end
 				enterRoom(cur)
-				for k, rm in pairs(rooms) do if k < roomI - 2 then rm.f:Destroy(); rooms[k] = nil end end
+				cullRooms(roomI - 2, LAST)
 				-- during a chase, the next door is already open
 				if cur.chase then cur.door.want = 1; SFX.door(); if not rooms[ci + 1] and cur.n + 1 < LAST then newRoom(ci + 1) end end
 				if chase and doorN > chase.endN then
@@ -689,7 +982,7 @@ return function(gui, ctx)
 		local key = UIS.TouchEnabled and "USE" or (UIS:GetLastInputType().Name:find("Gamepad") and "X" or "E")
 		if focus then
 			promptL.Visible = true
-			promptL.Text = key .. "  " .. (focus.kind == "leave" and "Get out" or focus.kind == "wardrobe" and "Hide" or focus.kind == "drawer" and "Search" or focus.kind == "oven" and "Turn the oven off" or (P.keys[focus.r.i] and "Unlock" or "Locked"))
+			promptL.Text = key .. "  " .. (focus.kind == "revive" and ("Revive " .. focus.peer.name) or focus.kind == "leave" and "Get out" or focus.kind == "wardrobe" and "Hide" or focus.kind == "drawer" and "Search" or focus.kind == "oven" and "Turn the oven off" or (P.keys[focus.r.i] and "Unlock" or "Locked"))
 		else promptL.Visible = false end
 		-- camera
 		shake = math.max(0, shake - dt)

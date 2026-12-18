@@ -358,8 +358,11 @@ end
 
 ----------------------------------------------------------------- the website's cards and HUD text
 -- .card: dark gradient over the game, a huge Archivo Black title with red and dark drop shadows, bold text, .btn buttons
+local openCards = 0
+function W.cardCount() return openCards end
 function W.card(gui, ctx, o)
 	local f = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, ZIndex = 38 }, gui)
+	openCards += 1; f.Destroying:Connect(function() openCards -= 1 end)
 	UI.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(.8, .35) }, f)
 	local col = UI.new("Frame", { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 39 }, f)
 	UI.new("UISizeConstraint", { MaxSize = Vector2.new(640, 4000) }, col)

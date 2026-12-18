@@ -17,6 +17,7 @@ local function newCode()
 	return tostring(math.random(1000, 9999))
 end
 local function count(r) local n = 0 for _ in pairs(r.members) do n += 1 end return n end
+local function cap(game) return game == "jta" and 10 or 4 end -- John City holds 10, the co-op games 4
 local function roster(code)
 	local r = rooms[code]; if not r then return {} end
 	local out = {}
@@ -36,7 +37,7 @@ local function join(p, code, game, public)
 	local r = rooms[code]
 	if not r then r = { game = game, members = {}, public = public }; rooms[code] = r end
 	if r.game ~= game then R:FireClient(p, 0, "", "sys", { t = "joinFail", why = "That code is for a different game." }) return end
-	if count(r) >= 4 then R:FireClient(p, 0, "", "sys", { t = "joinFail", why = "That room is full." }) return end
+	if count(r) >= cap(r.game) then R:FireClient(p, 0, "", "sys", { t = "joinFail", why = "That room is full." }) return end
 	r.members[p] = workspace:GetServerTimeNow(); where[p] = code
 	R:FireClient(p, 0, "", "sys", { t = "joined", code = code })
 	tell(code, { t = "roster", list = roster(code) })
@@ -51,7 +52,7 @@ R.OnServerEvent:Connect(function(p, m)
 		join(p, code, game, false)
 	elseif m.t == "quick" then
 		local best
-		for code, r in pairs(rooms) do if r.public and r.game == game and count(r) < 4 and (not best or count(r) > count(rooms[best])) then best = code end end
+		for code, r in pairs(rooms) do if r.public and r.game == game and count(r) < cap(game) and (not best or count(r) > count(rooms[best])) then best = code end end
 		join(p, best or newCode(), game, true)
 	elseif m.t == "leave" then leave(p)
 	elseif m.t == "pub" then

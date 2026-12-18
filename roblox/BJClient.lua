@@ -17,14 +17,14 @@ local Remotes = BJ:WaitForChild("Remotes")
 local DARKBAR = { tris = Color3.fromRGB(28, 16, 34), pac = Color3.fromRGB(26, 10, 18), jd = Color3.fromRGB(20, 10, 28) }
 local GAMES = {
 	{ id = "Avatar", name = "Your John", title = "Your John", desc = "Pick your colour, hat and suit. Used in all the games.", kind = "avatar", head = true },
-	{ id = "Chess", name = "Big John Chess", desc = "Play Big John at five levels, or learn from scratch.", kind = "screen", icon = "chess", hi = true },
+	{ id = "Chess", name = "Big John Chess", desc = "Play Big John at five levels, or learn from scratch.", kind = "screen", icon = "chess", hi = true, online = true },
 	{ id = "Wordle", name = "Big John Wordle", desc = "4 to 7 letter words, easy to hard.", kind = "screen", icon = "wordle", hi = true },
-	{ id = "Connect4", name = "Connect 4", desc = "Beat Big John on easy, medium or hard.", kind = "screen", icon = "connect4", hi = true },
-	{ id = "Battleships", name = "Battleships", desc = "Sink Big John’s fleet before he sinks yours.", kind = "screen", icon = "battle", hi = true },
+	{ id = "Connect4", name = "Connect 4", desc = "Beat Big John on easy, medium or hard.", kind = "screen", icon = "connect4", hi = true, online = true },
+	{ id = "Battleships", name = "Battleships", desc = "Sink Big John’s fleet before he sinks yours.", kind = "screen", icon = "battle", hi = true, online = true },
 	{ id = "Flappy", name = "Flappy John", desc = "Tap to flap his head through the pipes. Chase the gold medal.", kind = "screen", head = true, hi = true },
 	{ id = "FiveNights", name = "5 Nights at John’s", desc = "3D horror. Survive the night shift at Big John’s Pizzeria. Jump scares!", kind = "zone", head = "dark" },
 	{ id = "Johnnetry", name = "Johnnetry Dash", desc = "Jump and fly Big John’s head through spikes to the beat. Three levels.", kind = "screen", icon = "jd", hb = DARKBAR.jd },
-	{ id = "JohnKart", name = "John Kart", desc = "3D kart racing against the crew. Drift, boost and win three laps.", kind = "zone", icon = "kart" },
+	{ id = "JohnKart", name = "John Kart", desc = "3D kart racing against the crew. Drift, boost and win three laps.", kind = "zone", icon = "kart", online = true },
 	{ id = "PacJohn", name = "Pac-John", desc = "Eat every pizza slice while the crew chase you round the maze.", kind = "screen", icon = "pac", hb = DARKBAR.pac },
 	{ id = "Johntris", name = "Johntris", desc = "Stack the falling Big John blocks and clear lines.", kind = "screen", icon = "tris", hb = DARKBAR.tris },
 	{ id = "JohnJump", name = "John Jump", desc = "Bounce Big John up an endless tower. Springs, rockets and the crew.", kind = "screen", icon = "jump" },
@@ -32,9 +32,9 @@ local GAMES = {
 	{ id = "Obby", name = "John's Obby", desc = "3D obstacle course in the sky. 14 stages of lava, spinners and jump pads.", kind = "zone", icon = "obby", online = true },
 	{ id = "Bowling", name = "Big John Bowling", desc = "Ten-pin bowling in 3D. Bowl solo or take on Big John.", kind = "zone", icon = "bowl" },
 	{ id = "Ragdoll", name = "John Ragdoll Engine", desc = "3D sandbox where everyone goes floppy. Push, fling, launch and slide.", kind = "zone", icon = "rag", online = true },
-	{ id = "Backrooms", name = "Big John's Backrooms", desc = "First-person horror. Endless yellow rooms, and Big John is in here with you.", kind = "zone", icon = "back" },
-	{ id = "Doors", name = "John's Doors", desc = "NEW. 100 doors through Big John's Hotel. Hide when the lights flicker, and run when his eyes appear.", kind = "zone", head = "dark" },
-	{ id = "JTA", name = "John Theft Auto", desc = "Open-world John City. Borrow cars, race, deliver pizzas, hit stunt ramps and lose the police.", kind = "zone", icon = "jta" },
+	{ id = "Backrooms", name = "Big John's Backrooms", desc = "First-person horror. Endless yellow rooms, and Big John is in here with you.", kind = "zone", icon = "back", online = true },
+	{ id = "Doors", name = "John's Doors", desc = "NEW. 100 doors through Big John's Hotel. Hide when the lights flicker, and run when his eyes appear.", kind = "zone", head = "dark", online = true },
+	{ id = "JTA", name = "John Theft Auto", desc = "Open-world John City. Borrow cars, race, deliver pizzas, hit stunt ramps and lose the police.", kind = "zone", icon = "jta", online = true },
 }
 
 local gui = UI.new("ScreenGui", { Name = "BigJohn", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 10 }, player:WaitForChild("PlayerGui"))
@@ -199,6 +199,13 @@ player:GetAttributeChangedSignal("JohnLook"):Connect(function()
 	if cardHeads.avatar then local p = cardHeads.avatar.Parent; cardHeads.avatar:Destroy(); cardHeads.avatar = Art.icon(p, myLookEarly(), 38, { Position = UDim2.fromOffset(0, 2) }) end
 end)
 
+-- a mouse-style pointer on controllers for menus, cards, dialogs and the board games
+local PC = require(BJ:WaitForChild("PadCursor"))
+local POINTER = { Chess = true, Connect4 = true, Battleships = true, Wordle = true, Avatar = true }
+PC.want = function()
+	if menu.Visible or gui:FindFirstChild("Dialog") or W.cardCount() > 0 then return true end
+	return current ~= nil and POINTER[current.id] == true
+end
 local function selectFirst() if usingPad() or UIS.GamepadEnabled and not UIS.TouchEnabled and not UIS.KeyboardEnabled then GuiService.SelectedObject = tiles[1] end end
 
 ----------------------------------------------------------------- back button and running games

@@ -8,6 +8,7 @@ local UIS = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local CAS = game:GetService("ContextActionService")
+local GamepadService = game:GetService("GamepadService")
 local BJ = game:GetService("ReplicatedStorage"):WaitForChild("BJ")
 local Snd = require(BJ:WaitForChild("Snd"))
 
@@ -30,7 +31,26 @@ local scrollStick = 0
 local hovered = nil
 local active = false
 
-local function usingPad() return UIS:GetLastInputType().Name:find("Gamepad") ~= nil end
+-- controller mode stays on until a real mouse click, key press or touch (Roblox's own virtual cursor fakes mouse
+-- movement, so mouse movement alone doesn't count)
+local padMode = UIS:GetLastInputType().Name:find("Gamepad") ~= nil
+UIS.InputBegan:Connect(function(io)
+	local t = io.UserInputType
+	if t.Name:find("Gamepad") then padMode = true
+	elseif t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.Touch then padMode = false
+	elseif t == Enum.UserInputType.MouseButton1 and not GamepadService.GamepadCursorEnabled then padMode = false end
+end)
+local function usingPad() return padMode and UIS.GamepadEnabled end
+-- Roblox's own virtual cursor (on Xbox it comes on with the View button) would take over from ours, so it gets
+-- switched off whenever our pointer is meant to be showing
+local function killVirtual()
+	pcall(function() if GamepadService.GamepadCursorEnabled then GamepadService:DisableGamepadCursor() end end)
+end
+pcall(function()
+	GamepadService:GetPropertyChangedSignal("GamepadCursorEnabled"):Connect(function()
+		if PC.enabled and usingPad() and PC.want() then task.defer(killVirtual) end
+	end)
+end)
 local function onScreen(o)
 	local p = o
 	while p and p ~= pg do
@@ -114,6 +134,7 @@ RunService.RenderStepped:Connect(function(dt)
 		else hovered = nil end
 	end
 	if not active then return end
+	killVirtual()
 	local cam = workspace.CurrentCamera
 	local v = cam and cam.ViewportSize or Vector2.new(1280, 720)
 	-- move like a mouse: gentle near the middle of the stick for precision, fast at the edge

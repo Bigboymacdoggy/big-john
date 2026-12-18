@@ -248,10 +248,15 @@ local KEYS = {}
 local keyNames = { W = "w", A = "a", S = "s", D = "d", Up = "arrowup", Down = "arrowdown", Left = "arrowleft", Right = "arrowright", Space = " ", LeftShift = "shift", RightShift = "shift", E = "e", F = "f", Q = "q", R = "r", C = "c", Return = "enter" }
 local function kname(io)
 	if io.UserInputType == Enum.UserInputType.Keyboard then return keyNames[io.KeyCode.Name] or io.KeyCode.Name:lower() end
-	local g = { ButtonA = " ", ButtonX = "e", ButtonY = "r", ButtonR2 = "shift", ButtonL2 = "c", DPadUp = "arrowup", DPadDown = "arrowdown", DPadLeft = "arrowleft", DPadRight = "arrowright", ButtonR1 = "f", ButtonL1 = "q" }
+	local g = { ButtonStart = "escape", ButtonA = " ", ButtonX = "e", ButtonY = "r", ButtonR2 = "shift", ButtonL2 = "c", DPadUp = "arrowup", DPadDown = "arrowdown", DPadLeft = "arrowleft", DPadRight = "arrowright", ButtonR1 = "f", ButtonL1 = "q" }
 	return g[io.KeyCode.Name]
 end
+local handlers = {}
+-- press a key as if it came from the keyboard (the touch pause button and the controller's B button use this)
+function W.fire(k) for _, h in ipairs(handlers) do if h[1] then task.spawn(h[1], k) end end end
 function W.keys(j, onDown, onUp)
+	local h = { onDown, onUp }; table.insert(handlers, h)
+	j:add(function() local i = table.find(handlers, h); if i then table.remove(handlers, i) end end)
 	j:add(UIS.InputBegan:Connect(function(io, gp)
 		if gp and io.UserInputType == Enum.UserInputType.Keyboard then return end
 		local k = kname(io); if not k then return end
@@ -279,15 +284,21 @@ function W.rstick()
 	end
 	return 0, 0
 end
--- the website's touch joystick (bottom left) and buttons (bottom right). buttons = { { "Jump", key } }
-function W.touchPad(j, gui, buttons)
+-- the website's touch joystick (bottom left) and buttons (bottom right). buttons = { { "Jump", key, fn } }
+-- They live in their own screen layer that keeps clear of notches and rounded corners. Many buttons fold into
+-- rows of three, and a pause button sits under the top bar (it presses Esc, which pauses every 3D game).
+function W.touchPad(j, gui, buttons, opts)
 	if not UIS.TouchEnabled then return end
-	local R = 60
-	local base = UI.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 28, 1, -28), Size = UDim2.fromOffset(R * 2, R * 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = .8, ZIndex = 30 }, gui)
+	opts = opts or {}
+	local pg = gui:FindFirstAncestorOfClass("PlayerGui") or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local sg = UI.new("ScreenGui", { Name = "BJTouch", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets, DisplayOrder = 12, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, pg)
+	j:add(sg)
+	local small = UI.DEV == "phone"
+	local R = small and 62 or 72
+	local base = UI.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 22, 1, -22), Size = UDim2.fromOffset(R * 2, R * 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = .8, ZIndex = 30 }, sg)
 	UI.corner(base, R); UI.stroke(base, Color3.new(1, 1, 1), 2).Transparency = .5
-	local knob = UI.new("Frame", { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = .4, ZIndex = 31 }, base)
-	UI.corner(knob, 28)
-	j:add(base)
+	local knob = UI.new("Frame", { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.fromOffset(R, R), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = .4, ZIndex = 31 }, base)
+	UI.corner(knob, R / 2)
 	local active
 	local function move(pos)
 		local c = base.AbsolutePosition + base.AbsoluteSize / 2
@@ -298,14 +309,23 @@ function W.touchPad(j, gui, buttons)
 	j:add(base.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch then active = io; move(io.Position) end end))
 	j:add(UIS.TouchMoved:Connect(function(io) if io == active then move(io.Position) end end))
 	j:add(UIS.TouchEnded:Connect(function(io) if io == active then active = nil; stickF, stickR = 0, 0; knob.Position = UDim2.fromScale(.5, .5) end end))
+	local n = #(buttons or {})
+	local B = (n > 4 and 74 or 90) * (small and .92 or 1)
+	local gap = 10
 	for i, b in ipairs(buttons or {}) do
-		local btn = UI.new("TextButton", { Text = b[1], FontFace = UI.B, TextSize = 18, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -28 - (i - 1) * 100, 1, -40), Size = UDim2.fromOffset(88, 88), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .45, ZIndex = 31 }, gui)
-		UI.corner(btn, 44); UI.stroke(btn, Color3.new(1, 1, 1), 2).Transparency = .5
-		j:add(btn)
-		btn.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch then KEYS[b[2]] = true; if b[3] then b[3](true) end end end)
-		btn.InputEnded:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch then KEYS[b[2]] = false; if b[3] then b[3](false) end end end)
+		local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+		local btn = UI.new("TextButton", { Text = b[1], FontFace = UI.B, TextSize = #b[1] > 5 and 15 or 18, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -22 - col * (B + gap), 1, -22 - row * (B + gap)), Size = UDim2.fromOffset(B, B), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .45, ZIndex = 31, AutoButtonColor = false }, sg)
+		UI.corner(btn, B / 2); local st = UI.stroke(btn, Color3.new(1, 1, 1), 2); st.Transparency = .5
+		btn.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch then KEYS[b[2]] = true; btn.BackgroundTransparency = .15; if b[3] then b[3](true) end end end)
+		btn.InputEnded:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch then KEYS[b[2]] = false; btn.BackgroundTransparency = .45; if b[3] then b[3](false) end end end)
+	end
+	if opts.pause ~= false then
+		local p = UI.new("TextButton", { Text = "II", FontFace = UI.H, TextSize = 20, TextColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 64), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .45, ZIndex = 31 }, sg)
+		UI.corner(p, 14); UI.stroke(p, Color3.new(1, 1, 1), 2).Transparency = .5
+		p.Activated:Connect(function() W.fire("escape") end)
 	end
 	j:add(function() stickF, stickR = 0, 0 end)
+	return sg
 end
 -- the website's swipes(): 'left' | 'right' | 'up' | 'down' | 'tap' from touch or mouse drags
 function W.swipes(j, cb)
@@ -342,39 +362,54 @@ function W.card(gui, ctx, o)
 	local f = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, ZIndex = 38 }, gui)
 	UI.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(.8, .35) }, f)
 	local col = UI.new("Frame", { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 39 }, f)
+	UI.new("UISizeConstraint", { MaxSize = Vector2.new(640, 4000) }, col)
+	UI.fit(col) -- bigger on a TV, and never taller or wider than a phone screen
 	UI.list(col, Enum.FillDirection.Vertical, 12)
 	local ts = o.h2 and 52 or 74
 	local tf = UI.new("Frame", { Size = UDim2.new(1, 0, 0, ts + 14), BackgroundTransparency = 1, LayoutOrder = 1, ZIndex = 39 }, col)
 	for i, c in ipairs({ Color3.fromRGB(90, 8, 21), UI.RED }) do
-		UI.label(tf, o.title, ts, { FontFace = UI.H, TextColor3 = c, Position = UDim2.fromOffset(0, (3 - i) * 6), Size = UDim2.new(1, 0, 0, ts), ZIndex = 39 + i, TextWrapped = false })
+		local sh = UI.label(tf, o.title, ts, { FontFace = UI.H, TextColor3 = c, Position = UDim2.fromOffset(0, (3 - i) * 6), Size = UDim2.new(1, 0, 0, ts), ZIndex = 39 + i, TextWrapped = false, TextScaled = true })
+		UI.new("UITextSizeConstraint", { MaxTextSize = ts, MinTextSize = 20 }, sh)
 	end
-	local top = UI.label(tf, o.title, ts, { FontFace = UI.H, TextColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, ts), ZIndex = 42, TextWrapped = false })
+	local top = UI.label(tf, o.title, ts, { FontFace = UI.H, TextColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, ts), ZIndex = 42, TextWrapped = false, TextScaled = true })
+	UI.new("UITextSizeConstraint", { MaxTextSize = ts, MinTextSize = 20 }, top) -- long titles shrink to fit narrow screens
 	UI.new("UIStroke", { Color = Color3.fromRGB(26, 10, 32), Thickness = 2 }, top)
 	local text
-	if o.text then text = UI.label(col, o.text, 18, { LayoutOrder = 2, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), Size = UDim2.new(0, 560, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, RichText = true, ZIndex = 42 }) end
+	if o.text then text = UI.label(col, o.text, 18, { LayoutOrder = 2, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), Size = UDim2.new(0, 560, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, RichText = true, ZIndex = 42 }); text.Size = UDim2.new(1, 0, 0, 0) end
 	local first
 	local row
 	for i, b in ipairs(o.buttons or {}) do
 		if not row or b.newRow then row = UI.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 10 + i, ZIndex = 39 }, col); UI.list(row, Enum.FillDirection.Horizontal, 10) end
 		local go = b.go
-		local btn = UI.new("TextButton", { Text = b[1], FontFace = UI.H, TextSize = go and 24 or 16, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = go and UI.RED or Color3.new(0, 0, 0), BackgroundTransparency = go and 0 or .5, AutoButtonColor = true, Size = UDim2.fromOffset(0, go and 50 or 40), AutomaticSize = Enum.AutomaticSize.X, Selectable = true, ZIndex = 42 }, row)
+		local btn = UI.new("TextButton", { Text = b[1], FontFace = UI.H, TextSize = go and 24 or 16, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = go and UI.RED or Color3.new(0, 0, 0), BackgroundTransparency = go and 0 or .5, AutoButtonColor = true, Size = UDim2.fromOffset(0, math.max(go and 50 or 40, go and UI.tap + 4 or UI.tap)), AutomaticSize = Enum.AutomaticSize.X, Selectable = true, ZIndex = 42 }, row)
+		UI.ring(btn, 12)
 		UI.corner(btn, 12); UI.pad(btn, 0, go and 34 or 18)
 		local st = UI.stroke(btn, go and Color3.fromRGB(255, 138, 154) or Color3.new(1, 1, 1), 2); if not go then st.Transparency = .5 end
 		btn.Activated:Connect(function() b[2](btn) end)
 		first = first or btn
 	end
 	local small
-	if o.small then small = UI.label(col, o.small, 14, { LayoutOrder = 99, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), TextTransparency = .15, Size = UDim2.new(0, 560, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, RichText = true, ZIndex = 42 }) end
+	if o.small then small = UI.label(col, o.small, 14, { LayoutOrder = 99, FontFace = UI.B, TextColor3 = Color3.new(1, 1, 1), TextTransparency = .15, Size = UDim2.new(0, 560, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, RichText = true, ZIndex = 42 }); small.Size = UDim2.new(1, 0, 0, 0) end
 	if first and ctx then task.defer(function() ctx.select(first) end) end
 	return f, { text = text, small = small, title = top, titleShadows = tf }
 end
 -- big HUD numbers like #score: Archivo Black, dark outline and drop shadow
 function W.hudText(gui, size, props)
+	if UI.DEV == "console" then size = math.floor(size * 1.15) end
 	local l = UI.label(gui, "", size, UI.merge({ FontFace = UI.H, TextColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(400, size + 8), TextWrapped = false, ZIndex = 30 }, props))
 	UI.new("UIStroke", { Color = Color3.fromRGB(17, 17, 17), Thickness = 2 }, l)
 	return l
 end
 
+-- a controller rumble for crashes and scares (does nothing without a controller)
+local HapticService = game:GetService("HapticService")
+function W.rumble(strength, secs)
+	local pad = Enum.UserInputType.Gamepad1
+	local ok = pcall(function() return HapticService:IsVibrationSupported(pad) end)
+	if not ok or not HapticService:IsVibrationSupported(pad) then return end
+	pcall(function() HapticService:SetMotor(pad, Enum.VibrationMotor.Large, strength); HapticService:SetMotor(pad, Enum.VibrationMotor.Small, strength * .6) end)
+	task.delay(secs or .25, function() pcall(function() HapticService:SetMotor(pad, Enum.VibrationMotor.Large, 0); HapticService:SetMotor(pad, Enum.VibrationMotor.Small, 0) end) end)
+end
 -- run fn(dt) every frame before the camera, with the website's 40 ms cap on dt
 function W.loop(j, fn, cap)
 	local name = "BJWeb" .. tostring(math.random(1, 1e9))

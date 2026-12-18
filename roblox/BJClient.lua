@@ -10,6 +10,7 @@ local player = Players.LocalPlayer
 local BJ = RS:WaitForChild("BJ")
 local UI = require(BJ:WaitForChild("UI"))
 local Look = require(BJ:WaitForChild("JohnLook"))
+local W = require(BJ:WaitForChild("Web3D"))
 local Remotes = BJ:WaitForChild("Remotes")
 
 -- same names, words and icons as the website's "Fun things" cards. hb = header bar colour, hi = head icon in the header
@@ -62,6 +63,7 @@ local function usingPad() local t = UIS:GetLastInputType().Name return t:find("G
 -- toast messages, like the website: a dark pill a third of the way down the screen
 local toastF = UI.new("TextLabel", { AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .34), Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = UI.INK, TextColor3 = UI.BG, FontFace = UI.B, TextSize = 16, Visible = false, ZIndex = 200 }, gui)
 UI.corner(toastF, 10); UI.new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, toastF)
+UI.fit(toastF)
 local toastN = 0
 local function toast(t, secs) toastN += 1; local n = toastN; toastF.Text = t; toastF.Visible = true; task.delay(secs or 1.5, function() if toastN == n then toastF.Visible = false end end) end
 
@@ -82,6 +84,7 @@ local function dialog(title, build, width)
 	local back = UI.new("TextButton", { Name = "Dialog", Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(10, 5, 6), BackgroundTransparency = .45, Size = UDim2.fromScale(1, 1), ZIndex = 150, Selectable = false }, gui)
 	local d = UI.new("Frame", { Active = true, AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5), Size = UDim2.fromOffset(width or 440, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = UI.PANEL, ZIndex = 151 }, back)
 	UI.corner(d, 18); UI.new("UISizeConstraint", { MaxSize = Vector2.new(width or 440, 2000) }, d)
+	UI.fit(d) -- bigger on a TV, shrunk to fit on a small phone
 	UI.new("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 18), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, d)
 	UI.list(d, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
 	local top = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 0, ZIndex = 152 }, d)
@@ -106,6 +109,9 @@ local Art = UI.Art
 local function myLookEarly() local ok, d = pcall(function() return HttpService:JSONDecode(player:GetAttribute("JohnLook") or "") end) return Look.sanitize(ok and d or nil) end
 local menu = UI.new("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.BG, BorderSizePixel = 0, ScrollBarThickness = 8, ScrollBarImageColor3 = UI.LINE2, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Selectable = false }, gui)
 UI.list(menu, Enum.FillDirection.Vertical, 0, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+-- on a TV everything on the menu is drawn bigger: the menu is laid out smaller and scaled back up to fill the screen
+local MK = UI.k
+if MK ~= 1 then menu.Size = UDim2.fromScale(1 / MK, 1 / MK); UI.new("UIScale", { Scale = MK }, menu) end
 -- hero
 local hero = UI.new("Frame", { BackgroundColor3 = UI.RED, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 330), LayoutOrder = 1 }, menu)
 local heroIn = UI.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(.5, 0), Position = UDim2.fromScale(.5, 0), Size = UDim2.new(1, -48, 1, 0) }, hero)
@@ -124,8 +130,9 @@ drawHeroHead(); player:GetAttributeChangedSignal("JohnLook"):Connect(drawHeroHea
 local bubble = UI.label(heroIn, "Go on then. Pick a game.", 17, { BackgroundColor3 = UI.WHITE, BackgroundTransparency = 0, TextColor3 = UI.INK, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -250, 0, 20), Size = UDim2.fromOffset(240, 60) })
 UI.corner(bubble, 16); UI.pad(bubble, 10, 16)
 local function fitHero()
-	local w = heroIn.AbsoluteSize.X
+	local w = heroIn.AbsoluteSize.X / MK
 	circle.Visible = w > 760; bubble.Visible = w > 760
+	heroBtns.Size = UDim2.new(w > 760 and .6 or 1, 0, 0, 48) -- the hero buttons get the whole width on small screens
 end
 heroIn:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHero); task.defer(fitHero)
 -- "Fun things"
@@ -139,7 +146,7 @@ local grid = UI.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0
 UI.new("UIPadding", { PaddingTop = UDim.new(0, 18) }, grid)
 local layout = UI.new("UIGridLayout", { CellPadding = UDim2.fromOffset(14, 14), CellSize = UDim2.new(.2, -12, 0, 196), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Left }, grid)
 local function fitGrid()
-	local w = grid.AbsoluteSize.X
+	local w = grid.AbsoluteSize.X / MK
 	local cols = math.max(1, math.floor((w + 14) / (210 + 14)))
 	layout.CellSize = UDim2.new(1 / cols, -14 * (cols - 1) / cols, 0, w < 500 and 170 or 196)
 end
@@ -220,7 +227,19 @@ local function bindBack(g, transparent)
 	header, headerPill = UI.header(gui, g.title or g.name, g.hi and myLookEarly() or nil, function() back() end, { BackgroundColor3 = g.hb or UI.RED, ZIndex = 45 })
 	if transparent then header.BackgroundTransparency = .15 end
 	for _, d in ipairs(header:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = math.max(d.ZIndex, 45) + 1 end end
-	CAS:BindActionAtPriority("BJBack", function(_, state) if state == Enum.UserInputState.Begin then back() end return Enum.ContextActionResult.Sink end, false, 3000, Enum.KeyCode.ButtonB)
+	-- controller B: a tap pauses (like Esc), holding it for half a second goes back to the menu
+	local downAt, tok = nil, 0
+	CAS:BindActionAtPriority("BJBack", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			downAt = os.clock(); tok += 1; local my = tok
+			task.delay(.55, function() if downAt and tok == my then downAt = nil; back() end end)
+		elseif state == Enum.UserInputState.End and downAt then
+			downAt = nil; tok += 1
+			if GuiService.SelectedObject and GuiService.SelectedObject:FindFirstAncestor("Dialog") then return Enum.ContextActionResult.Pass end
+			W.fire("escape"); toast("Hold B to leave the game", 1.2)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 3000, Enum.KeyCode.ButtonB)
 end
 local function myLook() local ok, d = pcall(function() return HttpService:JSONDecode(player:GetAttribute("JohnLook") or "") end) return Look.sanitize(ok and d or nil) end
 local ctx = { UI = UI, toast = toast, back = back, gui = gui, usingPad = usingPad, look = myLook, top = 54, LS = LS, dialog = dialog,

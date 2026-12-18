@@ -83,7 +83,7 @@ return function(gui, ctx)
 	end
 	local function stopEngine() if eng then eng.o:stop(); eng.o2:stop(); eng = nil end end
 	j:add(stopEngine)
-	local function bump(v) if bumpT > 0 then return end bumpT = .25; beep(90, .15, .15 * (v or 1), "sine") end
+	local function bump(v) if bumpT > 0 then return end bumpT = .25; W.rumble(.4 * (v or 1), .15); beep(90, .15, .15 * (v or 1), "sine") end
 	local function boostSound()
 		if not Snd.on then return end
 		local t = Snd.now(); local o, g = Snd.osc("sawtooth"), Snd.gain(0)

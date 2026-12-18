@@ -37,7 +37,7 @@ return function(gui, ctx)
 	local function loopStop(k) local l = loops[k]; if l then for _, s in ipairs(l.srcs) do s:stop() end loops[k] = nil end end
 	local SFX = {}
 	function SFX.door() noise(.35, .12, 700); tone(190, 150, .45, "sawtooth", .025); tone(260, 210, .3, "triangle", .02, .12) end
-	function SFX.slam() noise(.3, .6, 500); tone(80, 40, .3, "sine", .5) end
+	function SFX.slam() W.rumble(.6, .2); noise(.3, .6, 500); tone(80, 40, .3, "sine", .5) end
 	function SFX.rattle() for i = 0, 2 do noise(.06, .25, 2500, 1, i * .09); tone(900, 700, .04, "square", .02, i * .09) end end
 	function SFX.unlock() tone(1200, 1200, .05, "square", .05); tone(900, 900, .08, "square", .05, .07) end
 	function SFX.drawer() noise(.22, .18, 1400); tone(300, 240, .12, "triangle", .04) end
@@ -53,10 +53,10 @@ return function(gui, ctx)
 	function SFX.rumble() tone(60, 40, 2.6, "sawtooth", .06); noise(2.5, .12, 200) end
 	function SFX.eyes() tone(48, 30, 1.6, "sine", .35); tone(1800, 1500, 1.2, "sine", .01) end
 	function SFX.giggle() tone(700, 950, .09, "triangle", .04); tone(760, 1000, .09, "triangle", .035, .12) end
-	function SFX.janice() tone(500, 200, .35, "square", .08); noise(.3, .35, 900) end
+	function SFX.janice() W.rumble(.5, .25); tone(500, 200, .35, "square", .08); noise(.3, .35, 900) end
 	function SFX.step(run) noise(.2, run and .22 or .12, 400, 3) end
-	function SFX.stomp(v) noise(.25, .5 * v, 220, 3); tone(70, 40, .2, "sine", .4 * v) end
-	function SFX.scare() noise(1.3, 1, 7000); tone(900, 110, 1.2, "sawtooth", .4); tone(1350, 180, 1.1, "square", .2); tone(60, 40, 1, "sine", .6) end
+	function SFX.stomp(v) W.rumble(v * .45, .12); noise(.25, .5 * v, 220, 3); tone(70, 40, .2, "sine", .4 * v) end
+	function SFX.scare() W.rumble(1, .6); noise(1.3, 1, 7000); tone(900, 110, 1.2, "sawtooth", .4); tone(1350, 180, 1.1, "square", .2); tone(60, 40, 1, "sine", .6) end
 	function SFX.win() for i, f in ipairs({ 523, 659, 784, 1047, 784, 1047 }) do tone(f, f, .8, "triangle", .15, (i - 1) * .3) end end
 	function SFX.creak() tone(160, 95, 1.6, "sawtooth", .02); noise(1.2, .05, 300) end
 	function SFX.humOn()
@@ -179,7 +179,7 @@ return function(gui, ctx)
 		for k = 1, nLamps do
 			local lz = z0 - L * (k - .5) / nLamps
 			local panel = partIn(f, cx, H - .03, lz, 1.4, .05, .7, Color3.fromRGB(255, 230, 180), { Material = Enum.Material.Neon })
-			local pl = Instance.new("PointLight"); pl.Color = Color3.fromRGB(255, 214, 170); pl.Range = 11 * K; pl.Brightness = 1.4; pl.Shadows = true; pl.Parent = panel
+			local pl = Instance.new("PointLight"); pl.Color = Color3.fromRGB(255, 214, 170); pl.Range = 11 * K; pl.Brightness = 1.4; pl.Shadows = not UIS.TouchEnabled; pl.Parent = panel
 			table.insert(r.lamps, { p = panel, l = pl, base = 1.4 })
 		end
 		if r.dark then for _, lp in ipairs(r.lamps) do lp.l.Brightness = 0; lp.p.Color = Color3.fromRGB(60, 55, 50); lp.p.Material = Enum.Material.SmoothPlastic; lp.base = 0 end end

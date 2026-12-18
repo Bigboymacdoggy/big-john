@@ -39,8 +39,8 @@ return function(gui, ctx)
 	local SFX = {
 		door = function() noise(.3, .55, 500); tone(90, 40, .3, "sine", .45) end, light = function() tone(120, 120, .08, "square", .03) end, cam = function() noise(.12, .12, 4000); tone(1800, 1200, .05, "square", .03) end,
 		step = function() noise(.09, .25, 260); task.delay(.42, function() noise(.09, .2, 260) end) end, clank = function() tone(800, 600, .25, "triangle", .06); noise(.1, .1, 3000) end,
-		bang = function() for i = 0, 2 do task.delay(i * .26, function() noise(.2, .8, 600); tone(70, 40, .2, "sine", .6) end) end end,
-		scare = function() if save.soft then tone(500, 200, .5, "square", .12) return end noise(1.3, 1, 7000); tone(900, 110, 1.2, "sawtooth", .4); tone(1350, 180, 1.1, "square", .2); tone(60, 40, 1, "sine", .6) end,
+		bang = function() for i = 0, 2 do task.delay(i * .26, function() W.rumble(.5, .15); noise(.2, .8, 600); tone(70, 40, .2, "sine", .6) end) end end,
+		scare = function() W.rumble(save.soft and .3 or 1, .7); if save.soft then tone(500, 200, .5, "square", .12) return end noise(1.3, 1, 7000); tone(900, 110, 1.2, "sawtooth", .4); tone(1350, 180, 1.1, "square", .2); tone(60, 40, 1, "sine", .6) end,
 		chime = function() for i, f in ipairs({ 523, 659, 784, 1047, 784, 1047 }) do tone(f, f, .9, "triangle", .18, 0, (i - 1) * .32) end end,
 		out = function() tone(220, 30, 1.6, "sawtooth", .25) end,
 		musicBox = function() for i, f in ipairs({ 784, 659, 523, 659, 784, 784, 784, 698, 659, 587, 659, 523 }) do tone(f, f * .995, .5, "triangle", .07, -.7, (i - 1) * .38) end end,

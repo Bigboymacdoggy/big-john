@@ -1,6 +1,8 @@
 -- Shared look for every Big John screen, copied from the website: cream pages, red header, white panels,
 -- red "go" buttons, segmented pickers. Works with mouse, touch and controller.
 local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
+local UIS = game:GetService("UserInputService")
 local Art = require(script.Parent:WaitForChild("Art"))
 local UI = {}
 UI.Art = Art
@@ -29,6 +31,37 @@ UI.TB = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.B
 UI.FONT = Enum.Font.GothamBlack -- old names some games still use
 UI.BODY = Enum.Font.GothamBold
 
+-- what we're running on: a console on a TV across the room, a phone, a tablet or a computer
+function UI.device()
+	local ok, ten = pcall(function() return GuiService:IsTenFootInterface() end)
+	if ok and ten then return "console" end
+	local cam = workspace.CurrentCamera
+	local v = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	if UIS.TouchEnabled and not UIS.KeyboardEnabled then return math.min(v.X, v.Y) < 500 and "phone" or "tablet" end
+	return "desktop"
+end
+UI.DEV = UI.device()
+UI.touch = UI.DEV == "phone" or UI.DEV == "tablet"
+UI.k = UI.DEV == "console" and 1.3 or 1 -- a TV is far away, so cards and menus are drawn 30% bigger there
+UI.tap = UI.DEV == "console" and 52 or UI.touch and 48 or 40 -- the smallest comfortable button height
+-- draw a centred frame at its proper size for this device, shrinking it whenever it wouldn't fit on the screen
+function UI.fit(frame, want, margin)
+	local s = Instance.new("UIScale"); s.Parent = frame
+	margin = margin or 24
+	local function upd()
+		local cam = workspace.CurrentCamera; if not cam or not frame.Parent then return end
+		local v = cam.ViewportSize
+		local raw = frame.AbsoluteSize / math.max(.01, s.Scale)
+		if raw.X < 1 or raw.Y < 1 then return end
+		local sc = math.min(want or UI.k, (v.X - margin) / raw.X, (v.Y - margin) / raw.Y)
+		sc = math.max(.45, sc)
+		if math.abs(sc - s.Scale) > .01 then s.Scale = sc end
+	end
+	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(upd) end)
+	local cam = workspace.CurrentCamera; if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(upd) end
+	task.defer(upd)
+	return s
+end
 function UI.new(class, props, parent)
 	local o = Instance.new(class)
 	for k, v in pairs(props or {}) do o[k] = v end
@@ -43,6 +76,7 @@ function UI.list(o, dir, gap, align, valign)
 	return UI.new("UIListLayout", { FillDirection = dir or Enum.FillDirection.Vertical, Padding = UDim.new(0, gap or 8), HorizontalAlignment = align or Enum.HorizontalAlignment.Center, VerticalAlignment = valign or Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, o)
 end
 function UI.label(parent, text, size, props)
+	if UI.DEV == "phone" and size and size < 13 then size = 13 end -- nothing too small to read on a phone
 	local l = UI.new("TextLabel", { BackgroundTransparency = 1, Text = text, FontFace = UI.B, TextSize = size or 16, TextColor3 = UI.INK, Size = UDim2.new(1, 0, 0, math.floor((size or 16) * 1.5)), TextWrapped = true }, parent)
 	for k, v in pairs(props or {}) do l[k] = v end
 	return l
@@ -113,10 +147,10 @@ function UI.header(parent, title, look, onBack, props)
 	local icon
 	if look then icon = Art.icon(inner, look, 34, { Position = UDim2.fromOffset(0, 10), ZIndex = 21 }); x = 46 end
 	local tl = UI.label(inner, title, 22, { FontFace = UI.H, TextColor3 = UI.WHITE, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x - 150, 1, 0), ZIndex = 21, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
-	local pill = UI.new("TextButton", { Text = "", AnchorPoint = Vector2.new(1, .5), Position = UDim2.new(1, 0, .5, 0), Size = UDim2.fromOffset(126, 34), BackgroundColor3 = UI.WHITE, AutoButtonColor = true, ZIndex = 21, Selectable = true }, inner)
+	local pill = UI.new("TextButton", { Text = "", AnchorPoint = Vector2.new(1, .5), Position = UDim2.new(1, 0, .5, 0), Size = UDim2.fromOffset(126, UI.touch and 42 or 34), BackgroundColor3 = UI.WHITE, AutoButtonColor = true, ZIndex = 21, Selectable = true }, inner)
 	UI.corner(pill, 17); ring(pill, 17)
 	UI.label(pill, "←", 15, { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 14, 1, 0), TextColor3 = UI.RED, ZIndex = 22 })
-	Art.icon(pill, { c = "#c8102e" }, 20, { Position = UDim2.fromOffset(26, 7), ZIndex = 22 })
+	Art.icon(pill, { c = "#c8102e" }, 20, { Position = UDim2.fromOffset(26, UI.touch and 11 or 7), ZIndex = 22 })
 	UI.label(pill, "Big John", 15, { Position = UDim2.fromOffset(52, 0), Size = UDim2.new(1, -54, 1, 0), TextColor3 = UI.RED, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 22 })
 	if onBack then pill.Activated:Connect(onBack) end
 	return h, pill, inner, tl

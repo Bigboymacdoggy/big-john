@@ -140,7 +140,7 @@ return function(gui, ctx)
 	end
 	local function crash(what)
 		if mode ~= "play" then return end
-		mode = "dead"; deadT = 0; noise(.4, .35, 800); tone(300, 60, .6, "sawtooth", .12)
+		mode = "dead"; deadT = 0; W.rumble(.9, .4); noise(.4, .35, 800); tone(300, 60, .6, "sawtooth", .12)
 		local score = math.floor(dist) + coins * 10
 		totalCoins += coins; LS.set("bj_run_coins", totalCoins)
 		local nb = score > best

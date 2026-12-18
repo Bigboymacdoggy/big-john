@@ -52,7 +52,7 @@ return function(gui, ctx)
 	local function thud(v, p, lp) Snd.noise(.2, v, lp or 200, 3) end
 	local function radarSnd(v, p, f) f = f or 1; blip(1400 * f, 1300 * f, .07, "square", .03 * v, p) end
 	local function stepSnd(d) local v = math.min(1.2, 5 / math.max(1, d * d * .25)); if v < .02 then return end thud(v, 0, 160 + 400 / math.max(1, d)); blip(70, 45, .15, "sine", v * .4) end
-	local function spottedSnd() blip(60, 35, 1.2, "sawtooth", .35); thud(1.2, 0, 900); blip(1800, 500, .6, "sawtooth", .05) end
+	local function spottedSnd() W.rumble(.6, .3); blip(60, 35, 1.2, "sawtooth", .35); thud(1.2, 0, 900); blip(1800, 500, .6, "sawtooth", .05) end
 	local function ambient()
 		local r = math.random()
 		if r < .3 then for i = 0, 2 do task.delay(i * .33, function() thud(.35, 0, 300) end) end
@@ -494,7 +494,7 @@ return function(gui, ctx)
 	local specI = 1
 	function caught()
 		mode = "caught"; scareT = 0; deaths += 1; bjm.face("scream"); mouseFree(true); humOff()
-		blip(900, 110, 1.2, "sawtooth", .35); blip(1350, 180, 1.1, "square", .2); thud(2, 0, 3000); blip(60, 40, 1, "sine", .6)
+		W.rumble(1, .6); blip(900, 110, 1.2, "sawtooth", .35); blip(1350, 180, 1.1, "square", .2); thud(2, 0, 3000); blip(60, 40, 1, "sine", .6)
 		hudF.Visible = false
 		task.spawn(function()
 			for _, st in ipairs({ { .1, Color3.new(1, 1, 1), .1 }, { .13, W.hex(0xc8102e), .3 }, { .25, Color3.new(0, 0, 0), 1 }, { .2, W.hex(0x330000), .5 } }) do fx.BackgroundColor3 = st[2]; fx.BackgroundTransparency = st[3]; task.wait(st[1]) end

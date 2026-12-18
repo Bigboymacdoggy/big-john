@@ -234,7 +234,7 @@ return function(gui, ctx)
 		local p = players[cur]; local t
 		if n == fs.standing and fs.standing == 10 then t = "STRIKE!" elseif n == fs.standing then t = "SPARE!" elseif n == 0 then t = BL.gutter and "Gutter ball" or "Missed" else t = n .. (n == 1 and " pin" or " pins") end
 		popCall(t)
-		if t == "STRIKE!" then for i, f in ipairs({ 523, 659, 784, 1047 }) do tone(f, f, .25, "square", .07, (i - 1) * .09) end elseif t == "SPARE!" then for i, f in ipairs({ 523, 784 }) do tone(f, f, .2, "triangle", .07, (i - 1) * .1) end end
+		if t == "STRIKE!" then W.rumble(.6, .4); for i, f in ipairs({ 523, 659, 784, 1047 }) do tone(f, f, .25, "square", .07, (i - 1) * .09) end elseif t == "SPARE!" then for i, f in ipairs({ 523, 784 }) do tone(f, f, .2, "triangle", .07, (i - 1) * .1) end end
 		if t == "STRIKE!" then if p.bot then say(({ "Too easy.", "Big John strikes.", "Watch and learn." })[math.random(1, 3)]) end
 		elseif n == 0 and p.bot then say("That did not happen.")
 		elseif n == 0 and not p.bot and #players > 1 then say(math.random() < .5 and "Gutter." or "Bold choice.") end

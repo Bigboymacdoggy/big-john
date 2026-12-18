@@ -109,7 +109,7 @@ return function(gui, ctx)
 	local function fmt(t) local m = math.floor(t / 60) return string.format("%d:%04.1f", m, t - m * 60) end
 
 	local function respawn() P.x, P.y, P.z = spawnP.x, spawnP.y, spawnP.z; P.vx, P.vy, P.vz = 0, 0, 0; P.ground = nil; camYaw = 0 end
-	local function die(why) deaths += 1; noise(.25, .25, 900); tone(400, 120, .35, "sawtooth", .08); flash(why); respawn() end
+	local function die(why) deaths += 1; W.rumble(.6, .25); noise(.25, .25, 900); tone(400, 120, .35, "sawtooth", .08); flash(why); respawn() end
 	local function ov(a1, a2, b1, b2) return a1 < b2 and a2 > b1 end
 	local function hits(b, px, py, pz)
 		if b.fade and b.gone then return false end

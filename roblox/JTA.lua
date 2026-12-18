@@ -261,7 +261,7 @@ return function(gui, ctx)
 	local function tone(f1, f2, d, type, v, delay) Snd.tone(f1, f2, d, type or "square", v or .08, delay) end
 	local function noiseB(d, v, lp, p, delay) Snd.noise(d, v, lp or 800, 2, delay) end
 	local lastBang = 0
-	local function bang(v) local t = os.clock(); if t - lastBang < .12 then return end lastBang = t; noiseB(.35, .5 * v + .1, 700); tone(90, 40, .3, "sine", .4 * v) end
+	local function bang(v) local t = os.clock(); if t - lastBang < .12 then return end lastBang = t; W.rumble(math.min(1, v * .9), .2); noiseB(.35, .5 * v + .1, 700); tone(90, 40, .3, "sine", .4 * v) end
 	local function honk(c) local d = hypot(c.x - P.x, c.z - P.z); if d > 60 then return end local v = .06 * (1 - d / 60); tone(420, 410, .35, "square", v); tone(530, 520, .35, "square", v * .7) end
 	local function doorSnd() noiseB(.08, .3, 1200); tone(200, 120, .08, "square", .05) end
 	local engine, siren

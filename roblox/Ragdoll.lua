@@ -214,8 +214,8 @@ return function(gui, ctx)
 	end
 	local ragUI
 	local lastBoom, lastFlop = 0, 0
-	local function boom() local t = os.clock(); if t - lastBoom < .3 then return end lastBoom = t; noise(.4, .45, 600); tone(90, 40, .4, "sine", .15) end
-	local function flop() local t = os.clock(); if t - lastFlop < .25 then return end lastFlop = t; noise(.12, .2, 700); tone(180, 70, .18, "triangle", .06) end
+	local function boom() local t = os.clock(); if t - lastBoom < .3 then return end lastBoom = t; W.rumble(.7, .3); noise(.4, .45, 600); tone(90, 40, .4, "sine", .15) end
+	local function flop() local t = os.clock(); if t - lastFlop < .25 then return end lastFlop = t; W.rumble(.35, .15); noise(.12, .2, 700); tone(180, 70, .18, "triangle", .06) end
 	local function ragdoll(J, v, spin, mild)
 		spin = spin or 0
 		if J.rag then if not mild then J.mild = false end for i = 1, 12 do J.O[i] -= v * STEP end return end
